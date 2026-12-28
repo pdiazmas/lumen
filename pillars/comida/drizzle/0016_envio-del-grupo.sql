@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."orders" ADD COLUMN "fee_kept" boolean DEFAULT false NOT NULL;

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { useTheme } from '../theme';
 import { radius, space } from '../tokens';
-import { Icon, type IconName } from './Icon';
+import { Icon, type AnyIconName } from './Icon';
 import { Text } from './Text';
 
 export function EmptyState({
@@ -11,12 +11,12 @@ export function EmptyState({
   text,
   action,
 }: {
-  icon: IconName;
+  icon: AnyIconName;
   title: string;
   text?: string;
   action?: ReactNode;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   return (
     <View
       style={{
@@ -28,15 +28,18 @@ export function EmptyState({
     >
       <View
         style={{
-          width: 88,
-          height: 88,
+          width: skin ? 72 : 88,
+          height: skin ? 72 : 88,
           borderRadius: radius.full,
-          backgroundColor: colors.surface1,
+          // Órbita: círculo con borde en vez de relleno.
+          backgroundColor: skin ? 'transparent' : colors.surface1,
+          borderWidth: skin ? 2 : 0,
+          borderColor: colors.ink,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        <Icon name={icon} size={36} strokeWidth={1.75} />
+        <Icon name={icon} size={skin ? 34 : 36} strokeWidth={skin ? undefined : 1.75} />
       </View>
       <Text variant="titleMd" align="center" accessibilityRole="header">
         {title}
@@ -46,7 +49,7 @@ export function EmptyState({
           {text}
         </Text>
       ) : null}
-      {action}
+      {action ? <View style={{ alignSelf: 'center' }}>{action}</View> : null}
     </View>
   );
 }

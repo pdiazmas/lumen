@@ -7,8 +7,8 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 /**
- * Muestra el chat solo cuando el cifrado está listo. En el navegador no hay libsignal oficial:
- * se explica en lugar de ofrecer un chat sin cifrar (D-29).
+ * Muestra el chat solo cuando el cifrado está listo. En el navegador aún no hay núcleo
+ * criptográfico: se explica en lugar de ofrecer un chat sin cifrar (D-29).
  */
 export function MessagingGate({
   children,
@@ -26,8 +26,26 @@ export function MessagingGate({
         text={t('messages.unavailableText')}
       />
     );
+  if (status === 'outdated')
+    return (
+      <EmptyState
+        icon="descargar"
+        title={t('messages.outdated')}
+        text={t('messages.outdatedText')}
+      />
+    );
   if (status === 'failed') return <EmptyState icon="sin-conexion" title={t('messages.failed')} />;
   return <Text tone="inkMuted">{t('messages.starting')}</Text>;
+}
+
+/** Lo que se abre ya no está en este móvil: se borró, caducó o no era de aquí. */
+export function MissingScreen({ title }: { title: string }) {
+  const { t } = useTranslation();
+  return (
+    <Screen header={<ScreenHeader title={title} leading={<BackButton />} />}>
+      <EmptyState icon="buscar" title={t('messages.goneHere')} />
+    </Screen>
+  );
 }
 
 /** Pantalla de espera para las rutas de chat mientras el cifrado no está listo. */

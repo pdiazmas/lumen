@@ -22,7 +22,15 @@ export const ANALYTICS_EVENTS = [
 export const AnalyticsEventNameSchema = z.enum(ANALYTICS_EVENTS);
 export type AnalyticsEventName = z.infer<typeof AnalyticsEventNameSchema>;
 
-export const ANALYTICS_AREAS = ['nucleo', 'social', 'banco', 'trabajo', 'citas', 'comida'] as const;
+export const ANALYTICS_AREAS = [
+  'nucleo',
+  'social',
+  'banco',
+  'trabajo',
+  'citas',
+  'comida',
+  'tienda',
+] as const;
 export const AnalyticsAreaSchema = z.enum(ANALYTICS_AREAS);
 export type AnalyticsArea = z.infer<typeof AnalyticsAreaSchema>;
 

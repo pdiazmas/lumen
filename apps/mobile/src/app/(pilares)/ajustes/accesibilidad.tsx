@@ -38,7 +38,6 @@ export default function Accesibilidad() {
       <ListSection title={t('accessibility.see')}>
         {switches(SEE, false)}
         <ListItem
-          icon="ver"
           title={t('accessibility.textSize')}
           subtitle={systemTextSize ? t('settings.system') : t('accessibility.textSizeFixed')}
           chevron

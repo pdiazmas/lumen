@@ -1,0 +1,1 @@
+ALTER TABLE "wallet"."transfers" ADD COLUMN "reward_cents" integer;

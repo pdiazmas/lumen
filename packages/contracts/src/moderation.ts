@@ -1,8 +1,10 @@
 import { z } from 'zod';
-import { IdSchema, IsoDateTimeSchema } from './common';
+import { IdSchema, IsoDateTimeSchema, knownOnly, LocaleSchema, visibleText } from './common';
 import type { DatingReportReason } from './citas';
-import type { ReportReason } from './messaging';
+import { ReportReasonSchema, type ReportReason } from './messaging';
 import { PillarSchema } from './pillars';
+import type { OpenedMedia } from './storage';
+import type { JobReport } from './trabajo';
 
 /**
  * Moderación del Núcleo (TRV-07, CUM-02): una cola común para lo que denuncian las personas, lo
@@ -22,11 +24,34 @@ export const MODERATION_TARGETS = [
   'publicacion',
   'comentario',
   'historia',
+  'evento',
+  'producto',
+  'tienda',
+  'oferta',
+  'resena',
+  'respuesta',
+  'local',
+  'lista',
   'mensajes',
   'enlace',
 ] as const;
 export const ModerationTargetSchema = z.enum(MODERATION_TARGETS);
 export type ModerationTarget = z.infer<typeof ModerationTargetSchema>;
+/** Lo que se puede retirar por separado, sin tocar la cuenta. */
+export const REMOVABLE_TARGETS: readonly ModerationTarget[] = [
+  'perfil',
+  'publicacion',
+  'comentario',
+  'historia',
+  'evento',
+  'producto',
+  'tienda',
+  'oferta',
+  'resena',
+  'respuesta',
+  'local',
+  'lista',
+];
 
 /** Motivos comunes a todos los pilares (d-trv-denunciar). Cada pilar traduce los suyos. */
 export const MODERATION_REASONS = [
@@ -35,6 +60,7 @@ export const MODERATION_REASONS = [
   'fraude',
   'sexual',
   'odio',
+  'discriminacion',
   'menor',
   'ilegal',
   'spam',
@@ -52,6 +78,10 @@ export const FROM_REPORT_REASON: Record<ReportReason, ModerationReason> = {
   other: 'otro',
 };
 
+/** Denuncia de una reseña, de su respuesta, de un restaurante o de una lista: solo el motivo. */
+export const ReviewReportSchema = z.object({ reason: ReportReasonSchema }).strict();
+export type ReviewReport = z.infer<typeof ReviewReportSchema>;
+
 /** Motivos de las denuncias de Citas en la cola común. */
 export const FROM_DATING_REASON: Record<DatingReportReason, ModerationReason> = {
   'perfil-falso': 'suplantacion',
@@ -61,6 +91,14 @@ export const FROM_DATING_REASON: Record<DatingReportReason, ModerationReason> = 
   menor: 'menor',
   estafa: 'fraude',
   otro: 'otro',
+};
+
+/** Motivos de las denuncias de ofertas de Trabajo en la cola común. */
+export const FROM_JOB_REASON: Record<JobReport['reason'], ModerationReason> = {
+  'pide-dinero': 'fraude',
+  'pide-datos': 'fraude',
+  falsa: 'fraude',
+  discriminatoria: 'discriminacion',
 };
 
 /** Cómo llegó el caso: denuncia de una persona, revisión automática o aviso de la DSA (art. 16). */
@@ -81,12 +119,30 @@ export const DECISION_ACTIONS = [
 export const DecisionActionSchema = z.enum(DECISION_ACTIONS);
 export type DecisionAction = z.infer<typeof DecisionActionSchema>;
 
+/** Si la medida tiene sentido en ese caso: sin una cuenta detrás no hay a quién avisar ni cerrar. */
+export const actionFits = (
+  action: DecisionAction,
+  { target, accountId }: { target: ModerationTarget; accountId: string | null },
+): boolean =>
+  action === 'sin-infraccion' ||
+  (action === 'retirar' ? REMOVABLE_TARGETS.includes(target) : accountId !== null);
+
 /** Base de la decisión (DSA art. 17.3): ley aplicable o condiciones de uso. */
 export const DecisionGroundSchema = z.enum(['condiciones', 'ilegal']);
 export type DecisionGround = z.infer<typeof DecisionGroundSchema>;
 
-/** Plazo para reclamar una decisión (DSA art. 20.1). */
-export const APPEAL_WINDOW_DAYS = 183;
+/**
+ * Plazo para reclamar una decisión: seis meses como poco (DSA art. 20.1), que pueden ser 184 días, y
+ * uno más por el cambio de hora.
+ */
+export const APPEAL_WINDOW_DAYS = 185;
+/**
+ * Lo que se guardan las pruebas de una denuncia, aunque se borre lo denunciado o la cuenta; si acabó
+ * en una medida, `APPEAL_WINDOW_DAYS`. Mientras el caso espera, no caducan.
+ */
+export const EVIDENCE_DAYS = 30;
+/** De estas denuncias (o de lo que se detectó solo), las que aún hacen falta para su caso. */
+export type EvidenceHold = (refs: string[]) => Promise<Set<string>>;
 export const STATEMENT_MAX = 1000;
 
 export const DecisionRequestSchema = z
@@ -94,7 +150,7 @@ export const DecisionRequestSchema = z
     action: DecisionActionSchema,
     ground: DecisionGroundSchema,
     /** Motivos que lee la persona afectada: hechos y norma o condición incumplida. */
-    statement: z.string().trim().min(20).max(STATEMENT_MAX),
+    statement: visibleText(STATEMENT_MAX, 20),
   })
   .strict();
 export type DecisionRequest = z.infer<typeof DecisionRequestSchema>;
@@ -118,7 +174,13 @@ export const AppealStatusSchema = z.enum(['abierta', 'confirmada', 'revocada']);
 export type AppealStatus = z.infer<typeof AppealStatusSchema>;
 
 export const AppealRequestSchema = z
-  .object({ text: z.string().trim().min(10).max(STATEMENT_MAX) })
+  .object({
+    text: visibleText(STATEMENT_MAX, 10),
+    /** Lo pone la app para poder repetir el envío sin que cuente dos veces. */
+    id: IdSchema.optional(),
+    /** La decisión que se ha leído: si ya hay otra, no se reclama a ciegas. */
+    decidedAt: IsoDateTimeSchema.optional(),
+  })
   .strict();
 export type AppealRequest = z.infer<typeof AppealRequestSchema>;
 
@@ -137,16 +199,31 @@ export type AccountReport = z.infer<typeof AccountReportSchema>;
  * Aviso de contenido ilegal (DSA art. 16): lo puede enviar cualquiera, con o sin cuenta. Pide la
  * explicación, dónde está el contenido, quién avisa y que lo hace de buena fe.
  */
+/** Lo que mide el enlace de un aviso. */
+export const NOTICE_URL_MAX = 500;
+
+const contactGiven = (field: 'name' | 'email') => ({
+  message: 'Obligatorio salvo en avisos de abuso sexual infantil (art. 16.2.c)',
+  path: [field],
+  // También si falla otro campo: quien rellena el formulario ve de una vez todo lo que falta.
+  when: ({ value }: { value: unknown }) => typeof value === 'object' && value !== null,
+});
+
 export const IllegalContentNoticeSchema = z
   .object({
-    url: z.url().max(500),
-    explanation: z.string().trim().min(20).max(STATEMENT_MAX),
-    /** Opcionales solo cuando se trata de abuso sexual infantil (art. 16.2.c). */
-    name: z.string().trim().min(2).max(100).nullable(),
+    url: z.url().max(NOTICE_URL_MAX),
+    explanation: visibleText(STATEMENT_MAX, 20),
+    /** El aviso trata de abuso sexual infantil: solo entonces se puede avisar sin identificarse. */
+    childAbuse: z.boolean(),
+    name: visibleText(100, 2).nullable(),
     email: z.email().max(200).nullable(),
     goodFaith: z.literal(true),
+    /** Idioma en que se le contesta. */
+    language: LocaleSchema.optional(),
   })
-  .strict();
+  .strict()
+  .refine((n) => n.childAbuse || n.name !== null, contactGiven('name'))
+  .refine((n) => n.childAbuse || n.email !== null, contactGiven('email'));
 export type IllegalContentNotice = z.infer<typeof IllegalContentNoticeSchema>;
 
 /** Una denuncia propia y en qué quedó (m-trv-mis-denuncias). */
@@ -157,20 +234,31 @@ export const MyReportSchema = z
     target: ModerationTargetSchema,
     reason: ModerationReasonSchema,
     reportedAt: IsoDateTimeSchema,
+    /** El caso está cerrado; sin decisión, porque la cuenta denunciada ya no existe. */
+    closed: z.boolean(),
+    /** Sin los motivos (`statement` vacío) si quien la lee es quien denunció. */
     decision: DecisionSchema.nullable(),
     appeal: AppealStatusSchema.nullable(),
+    /** Lo que contestó el equipo a la reclamación propia. */
+    appealResolution: z.string().nullable(),
   })
   .strict();
 export type MyReport = z.infer<typeof MyReportSchema>;
 
 /** Una decisión sobre contenido o cuenta propios (DSA art. 17.1). */
-export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true });
+export const MyDecisionSchema = MyReportSchema.omit({ reportedAt: true, closed: true });
 export type MyDecision = z.infer<typeof MyDecisionSchema>;
 
 export const MyModerationSchema = z
   .object({ reports: z.array(MyReportSchema), decisions: z.array(MyDecisionSchema) })
   .strict();
 export type MyModeration = z.infer<typeof MyModerationSchema>;
+
+/** Las denuncias como las lee la app: una de algo que todavía no conoce no esconde las demás. */
+export const ReceivedModerationSchema = z.object({
+  reports: knownOnly(MyReportSchema),
+  decisions: knownOnly(MyDecisionSchema),
+});
 
 /** Lo que cada pilar sabe hacer con una decisión sobre su contenido. */
 export interface ModerationEnforcer {
@@ -180,16 +268,37 @@ export interface ModerationEnforcer {
    */
   remove?(target: ModerationTarget, targetId: string): Promise<void>;
   restore?(target: ModerationTarget, targetId: string): Promise<void>;
+  /** Retira solo al juntar denuncias: cualquier decisión tiene que retirarlo o devolverlo. */
+  readonly hidesOnReports?: boolean;
+  /** Cerrar la cuenta por este contenido también lo retira: lo vendido sin enviar no sale. */
+  readonly removesOnClose?: boolean;
+  /** De qué cuenta es ese contenido, para llevar allí un aviso; null si no existe. */
+  ownerOf?(
+    target: ModerationTarget,
+    targetId: string,
+  ): Promise<{ accountId: string | null } | null>;
   /** Lo que ve el equipo para decidir, a partir de las denuncias del pilar (`sourceIds`). */
   evidence(target: ModerationTarget, targetId: string, sourceIds: string[]): Promise<CaseEvidence>;
+  /** Una foto o un vídeo de esas pruebas, aunque ya no lo vea nadie más. */
+  openEvidence?(mediaId: string): Promise<OpenedMedia>;
 }
 
 export const CaseEvidenceSchema = z
   .object({
     text: z.string().nullable(),
+    /** De qué es, si el texto no lo dice: el sitio y las estrellas de una reseña. */
+    about: z.string().optional(),
     mediaIds: z.array(IdSchema),
     /** Mensajes que adjuntaron quienes denunciaron, si los hay. */
     messages: z.array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict()),
+    /** Mensajes que LUMEN guarda y puede dar por ciertos, como el de un me gusta. */
+    recorded: z
+      .array(z.object({ sentAt: IsoDateTimeSchema, text: z.string() }).strict())
+      .optional(),
+    /** Lo que contó quien denunció, aparte del contenido denunciado. */
+    told: z.array(z.string()),
+    /** Pedidos sin enviar que se cancelan y se devuelven al retirarlo: no tiene vuelta atrás. */
+    cancels: z.object({ orders: z.number().int(), cents: z.number().int() }).strict().optional(),
   })
   .strict();
 export type CaseEvidence = z.infer<typeof CaseEvidenceSchema>;

@@ -1,0 +1,9 @@
+ALTER TABLE "trabajo"."ratings" ALTER COLUMN "comment" SET DEFAULT '';--> statement-breakpoint
+ALTER TABLE "trabajo"."companies" ADD COLUMN "answered_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "trabajo"."companies" ADD COLUMN "closed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "trabajo"."contracts" ADD COLUMN "job_contract" text;--> statement-breakpoint
+ALTER TABLE "trabajo"."contracts" ADD COLUMN "ends_on" text;--> statement-breakpoint
+ALTER TABLE "trabajo"."jobs" ADD COLUMN "removed_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "trabajo"."jobs" ADD COLUMN "search_text" text GENERATED ALWAYS AS (translate(lower("trabajo"."jobs"."title" || ' ' || "trabajo"."jobs"."description" || ' ' || "trabajo"."jobs"."province"), 'áàâäãåéèêëíìîïóòôöõúùûüñç’', 'aaaaaaeeeeiiiiooooouuuunc''')) STORED NOT NULL;--> statement-breakpoint
+UPDATE "trabajo"."companies" SET "answered_at" = "answers"."last" FROM (SELECT "jobs"."company_id", max("applications"."responded_at") AS "last" FROM "trabajo"."applications" JOIN "trabajo"."jobs" ON "jobs"."id" = "applications"."job_id" GROUP BY "jobs"."company_id") "answers" WHERE "answers"."company_id" = "companies"."id";--> statement-breakpoint
+UPDATE "trabajo"."companies" SET "closed_at" = now(), "description" = '', "city" = '' WHERE EXISTS (SELECT 1 FROM "trabajo"."activity" WHERE "activity"."company_id" = "companies"."id" AND "activity"."action" = 'empresa-creada') AND NOT EXISTS (SELECT 1 FROM "trabajo"."members" WHERE "members"."company_id" = "companies"."id" AND "members"."role" = 'propietario');

@@ -1,0 +1,1 @@
+ALTER TABLE "social"."event_guests" ADD COLUMN "invited_at" timestamp with time zone;

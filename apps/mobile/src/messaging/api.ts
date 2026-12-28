@@ -1,10 +1,10 @@
 import {
   AccountBundlesResponseSchema,
+  AccountDevicesResponseSchema,
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
   InboxResponseSchema,
-  PreKeyCountResponseSchema,
-  PublicProfileSchema,
+  KeyCountResponseSchema,
   RegisterDeviceResponseSchema,
   CreatedResponseSchema,
   SendMessageResponseSchema,
@@ -20,15 +20,22 @@ const BASE = '/v1/messaging';
 export const messagingApi: MessagingApi = {
   register: (body) =>
     authedRequest(`${BASE}/device`, { method: 'PUT', body, schema: RegisterDeviceResponseSchema }),
-  uploadPreKeys: (body) => authedRequest(`${BASE}/prekeys`, { method: 'POST', body }),
-  preKeyCount: () => authedRequest(`${BASE}/prekeys`, { schema: PreKeyCountResponseSchema }),
+  uploadKeys: (body) => authedRequest(`${BASE}/one-time-keys`, { method: 'POST', body }),
+  keyCount: () => authedRequest(`${BASE}/one-time-keys`, { schema: KeyCountResponseSchema }),
   bundles: (accountId) =>
     authedRequest(`${BASE}/keys/${encodeURIComponent(accountId)}`, {
       schema: AccountBundlesResponseSchema,
     }),
+  devices: (accountId) =>
+    authedRequest(`${BASE}/devices/${encodeURIComponent(accountId)}`, {
+      schema: AccountDevicesResponseSchema,
+    }),
   send: (body) =>
     authedRequest(`${BASE}/messages`, { method: 'POST', body, schema: SendMessageResponseSchema }),
-  inbox: () => authedRequest(`${BASE}/messages`, { schema: InboxResponseSchema }),
+  inbox: (after) =>
+    authedRequest(`${BASE}/messages${after ? `?after=${encodeURIComponent(after)}` : ''}`, {
+      schema: InboxResponseSchema,
+    }),
   ack: (ids) => authedRequest(`${BASE}/messages/ack`, { method: 'POST', body: { ids } }),
 };
 
@@ -40,8 +47,14 @@ export const directoryApi = {
         schema: DirectorySearchResponseSchema,
       })
     ).profiles,
-  profile: (accountId: string) =>
-    authedRequest(`/v1/profiles/${encodeURIComponent(accountId)}`, { schema: PublicProfileSchema }),
+  profiles: async (ids: string[]) =>
+    (
+      await authedRequest('/v1/profiles', {
+        method: 'POST',
+        body: { ids },
+        schema: DirectorySearchResponseSchema,
+      })
+    ).profiles,
 };
 
 /** Copia de seguridad: el servidor solo recibe bytes ya cifrados en el móvil (MSG-28). */

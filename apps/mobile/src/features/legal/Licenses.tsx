@@ -1,37 +1,31 @@
-import { Button, ListItem, Text } from '@lumen/ui';
-import { Linking } from 'react-native';
+import { ListItem, Text } from '@lumen/ui';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 import { BackButton } from '@/shell/BackButton';
-import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
-import { LICENSES, SOURCE_URL } from './documents';
+import { LICENSES } from './openSourceLicenses';
 
-/** Licencias de software libre y enlace al código fuente de LUMEN. */
+/** Licencias del software libre que va dentro de la app, cada una con su texto. */
 export default function Licenses() {
   const { t } = useTranslation();
   return (
-    <Screen
-      header={<ScreenHeader title={t('legal.licenses')} leading={<BackButton />} />}
-      footer={
-        <Button
-          label={t('legal.source')}
-          variant="secondary"
-          block
-          onPress={() => void Linking.openURL(SOURCE_URL)}
-        />
-      }
-    >
-      <Text tone="inkMuted">{t('legal.licensesIntro')}</Text>
-      <ListSection title={t('legal.licenses')}>
+    <Screen header={<ScreenHeader title={t('legal.licenses')} leading={<BackButton />} />}>
+      <Text tone="inkMuted">
+        {`${t('legal.licensesIntro')} ${t('legal.licensesCount', { count: LICENSES.length })}`}
+      </Text>
+      <View>
         {LICENSES.map((l, i) => (
           <ListItem
-            key={l.name}
+            key={l.id}
             title={l.name}
-            subtitle={l.license}
+            subtitle={[l.version, l.license].filter(Boolean).join(' · ')}
+            chevron
             last={i === LICENSES.length - 1}
+            onPress={() => router.push({ pathname: '/legal/licencias/[id]', params: { id: l.id } })}
           />
         ))}
-      </ListSection>
+      </View>
     </Screen>
   );
 }

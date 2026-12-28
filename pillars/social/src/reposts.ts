@@ -21,6 +21,7 @@ export class RepostService {
   ) {}
 
   async create(accountId: string, postId: string, note: string | null): Promise<void> {
+    await this.ctx.identity.assertModeOn(accountId);
     const post = await this.visibility.post(accountId, postId);
     if (post.authorId === accountId) throw new LumenError('VALIDATION_FAILED');
     const [author] = await this.ctx.db

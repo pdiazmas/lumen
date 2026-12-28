@@ -1,16 +1,29 @@
-import { INTERESTS, type ExploreSearch, type Interest } from '@lumen/contracts';
-import { Avatar, Chip, ListItem, Text, TextField, space } from '@lumen/ui';
+import { INTERESTS, LOCATION_MAX, type ExploreSearch, type Interest } from '@lumen/contracts';
+import {
+  Button,
+  Chip,
+  EmptyState,
+  ListItem,
+  Text,
+  TextField,
+  space,
+  useTheme,
+  StatusText,
+} from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, View } from 'react-native';
-import { BackButton } from '@/shell/BackButton';
+import { StyleSheet, View } from 'react-native';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { Loading } from '@/shell/Loading';
+import { useDebounced } from '@/shell/useDebounced';
+import { openProfile } from './navigation';
+import { PersonAvatar } from './PersonAvatar';
 import { discoveryApi } from './api';
 import { PostList } from './PostList';
-import { nameOf } from './ProfileHeader';
+import { nameOf } from './profileName';
+import { HorizontalRow } from '@/shell/HorizontalRow';
 
-const SEARCH_DELAY_MS = 300;
 const INTEREST_KEYS = Object.keys(INTERESTS) as Interest[];
 
 /** Resultados de buscar: personas, etiquetas y lugares. */
@@ -19,15 +32,14 @@ function SearchResults({ results }: { results: ExploreSearch }) {
   const rows = [
     ...results.accounts.map((a) => ({
       key: `a-${a.accountId}`,
-      leading: <Avatar name={nameOf(a)} verified={a.verified} />,
+      leading: <PersonAvatar person={a} />,
       title: nameOf(a),
       subtitle: `@${a.username}`,
-      open: () =>
-        router.push({ pathname: '/social/perfil/[usuario]', params: { usuario: a.username } }),
+      open: () => openProfile(a.username),
     })),
     ...results.tags.map((tag) => ({
       key: `t-${tag.tag}`,
-      icon: 'buscar' as const,
+      icon: 'tag' as const,
       title: `#${tag.tag}`,
       subtitle: t('social.hashtagPosts', { count: tag.posts }),
       open: () => router.push({ pathname: '/social/etiqueta/[tag]', params: { tag: tag.tag } }),
@@ -67,61 +79,91 @@ export default function Explore() {
   const [query, setQuery] = useState('');
   const [interest, setInterest] = useState<Interest | null>(null);
   const [results, setResults] = useState<ExploreSearch | null>(null);
+  const [searchFailed, setSearchFailed] = useState(false);
   const q = query.trim();
+  const search = useDebounced(q);
   useEffect(() => {
-    if (!q) return setResults(null);
+    if (!search) return setResults(null);
     let current = true;
-    const timer = setTimeout(() => {
-      discoveryApi
-        .search(q)
-        .then((found) => current && setResults(found))
-        .catch(() => current && setResults({ accounts: [], tags: [], places: [] }));
-    }, SEARCH_DELAY_MS);
+    discoveryApi
+      .search(search)
+      .then((found) => {
+        if (!current) return;
+        setResults(found);
+        setSearchFailed(false);
+      })
+      // Un fallo no es «sin resultados»: se dice, y se conserva lo que ya hubiera.
+      .catch(() => current && setSearchFailed(true));
     return () => {
       current = false;
-      clearTimeout(timer);
     };
-  }, [q]);
+  }, [search]);
   const load = useCallback(
     (cursor: string | null) => discoveryApi.explore(interest, cursor),
     [interest],
   );
+  const { colors } = useTheme();
+  const chips = (
+    <HorizontalRow>
+      <Chip label={t('social.forYou')} selected={!interest} onPress={() => setInterest(null)} />
+      {INTEREST_KEYS.map((key) => (
+        <Chip
+          key={key}
+          label={t(`social.interests.${key}`)}
+          selected={interest === key}
+          onPress={() => setInterest(key)}
+        />
+      ))}
+    </HorizontalRow>
+  );
   return (
-    <Screen header={<ScreenHeader title={t('social.explore')} leading={<BackButton />} />}>
-      <TextField
-        label={t('social.exploreSearch')}
-        value={query}
-        onChangeText={setQuery}
-        autoCapitalize="none"
-      />
+    <Screen tight header={<ScreenHeader title={t('social.explore')} plain />}>
+      {/* El buscador y las categorías van bajo el título y las pestañas de Social. */}
+      <View
+        style={{
+          paddingTop: 10,
+          paddingBottom: space[2],
+          gap: 10,
+          borderBottomWidth: StyleSheet.hairlineWidth,
+          borderBottomColor: q ? colors.border : colors.surface0,
+        }}
+      >
+        <TextField
+          label={t('social.exploreSearch')}
+          search
+          value={query}
+          onChangeText={setQuery}
+          maxLength={LOCATION_MAX}
+          autoCapitalize="none"
+        />
+        {q ? null : chips}
+      </View>
+      <StatusText message={q && searchFailed ? t('social.loadFailed') : null} />
       {q ? (
         results ? (
           <SearchResults results={results} />
-        ) : null
+        ) : searchFailed ? null : (
+          <Loading />
+        )
       ) : (
-        <>
-          <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
-            <Chip
-              label={t('social.forYou')}
-              selected={!interest}
-              onPress={() => setInterest(null)}
-            />
-            {INTEREST_KEYS.map((key) => (
-              <Chip
-                key={key}
-                label={t(`social.interests.${key}`)}
-                selected={interest === key}
-                onPress={() => setInterest(key)}
+        <PostList
+          mixed
+          key={interest ?? 'para-ti'}
+          grid
+          load={load}
+          empty={
+            interest ? (
+              <EmptyState
+                icon="galeria"
+                title={t('social.emptyInterest', { name: t(`social.interests.${interest}`) })}
+                text={t('social.emptyInterestText')}
+                action={<Button label={t('social.forYou')} onPress={() => setInterest(null)} />}
               />
-            ))}
-          </ScrollView>
-          <PostList
-            key={interest ?? 'para-ti'}
-            grid
-            load={load}
-            empty={{ title: t('social.emptyExplore'), text: t('social.emptyExploreText') }}
-          />
-        </>
+            ) : (
+              { title: t('social.emptyExplore'), text: t('social.emptyExploreText') }
+            )
+          }
+        />
       )}
     </Screen>
   );

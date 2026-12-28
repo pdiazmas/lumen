@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { IdSchema, IsoDateTimeSchema } from './common';
-import { PublicProfileSchema, UsernameSchema } from './identity';
-import { LinkSchema } from './social';
+import { UsernameSchema } from './identity';
+import { LinkSchema, SocialCardSchema } from './social';
 import { MediaSchema } from './social-posts';
 
 /** Una historia dura 24 horas (SOC-08). */
@@ -52,7 +52,7 @@ export type StoryCreate = z.infer<typeof StoryCreateSchema>;
 export const StorySchema = z
   .object({
     id: IdSchema,
-    author: PublicProfileSchema,
+    author: SocialCardSchema,
     media: MediaSchema,
     audience: StoryAudienceSchema,
     stickers: z.array(StickerSchema),
@@ -71,7 +71,7 @@ export type Story = z.infer<typeof StorySchema>;
 
 /** Historias activas de una cuenta en la fila del feed. */
 export const StoryRingSchema = z
-  .object({ author: PublicProfileSchema, stories: z.array(StorySchema), seen: z.boolean() })
+  .object({ author: SocialCardSchema, stories: z.array(StorySchema), seen: z.boolean() })
   .strict();
 export type StoryRing = z.infer<typeof StoryRingSchema>;
 
@@ -90,10 +90,10 @@ export type StoryAnswer = z.infer<typeof StoryAnswerSchema>;
 /** Lo que solo ve la autora: quién la ha visto y las respuestas a su pregunta. */
 export const StoryInsightsSchema = z
   .object({
-    viewers: z.array(PublicProfileSchema),
+    viewers: z.array(SocialCardSchema),
     votes: z.array(z.number().int()).nullable(),
     answers: z.array(
-      z.object({ author: PublicProfileSchema, text: z.string(), at: IsoDateTimeSchema }).strict(),
+      z.object({ author: SocialCardSchema, text: z.string(), at: IsoDateTimeSchema }).strict(),
     ),
   })
   .strict();

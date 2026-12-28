@@ -1,11 +1,11 @@
-import { Text, radius, space, useTheme } from '@lumen/ui';
+import { StatusText, Text, radius, space, useTheme } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BackButton } from '@/shell/BackButton';
 import { ScreenHeader } from '@/shell/Screen';
-import { StepDots } from './StepDots';
+import { StepDots } from '@/shell/StepDots';
 
 export const KYC_STEPS = 3;
 
@@ -21,6 +21,7 @@ export function CaptureScreen({
   busy,
   error,
   onCapture,
+  onBack,
   children,
 }: {
   title: string;
@@ -29,6 +30,7 @@ export function CaptureScreen({
   busy?: boolean;
   error?: string | null;
   onCapture: () => void;
+  onBack?: () => void;
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -36,7 +38,7 @@ export function CaptureScreen({
   const insets = useSafeAreaInsets();
   return (
     <View style={{ flex: 1, backgroundColor: colors.surface0, paddingTop: insets.top }}>
-      <ScreenHeader title={title} leading={<BackButton />} />
+      <ScreenHeader title={title} leading={<BackButton onPress={onBack} />} />
       <View
         accessibilityLabel={hint}
         style={{
@@ -62,11 +64,7 @@ export function CaptureScreen({
       >
         <StepDots current={step} total={KYC_STEPS} />
         {children}
-        {error ? (
-          <Text variant="bodySm" tone="danger" align="center">
-            {error}
-          </Text>
-        ) : null}
+        <StatusText variant="bodySm" align="center" message={error} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('kyc.capture')}

@@ -1,4 +1,5 @@
 import {
+  DATING_CONSENT_VERSION,
   CreatedResponseSchema,
   DatingHiddenSchema,
   DatingMediaSchema,
@@ -6,8 +7,11 @@ import {
   DatingProfileSchema,
   DatingStatusSchema,
   DiscoverSchema,
+  EndedMatchesSchema,
   LikeResultSchema,
   MatchesSchema,
+  MatchIdsSchema,
+  MatchSchema,
   ReceivedLikesSchema,
   type PlanChange,
   type DatingPreferences,
@@ -18,17 +22,22 @@ import {
   type LocationUpdate,
   type PassRequest,
 } from '@lumen/contracts';
-import { API_URL } from '@/api/client';
+import { API_URL, ApiError } from '@/api/client';
 import { authedRequest } from '@/state/session';
 import { track } from '@/analytics/track';
 
 const BASE = '/v1/citas';
+
+/** Quien pide no puede entrar en Citas (sin verificar o retirado): lo pedido puede seguir ahí. */
+export const isShut = (error: unknown) => error instanceof ApiError && error.code === 'FORBIDDEN';
 
 /** Perfil de Citas, preferencias, media, Descubrir, likes, matches, denuncias, visibilidad y planes. */
 export const citasApi = {
   status: () => authedRequest(`${BASE}/status`, { schema: DatingStatusSchema }),
   save: (body: DatingProfileInput) =>
     authedRequest(`${BASE}/profile`, { method: 'PUT', body, schema: DatingProfileSchema }),
+  consent: () =>
+    authedRequest(`${BASE}/consent`, { method: 'PUT', body: { version: DATING_CONSENT_VERSION } }),
   removeProfile: () => authedRequest(`${BASE}/profile`, { method: 'DELETE' }),
   profile: (accountId: string) =>
     authedRequest(`${BASE}/profiles/${encodeURIComponent(accountId)}`, {
@@ -58,6 +67,10 @@ export const citasApi = {
   pass: (body: PassRequest) => authedRequest(`${BASE}/passes`, { method: 'POST', body }),
   locate: (body: LocationUpdate) => authedRequest(`${BASE}/location`, { method: 'PUT', body }),
   matches: () => authedRequest(`${BASE}/matches`, { schema: MatchesSchema }),
+  matchIds: () => authedRequest(`${BASE}/matches/ids`, { schema: MatchIdsSchema }),
+  endedMatches: () => authedRequest(`${BASE}/matches/ended`, { schema: EndedMatchesSchema }),
+  match: (accountId: string) =>
+    authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { schema: MatchSchema }),
   unmatch: (accountId: string) =>
     authedRequest(`${BASE}/matches/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   report: (body: DatingReport) =>

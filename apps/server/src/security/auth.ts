@@ -8,12 +8,13 @@ import {
 import { Reflector } from '@nestjs/core';
 import { LumenError } from '@lumen/contracts';
 import type { Request } from 'express';
-import { ALLOW_FROZEN, IS_PUBLIC } from './decorators';
+import { ALLOW_CLOSED, ALLOW_FROZEN, IS_PUBLIC } from './decorators';
 
 export interface Principal {
   accountId: string;
   sessionId: string;
   frozen?: boolean;
+  closed?: boolean;
 }
 
 /**
@@ -31,6 +32,9 @@ export class DenyAllVerifier implements AuthVerifier {
   }
 }
 
+/** Forma de una sesión en la cabecera `Authorization`. */
+export const BEARER = /^Bearer ([A-Za-z0-9._~+/-]{16,4096}=*)$/;
+
 export type AuthedRequest = Request & { principal?: Principal };
 
 @Injectable()
@@ -46,10 +50,11 @@ export class AuthGuard implements CanActivate {
     if (flag(IS_PUBLIC)) return true;
     const req = ctx.switchToHttp().getRequest<AuthedRequest>();
     const header = req.headers.authorization ?? '';
-    const match = /^Bearer ([A-Za-z0-9._~+/-]{16,4096}=*)$/.exec(header);
+    const match = BEARER.exec(header);
     if (!match) throw new LumenError('UNAUTHENTICATED');
     const principal = await this.verifier.verify(match[1]!);
     if (!principal) throw new LumenError('UNAUTHENTICATED');
+    if (principal.closed && !flag(ALLOW_CLOSED)) throw new LumenError('ACCOUNT_CLOSED');
     if (principal.frozen && !flag(ALLOW_FROZEN)) throw new LumenError('ACCOUNT_FROZEN');
     req.principal = principal;
     return true;

@@ -3,11 +3,16 @@ import {
   OpenApiGeneratorV31,
   extendZodWithOpenApi,
 } from '@asteasolutions/zod-to-openapi';
+import { HEADERS, QUERIES } from './openapi-queries';
+import { BANCO_ROUTES, COMIDA_ROUTES, TIENDA_ROUTES, TRABAJO_ROUTES } from './openapi-pillars';
 import {
+  PostViewsSchema,
   HomeSchema,
   NoticesSchema,
+  NoticesSeenSchema,
   DatingMediaSchema,
   DatingPreferencesSchema,
+  DatingConsentSchema,
   DatingProfileInputSchema,
   DatingProfileSchema,
   DatingHiddenSchema,
@@ -25,16 +30,26 @@ import {
   ReceivedLikesSchema,
   DatingStatusSchema,
   DiscoverSchema,
+  EndedMatchesSchema,
   LikeRequestSchema,
   LikeResultSchema,
   LocationUpdateSchema,
   MatchesSchema,
+  MatchIdsSchema,
+  MatchSchema,
   PassRequestSchema,
   AccountBundlesResponseSchema,
+  AccountDevicesResponseSchema,
   ArchiveRequestSchema,
   CollaborationAnswerSchema,
   CollaboratorsRequestSchema,
+  EventContributionSchema,
+  EventCreateSchema,
+  EventInviteSchema,
+  EventListSchema,
+  EventReplySchema,
   ExploreSearchSchema,
+  SocialEventSchema,
   LimitRequestSchema,
   RepostCreateSchema,
   RepostPageSchema,
@@ -42,7 +57,7 @@ import {
   RestrictedListSchema,
   RestrictRequestSchema,
   SafetyOverviewSchema,
-  SafetySettingsSchema,
+  SafetyUpdateSchema,
   SocialReportSchema,
   BestFriendsRequestSchema,
   BestFriendsSchema,
@@ -50,7 +65,11 @@ import {
   PeoplePageSchema,
   SocialProfileSchema,
   SocialProfileUpdateSchema,
+  AcceptTermsRequestSchema,
   AccountSchema,
+  PillarPauseSchema,
+  PillarStatusSchema,
+  ServiceStatusSchema,
   AckRequestSchema,
   AttachmentUploadResponseSchema,
   ReportRequestSchema,
@@ -58,14 +77,15 @@ import {
   CreatedResponseSchema,
   BackupInfoResponseSchema,
   DirectorySearchResponseSchema,
+  ProfilesRequestSchema,
   InboxResponseSchema,
-  PreKeyCountResponseSchema,
+  KeyCountResponseSchema,
   PublicProfileSchema,
   RegisterDeviceRequestSchema,
   RegisterDeviceResponseSchema,
   SendMessageRequestSchema,
   SendMessageResponseSchema,
-  UploadPreKeysRequestSchema,
+  UploadKeysRequestSchema,
   AuthResultSchema,
   BlockedAccountsResponseSchema,
   BlockRequestSchema,
@@ -85,7 +105,15 @@ import {
   RecoveryRequestSchema,
   RecoveryStartRequestSchema,
   RecoveryStartResponseSchema,
+  RecoveryVerifyRequestSchema,
+  AccountContactsResponseSchema,
+  ConfirmationRequestSchema,
+  ConfirmationStartRequestSchema,
+  ConfirmationStartSchema,
+  ContactStartRequestSchema,
+  ContactVerifyRequestSchema,
   RecoveryStatusSchema,
+  AccessMethodsSchema,
   OtpStartRequestSchema,
   OtpStartResponseSchema,
   OtpVerifyRequestSchema,
@@ -126,6 +154,11 @@ import {
   MediaSchema,
   PostCreateSchema,
   PostPageSchema,
+  ReelAdsSchema,
+  VenueAdsSchema,
+  AdCreateSchema,
+  AdEventSchema,
+  AdUpdateSchema,
   PostSchema,
   PostUpdateSchema,
   ProfilePhotoSchema,
@@ -139,26 +172,46 @@ import {
   AppealRequestSchema,
   AppealResolutionSchema,
   AuditPageSchema,
-  CaseDetailSchema,
-  DecisionRequestSchema,
+  ProposalAnswerSchema,
+  ResolvedCaseSchema,
+  StaffCaseSchema,
+  StaffKycReviewSchema,
+  StaffOwnAccountSchema,
+  CaseDecisionSchema,
+  ClosingAnswerSchema,
   IllegalContentNoticeSchema,
   KycDecisionSchema,
-  KycReviewSchema,
   ModerationCaseSchema,
+  ModerationQueueSchema,
+  NoticeContentSchema,
+  OpenAppealSchema,
   MyModerationSchema,
   QueueStatsSchema,
   StaffAccountSchema,
   StaffEnrollFinishSchema,
   StaffEnrollStartSchema,
+  StaffInviteCreatedSchema,
+  StaffKeyRemoveSchema,
+  StaffKeySchema,
   StaffInviteRequestSchema,
   StaffLoginFinishSchema,
   StaffLoginResultSchema,
   StaffSessionSchema,
   StaffSupportCaseSchema,
+  StaffSupportQueueSchema,
+  StaffSupportReplySchema,
+  StaffSupportSeenSchema,
   StaffSupportThreadSchema,
   SupportCaseSchema,
+  SupportContactSchema,
+  SupportContactedSchema,
   SupportOpenSchema,
   SupportThreadSchema,
+  StaffClaimAnswerSchema,
+  StaffOrderClaimSchema,
+  StaffShopAnswerSchema,
+  StaffShopOrderSchema,
+  StaffTeamSchema,
   SupportWriteSchema,
   TransparencyReportSchema,
   WebAuthnChallengeSchema,
@@ -177,12 +230,22 @@ interface Route {
   summary: string;
   body?: z.ZodType;
   response?: z.ZodType;
+  /** Lo que contesta al crear algo; si no, 200, o 204 sin respuesta. */
+  status?: 201;
+  /** Contesta con el archivo tal cual, no con JSON. */
+  bytes?: boolean;
   /** Rutas privadas: exigen token de acceso (`staff`: sesión del panel con llave física). */
   auth?: boolean | 'staff';
 }
 
 /** Rutas del módulo de identidad (NUC-01 a NUC-04, NUC-11, NUC-13). */
 const IDENTITY_ROUTES: Route[] = [
+  {
+    method: 'get',
+    path: '/v1/auth/methods',
+    summary: 'Canales por los que se pueden recibir códigos',
+    response: AccessMethodsSchema,
+  },
   {
     method: 'post',
     path: '/v1/auth/otp/start',
@@ -226,6 +289,13 @@ const IDENTITY_ROUTES: Route[] = [
   },
   { method: 'get', path: '/v1/account', summary: 'Mi cuenta', response: AccountSchema, auth: true },
   {
+    method: 'put',
+    path: '/v1/account/terms',
+    summary: 'Aceptar los Términos vigentes tras un cambio importante',
+    body: AcceptTermsRequestSchema,
+    auth: true,
+  },
+  {
     method: 'get',
     path: '/v1/account/username-availability/{username}',
     summary: '¿Está libre el nombre?',
@@ -260,6 +330,27 @@ const IDENTITY_ROUTES: Route[] = [
     auth: true,
   },
   {
+    method: 'get',
+    path: '/v1/account/confirmation',
+    summary: 'Comprobar que la identidad se ha confirmado hace poco',
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/confirmation',
+    summary: 'Pedir el código que confirma una acción delicada',
+    body: ConfirmationStartRequestSchema,
+    response: ConfirmationStartSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/confirmation/verify',
+    summary: 'Confirmar que soy yo con el código o una passkey',
+    body: ConfirmationRequestSchema,
+    auth: true,
+  },
+  {
     method: 'post',
     path: '/v1/account/passkeys/options',
     summary: 'Reto para crear passkey',
@@ -272,9 +363,38 @@ const IDENTITY_ROUTES: Route[] = [
     summary: 'Crear passkey',
     body: PasskeyRegisterRequestSchema,
     response: PasskeySchema,
+    status: 201,
     auth: true,
   },
   { method: 'delete', path: '/v1/account/passkeys/{id}', summary: 'Eliminar passkey', auth: true },
+  {
+    method: 'get',
+    path: '/v1/account/contacts',
+    summary: 'Mi correo y mi teléfono',
+    response: AccountContactsResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/contacts',
+    summary: 'Enviar un código a un correo o teléfono nuevo',
+    body: ContactStartRequestSchema,
+    response: OtpStartResponseSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/account/contacts/verify',
+    summary: 'Guardar el contacto comprobado',
+    body: ContactVerifyRequestSchema,
+    auth: true,
+  },
+  {
+    method: 'delete',
+    path: '/v1/account/contacts/{channel}',
+    summary: 'Quitar un contacto',
+    auth: true,
+  },
   {
     method: 'get',
     path: '/v1/account/sessions',
@@ -417,7 +537,7 @@ const IDENTITY_ROUTES: Route[] = [
     method: 'post',
     path: '/v1/recovery/verify',
     summary: 'Comprobar la identidad',
-    body: RecoveryRequestSchema,
+    body: RecoveryVerifyRequestSchema,
     response: RecoveryStatusSchema,
   },
   {
@@ -455,7 +575,8 @@ const CENTER_ROUTES: Route[] = [
   {
     method: 'post',
     path: '/v1/notices/seen',
-    summary: 'Marcar el centro de avisos como visto',
+    summary: 'Marcar el centro de avisos como visto, hasta el aviso más reciente enseñado',
+    body: NoticesSeenSchema,
     auth: true,
   },
 ];
@@ -470,6 +591,7 @@ const MODERATION_ROUTES: Route[] = [
     summary: 'Denunciar una cuenta y, si se pide, bloquearla en todo LUMEN',
     body: AccountReportSchema,
     response: CreatedIdSchema,
+    status: 201,
     auth: true,
   },
   {
@@ -485,6 +607,7 @@ const MODERATION_ROUTES: Route[] = [
     summary: 'Reclamar una decisión durante 6 meses',
     body: AppealRequestSchema,
     response: CreatedIdSchema,
+    status: 201,
     auth: true,
   },
   {
@@ -493,6 +616,15 @@ const MODERATION_ROUTES: Route[] = [
     summary: 'Avisar de contenido ilegal (DSA art. 16), también sin cuenta',
     body: IllegalContentNoticeSchema,
     response: CreatedIdSchema,
+    status: 201,
+  },
+  {
+    method: 'post',
+    path: '/v1/support/contact',
+    summary: 'Escribir a soporte sin poder entrar en la cuenta: se contesta por correo',
+    body: SupportContactSchema,
+    response: SupportContactedSchema,
+    status: 201,
   },
 ];
 
@@ -559,6 +691,7 @@ const SUPPORT_ROUTES: Route[] = (
       summary: 'Abrir un caso de soporte',
       body: SupportOpenSchema,
       response: SupportCaseSchema,
+      status: 201,
     },
     {
       method: 'get',
@@ -591,6 +724,7 @@ const ADMIN_ROUTES: Route[] = (
       summary: 'Entrar con la llave de seguridad',
       body: StaffLoginFinishSchema,
       response: StaffLoginResultSchema,
+      status: 201,
       auth: false,
     },
     {
@@ -616,17 +750,71 @@ const ADMIN_ROUTES: Route[] = (
       auth: false,
     },
     {
+      method: 'get',
+      path: '/v1/admin/keys',
+      summary: 'Las llaves físicas propias',
+      response: z.array(StaffKeySchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/keys',
+      summary: 'Permiso para registrar otra llave propia, tocando una que ya se tiene',
+      body: StaffLoginFinishSchema,
+      response: StaffInviteCreatedSchema,
+      status: 201,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/keys/removal',
+      summary: 'Retirar una llave propia que no sea la última',
+      body: StaffKeyRemoveSchema,
+    },
+    {
       method: 'post',
       path: '/v1/admin/invites',
       summary: 'Invitar a una persona del equipo (solo seguridad)',
       body: StaffInviteRequestSchema,
-      response: z.object({ invite: z.string() }),
+      response: StaffInviteCreatedSchema,
+      status: 201,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/staff',
+      summary: 'El personal y las invitaciones por usar (solo seguridad)',
+      response: StaffTeamSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/invites/{id}/approve',
+      summary: 'Aprobar la invitación que creó otra persona de seguridad',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/invites/{id}/cancel',
+      summary: 'Anular una invitación sin usar',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/staff/{id}/account',
+      summary: 'Apuntar la cuenta de LUMEN de un miembro: no decide nada sobre ella',
+      body: StaffOwnAccountSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/staff/{id}/disable',
+      summary: 'Dar de baja a un miembro del personal y cerrarle las sesiones',
     },
     {
       method: 'get',
       path: '/v1/admin/platform/summary',
       summary: 'Estado de las colas de revisión',
       response: z.array(QueueStatsSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/platform/status',
+      summary: 'Bases, tareas de fondo y envíos: qué va y qué no',
+      response: ServiceStatusSchema,
     },
     {
       method: 'get',
@@ -637,8 +825,19 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/admin/platform/pillars',
-      summary: 'Pilares activos (solo lectura)',
-      response: EnabledPillarsResponseSchema,
+      summary: 'Pilares de este servidor y los que están en pausa',
+      response: z.array(PillarStatusSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/platform/pillars/{pillar}/pause',
+      summary: 'Pone un pilar en pausa ante una incidencia',
+      body: PillarPauseSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/platform/pillars/{pillar}/resume',
+      summary: 'Quita la pausa de un pilar',
     },
     {
       method: 'get',
@@ -660,10 +859,31 @@ const ADMIN_ROUTES: Route[] = (
     },
     {
       method: 'post',
+      path: '/v1/admin/people/accounts/{id}/sessions/close',
+      summary: 'Cerrar todas las sesiones de una cuenta (exige acceso temporal)',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/accounts/{id}/recovery/stop',
+      summary: 'Parar la recuperación en marcha de una cuenta (exige acceso temporal)',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/accounts/{id}/funds/release',
+      summary: 'Dejar que saque su saldo una cuenta cerrada por estafa (exige acceso temporal)',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/accounts/{id}/verification/reset',
+      summary: 'Dejar que repita la verificación una cuenta marcada como menor por error',
+    },
+    {
+      method: 'post',
       path: '/v1/admin/people/access',
       summary: 'Pedir acceso temporal a los datos de una persona',
       body: AccessRequestSchema,
       response: AccessGrantSchema,
+      status: 201,
     },
     {
       method: 'get',
@@ -677,42 +897,92 @@ const ADMIN_ROUTES: Route[] = (
       summary: 'Aprobar o rechazar un acceso (otra persona de seguridad)',
       body: z.object({ approve: z.boolean() }),
       response: AccessGrantSchema,
+      status: 201,
     },
     {
       method: 'get',
       path: '/v1/admin/people/kyc',
       summary: 'Cola de verificación de identidad',
-      response: z.array(KycReviewSchema),
+      response: z.array(StaffKycReviewSchema),
     },
     {
       method: 'post',
       path: '/v1/admin/people/kyc/{sessionId}',
-      summary: 'Decidir una verificación',
+      summary: 'Decidir una verificación; con dudas y doble control, proponer su aprobación',
       body: KycDecisionSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/people/kyc/{sessionId}/proposal',
+      summary: 'Confirmar o no la aprobación que propuso otra persona',
+      body: ProposalAnswerSchema,
     },
     {
       method: 'get',
       path: '/v1/admin/moderation/cases',
-      summary: 'Cola de moderación',
-      response: z.array(ModerationCaseSchema),
+      summary: 'Cola de moderación y total de casos abiertos',
+      response: ModerationQueueSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/resolved',
+      summary: 'Últimos casos de moderación decididos',
+      response: z.array(ResolvedCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/numbered',
+      summary: 'El caso de moderación de un número M-n',
+      response: CreatedIdSchema,
     },
     {
       method: 'get',
       path: '/v1/admin/moderation/cases/{id}',
       summary: 'Detalle de un caso con pruebas y decisiones',
-      response: CaseDetailSchema,
+      response: StaffCaseSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/{id}/media/{mediaId}',
+      bytes: true,
+      summary: 'Ver una foto o un vídeo de las pruebas de un caso (acceso temporal)',
     },
     {
       method: 'post',
       path: '/v1/admin/moderation/cases/{id}/decision',
-      summary: 'Decisión motivada',
-      body: DecisionRequestSchema,
+      summary: 'Decisión motivada; con doble control, un cierre de cuenta queda propuesto',
+      body: CaseDecisionSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/proposal',
+      summary: 'Aprobar o rechazar el cierre de cuenta que propuso otra persona',
+      body: ClosingAnswerSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/moderation/cases/closings',
+      summary: 'Cierres de cuenta que esperan a una segunda persona',
+      response: z.array(ModerationCaseSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/content',
+      summary: 'Decir de qué contenido trata un aviso',
+      body: NoticeContentSchema,
+      response: CreatedIdSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/moderation/cases/{id}/reopen',
+      summary: 'Devolver a la cola un caso decidido por error, o el que ya hubiera de lo mismo',
+      response: CreatedResponseSchema,
     },
     {
       method: 'get',
       path: '/v1/admin/moderation/appeals',
-      summary: 'Casos con reclamaciones abiertas',
-      response: z.array(ModerationCaseSchema),
+      summary: 'Reclamaciones por resolver',
+      response: z.array(OpenAppealSchema),
     },
     {
       method: 'post',
@@ -723,8 +993,20 @@ const ADMIN_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/admin/support/cases',
-      summary: 'Cola de soporte',
+      summary: 'Cola de soporte y total de casos sin resolver',
+      response: StaffSupportQueueSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/resolved',
+      summary: 'Últimos casos de soporte resueltos',
       response: z.array(StaffSupportCaseSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/cases/numbered',
+      summary: 'El caso de soporte de un número S-n',
+      response: CreatedIdSchema,
     },
     {
       method: 'get',
@@ -736,12 +1018,96 @@ const ADMIN_ROUTES: Route[] = (
       method: 'post',
       path: '/v1/admin/support/cases/{id}/messages',
       summary: 'Contestar un caso de soporte',
-      body: SupportWriteSchema,
+      body: StaffSupportReplySchema,
     },
     {
       method: 'post',
       path: '/v1/admin/support/cases/{id}/resolve',
       summary: 'Dar un caso por resuelto',
+      body: StaffSupportSeenSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/reopen',
+      summary: 'Reabrir un caso resuelto por error',
+    },
+    {
+      method: 'delete',
+      path: '/v1/admin/support/cases/{id}',
+      summary: 'Borrar lo que escribió alguien sin entrar en su cuenta, si lo pide',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/call',
+      summary: 'Anunciar en la app de la persona que LUMEN la va a llamar',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/cases/{id}/dating-removal/lift',
+      summary: 'Levantar en Citas la retirada heredada de una cuenta anterior',
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/order-claims',
+      summary: 'Pedidos «no llegó» que el restaurante no ha aceptado o no ha contestado',
+      response: z.array(StaffOrderClaimSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/order-claims/{id}',
+      summary: 'Devolver el pedido entero o denegar la incidencia',
+      body: StaffClaimAnswerSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/order-claims/denied',
+      summary: 'Incidencias denegadas hace poco que aún se pueden corregir',
+      response: z.array(StaffOrderClaimSchema),
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/order-claims/{id}/reopen',
+      summary: 'Devolver a la cola una incidencia denegada por error',
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/shop-disputes',
+      summary: 'Pedidos de la Tienda en los que las partes no están de acuerdo',
+      response: z.array(StaffShopOrderSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/shop-disputes/decided',
+      summary: 'Los decididos a favor de la tienda que aún se pueden corregir',
+      response: z.array(StaffShopOrderSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/shop-orders',
+      summary: 'Los pedidos de la Tienda con un número',
+      response: z.array(StaffShopOrderSchema),
+    },
+    {
+      method: 'get',
+      path: '/v1/admin/support/shop-orders/{id}/photos/{photoId}',
+      bytes: true,
+      summary: 'Ver una foto que puso quien reclama (JPEG)',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/shop-disputes/{id}/reopen',
+      summary: 'Volver a mirar uno decidido por error, si no se ha ingresado',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/shop-orders/{id}/review',
+      summary: 'Pasar a revisión una devolución que caducó aunque se había mandado',
+    },
+    {
+      method: 'post',
+      path: '/v1/admin/support/shop-disputes/{id}',
+      summary: 'Devolver el dinero o dar la razón a la tienda',
+      body: StaffShopAnswerSchema,
     },
     {
       method: 'get',
@@ -762,6 +1128,14 @@ const MESSAGING_ROUTES: Route[] = [
     auth: true,
   },
   {
+    method: 'post',
+    path: '/v1/profiles',
+    summary: 'Perfiles públicos de varias cuentas',
+    body: ProfilesRequestSchema,
+    response: DirectorySearchResponseSchema,
+    auth: true,
+  },
+  {
     method: 'get',
     path: '/v1/profiles/{accountId}',
     summary: 'Perfil público',
@@ -778,16 +1152,16 @@ const MESSAGING_ROUTES: Route[] = [
   },
   {
     method: 'post',
-    path: '/v1/messaging/prekeys',
-    summary: 'Subir más prekeys',
-    body: UploadPreKeysRequestSchema,
+    path: '/v1/messaging/one-time-keys',
+    summary: 'Subir más claves de un solo uso',
+    body: UploadKeysRequestSchema,
     auth: true,
   },
   {
     method: 'get',
-    path: '/v1/messaging/prekeys',
-    summary: 'Prekeys que quedan',
-    response: PreKeyCountResponseSchema,
+    path: '/v1/messaging/one-time-keys',
+    summary: 'Claves de un solo uso que quedan',
+    response: KeyCountResponseSchema,
     auth: true,
   },
   {
@@ -798,11 +1172,19 @@ const MESSAGING_ROUTES: Route[] = [
     auth: true,
   },
   {
+    method: 'get',
+    path: '/v1/messaging/devices/{accountId}',
+    summary: 'Dispositivos e identidades de una cuenta, sin gastar claves',
+    response: AccountDevicesResponseSchema,
+    auth: true,
+  },
+  {
     method: 'post',
     path: '/v1/messaging/messages',
     summary: 'Enviar sobres cifrados',
     body: SendMessageRequestSchema,
     response: SendMessageResponseSchema,
+    status: 201,
     auth: true,
   },
   {
@@ -827,7 +1209,13 @@ const MESSAGING_ROUTES: Route[] = [
     auth: true,
   },
   { method: 'put', path: '/v1/messaging/backup', summary: 'Subir la copia cifrada', auth: true },
-  { method: 'get', path: '/v1/messaging/backup', summary: 'Bajar la copia cifrada', auth: true },
+  {
+    method: 'get',
+    path: '/v1/messaging/backup',
+    bytes: true,
+    summary: 'Bajar la copia cifrada',
+    auth: true,
+  },
   { method: 'delete', path: '/v1/messaging/backup', summary: 'Borrar la copia', auth: true },
   {
     method: 'put',
@@ -839,6 +1227,7 @@ const MESSAGING_ROUTES: Route[] = [
   {
     method: 'get',
     path: '/v1/messaging/attachments/{id}',
+    bytes: true,
     summary: 'Bajar un adjunto cifrado',
     auth: true,
   },
@@ -848,6 +1237,7 @@ const MESSAGING_ROUTES: Route[] = [
     summary: 'Denunciar a una cuenta desde el chat, con los mensajes que elige compartir',
     body: ReportRequestSchema,
     response: CreatedResponseSchema,
+    status: 201,
     auth: true,
   },
   {
@@ -855,6 +1245,7 @@ const MESSAGING_ROUTES: Route[] = [
     path: '/v1/messaging/calls',
     summary: 'Crear una sala de llamada o un enlace para unirse',
     response: CreatedResponseSchema,
+    status: 201,
     auth: true,
   },
   {
@@ -905,6 +1296,7 @@ const SOCIAL_ROUTES: Route[] = (
       path: '/v1/social/follows/{accountId}',
       summary: 'Seguir o pedir seguir a una cuenta privada',
       response: FollowResponseSchema,
+      status: 201,
     },
     {
       method: 'delete',
@@ -961,6 +1353,7 @@ const SOCIAL_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/social/media/{id}',
+      bytes: true,
       summary: 'Ver una foto (JPEG) o un vídeo (MP4, admite Range) si puedes ver lo que lo usa',
     },
     {
@@ -979,13 +1372,60 @@ const SOCIAL_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/social/media/{id}/poster',
+      bytes: true,
       summary: 'Miniatura (JPEG): portada de un vídeo o la propia foto',
+    },
+    {
+      method: 'post',
+      path: '/v1/social/views',
+      summary: 'Lo mirado en el feed, por lotes, para ordenar el «Para ti» propio',
+      body: PostViewsSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/views',
+      summary: 'Reiniciar las recomendaciones',
     },
     {
       method: 'get',
       path: '/v1/social/reels',
-      summary: 'Reels recomendados (paginado)',
+      summary: 'Reels recomendados o, con scope=siguiendo, de las cuentas que se siguen (paginado)',
       response: PostPageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/reels/ads',
+      summary: 'Anuncios que se intercalan en Reels y cada cuántos',
+      response: ReelAdsSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/ads/{id}/events',
+      summary: 'Ver, abrir u ocultar un anuncio',
+      body: AdEventSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/venues/{id}/ads',
+      summary: 'Anuncios de un restaurante propio y con qué hacer otro',
+      response: VenueAdsSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/venues/{id}/ads',
+      summary: 'Anunciar un reel propio con un plato de la carta',
+      body: AdCreateSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/ads/{id}',
+      summary: 'Pausar o reanudar un anuncio propio',
+      body: AdUpdateSchema,
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/ads/{id}',
+      summary: 'Quitar un anuncio propio sin borrar el reel',
     },
     {
       method: 'get',
@@ -999,6 +1439,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Publicar un carrusel',
       body: PostCreateSchema,
       response: PostSchema,
+      status: 201,
     },
     {
       method: 'get',
@@ -1035,6 +1476,7 @@ const SOCIAL_ROUTES: Route[] = (
       path: '/v1/social/posts/{id}/like',
       summary: 'Me gusta',
       response: LikeResponseSchema,
+      status: 201,
     },
     {
       method: 'delete',
@@ -1054,6 +1496,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Comentar',
       body: CommentCreateSchema,
       response: CommentSchema,
+      status: 201,
     },
     {
       method: 'delete',
@@ -1099,6 +1542,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Crear una colección',
       body: CollectionCreateSchema,
       response: CollectionSchema,
+      status: 201,
     },
     {
       method: 'delete',
@@ -1122,6 +1566,7 @@ const SOCIAL_ROUTES: Route[] = (
       path: '/v1/social/hashtags/{tag}/follow',
       summary: 'Seguir una etiqueta',
       response: HashtagInfoSchema,
+      status: 201,
     },
     {
       method: 'delete',
@@ -1141,6 +1586,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Publicar una historia de 24 horas',
       body: StoryCreateSchema,
       response: StorySchema,
+      status: 201,
     },
     {
       method: 'get',
@@ -1173,6 +1619,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Votar en la encuesta',
       body: PollVoteSchema,
       response: StorySchema,
+      status: 201,
     },
     {
       method: 'post',
@@ -1205,6 +1652,7 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Crear una destacada',
       body: HighlightSaveSchema,
       response: HighlightDetailSchema,
+      status: 201,
     },
     {
       method: 'put',
@@ -1230,6 +1678,52 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'get',
       path: '/v1/social/places',
       summary: 'Publicaciones de un lugar (paginado)',
+      response: PostPageSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/events',
+      summary: 'Mis eventos por venir: los que organizo y a los que me invitan',
+      response: EventListSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/events',
+      summary: 'Crear un evento e invitar a personas que me siguen, con o sin bote común',
+      body: EventCreateSchema,
+      response: SocialEventSchema,
+      status: 201,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/events/{id}',
+      summary: 'Un evento, solo para quien organiza o está invitado',
+      response: SocialEventSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/events/{id}/reply',
+      summary: 'Responder a la invitación',
+      body: EventReplySchema,
+      response: SocialEventSchema,
+    },
+    { method: 'delete', path: '/v1/social/events/{id}', summary: 'Cancelar un evento propio' },
+    {
+      method: 'delete',
+      path: '/v1/social/events/{id}/invitation',
+      summary: 'Quitarse de un evento al que se está invitado',
+    },
+    {
+      method: 'post',
+      path: '/v1/social/events/{id}/contributions',
+      summary: 'Aportar al bote: un pago de la Cartera a quien organiza, idempotente',
+      body: EventContributionSchema,
+      response: SocialEventSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/social/lumen-tagged',
+      summary: 'Publicaciones que etiquetan un restaurante o una oferta (paginado)',
       response: PostPageSchema,
     },
     {
@@ -1265,6 +1759,11 @@ const SOCIAL_ROUTES: Route[] = (
       body: CollaborationAnswerSchema,
     },
     {
+      method: 'delete',
+      path: '/v1/social/posts/{id}/tag',
+      summary: 'Quitar la etiqueta propia de una publicación ajena',
+    },
+    {
       method: 'put',
       path: '/v1/social/posts/{id}/archive',
       summary: 'Archivar o volver a mostrar una publicación propia',
@@ -1287,7 +1786,7 @@ const SOCIAL_ROUTES: Route[] = (
       method: 'put',
       path: '/v1/social/safety',
       summary: 'Cambiar los controles de seguridad',
-      body: SafetySettingsSchema,
+      body: SafetyUpdateSchema,
       response: SafetyOverviewSchema,
     },
     {
@@ -1315,11 +1814,57 @@ const SOCIAL_ROUTES: Route[] = (
       summary: 'Quitar la restricción',
     },
     {
+      method: 'get',
+      path: '/v1/social/muted',
+      summary: 'Cuentas silenciadas',
+      response: RestrictedListSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/muted/{accountId}',
+      summary: 'Silenciar una cuenta sin dejar de seguirla',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/muted/{accountId}',
+      summary: 'Dejar de silenciar',
+    },
+    {
+      method: 'get',
+      path: '/v1/social/posts/{id}/likes',
+      summary: 'Quién ha dado me gusta',
+      response: PeoplePageSchema,
+    },
+    {
+      method: 'put',
+      path: '/v1/social/posts/{id}/not-interested',
+      summary: 'No volver a recomendar una publicación',
+    },
+    {
+      method: 'delete',
+      path: '/v1/social/posts/{id}/not-interested',
+      summary: 'Deshacer «No me interesa»',
+    },
+    {
+      method: 'put',
+      path: '/v1/social/collections/{id}',
+      summary: 'Cambiar el nombre de una colección',
+      body: CollectionCreateSchema,
+    },
+    {
+      method: 'post',
+      path: '/v1/social/events/{id}/guests',
+      summary: 'Invitar a más gente a un evento',
+      body: EventInviteSchema,
+      response: SocialEventSchema,
+    },
+    {
       method: 'post',
       path: '/v1/social/reports',
       summary: 'Denunciar una publicación, comentario, historia o cuenta',
       body: SocialReportSchema,
       response: ReportResultSchema,
+      status: 201,
     },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));
@@ -1340,11 +1885,18 @@ const CITAS_ROUTES: Route[] = (
       body: DatingProfileInputSchema,
       response: DatingProfileSchema,
     },
+    {
+      method: 'put',
+      path: '/v1/citas/consent',
+      summary: 'Aceptar el texto de ahora del consentimiento de datos sensibles de Citas',
+      body: DatingConsentSchema,
+    },
     { method: 'delete', path: '/v1/citas/profile', summary: 'Borrar el perfil de Citas' },
     {
       method: 'get',
       path: '/v1/citas/profiles/{accountId}',
-      summary: 'Perfil de Citas de otra persona, desde un perfil propio',
+      summary:
+        'Perfil de Citas de otra persona, por el id de su perfil o por su cuenta si hay match',
       response: DatingProfileSchema,
     },
     {
@@ -1369,12 +1921,14 @@ const CITAS_ROUTES: Route[] = (
     {
       method: 'get',
       path: '/v1/citas/media/{id}',
+      bytes: true,
       summary: 'Ver una foto (JPEG) u oír una nota de voz (M4A) si puedes ver el perfil',
     },
     {
       method: 'put',
       path: '/v1/citas/location',
-      summary: 'Guardar la ubicación aproximada (redondeada a unos 1 km) para las distancias',
+      summary:
+        'Guardar la ubicación aproximada (en una cuadrícula de unos 5 km) para las distancias',
       body: LocationUpdateSchema,
     },
     {
@@ -1403,6 +1957,25 @@ const CITAS_ROUTES: Route[] = (
       response: MatchesSchema,
     },
     {
+      method: 'get',
+      path: '/v1/citas/matches/ids',
+      summary: 'Con quién hay match, sin tope: decide si el chat de Citas sigue abierto',
+      response: MatchIdsSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/ended',
+      summary:
+        'Con quién hubo match hace menos de 30 días, para poder denunciar a quien ya no se ve',
+      response: EndedMatchesSchema,
+    },
+    {
+      method: 'get',
+      path: '/v1/citas/matches/{accountId}',
+      summary: 'Un match, con lo que gustó de cada perfil y lo que se escribieron',
+      response: MatchSchema,
+    },
+    {
       method: 'delete',
       path: '/v1/citas/matches/{accountId}',
       summary: 'Deshacer un match: ninguna de las dos personas vuelve a ver a la otra en Citas',
@@ -1413,6 +1986,7 @@ const CITAS_ROUTES: Route[] = (
       summary: 'Denunciar un perfil de Citas, con los últimos mensajes si se quieren adjuntar',
       body: DatingReportSchema,
       response: CreatedResponseSchema,
+      status: 201,
     },
     {
       method: 'put',
@@ -1461,10 +2035,46 @@ const CITAS_ROUTES: Route[] = (
       summary: 'Cambiar de plan de Citas (la compra la confirma la tienda, hoy simulada)',
       body: PlanChangeSchema,
     },
+    {
+      method: 'delete',
+      path: '/v1/citas/plan',
+      summary: 'Dejar el plan de pago de Citas, también con la cuenta congelada',
+    },
   ] satisfies Omit<Route, 'auth'>[]
 ).map((route) => ({ ...route, auth: true }));
 
 const json = (schema: z.ZodType) => ({ content: { 'application/json': { schema } } });
+
+/** Los parámetros de una ruta, `{id}`: OpenAPI exige declararlos. */
+const paramsOf = (path: string) =>
+  z.object(
+    Object.fromEntries([...path.matchAll(/\{(\w+)\}/g)].map(([, name]) => [name, z.string()])),
+  );
+
+/** Todas las rutas del contrato. Las pruebas comparan cada respuesta del servidor con la suya. */
+export const ROUTES: Route[] = [
+  ...IDENTITY_ROUTES,
+  ...CENTER_ROUTES,
+  ...MESSAGING_ROUTES,
+  ...SOCIAL_ROUTES,
+  ...CITAS_ROUTES,
+  ...MODERATION_ROUTES,
+  ...PLUS_ROUTES,
+  ...ANALYTICS_ROUTES,
+  ...SUPPORT_ROUTES,
+  ...ADMIN_ROUTES,
+  ...BANCO_ROUTES,
+  ...COMIDA_ROUTES,
+  ...TIENDA_ROUTES,
+  ...TRABAJO_ROUTES,
+];
+
+/** Lo que va fuera del cuerpo: en la dirección y en las cabeceras. */
+const parametersOf = (method: Method, path: string) => ({
+  params: paramsOf(path),
+  query: QUERIES[`${method} ${path}`],
+  headers: HEADERS[`${method} ${path}`],
+});
 
 function register(registry: OpenAPIRegistry, route: Route) {
   const error = { description: 'Error', ...json(ErrorResponseSchema) };
@@ -1473,14 +2083,26 @@ function register(registry: OpenAPIRegistry, route: Route) {
     path: route.path,
     summary: route.summary,
     security: route.auth === 'staff' ? [{ staff: [] }] : route.auth ? [{ bearer: [] }] : [],
-    request: route.body ? { body: json(route.body) } : undefined,
+    request: {
+      ...parametersOf(route.method, route.path),
+      ...(route.body && { body: json(route.body) }),
+    },
     responses: {
-      ...(route.response
-        ? { 200: { description: 'OK', ...json(route.response) } }
-        : { 204: { description: 'Hecho' } }),
-      400: error,
-      401: error,
-      429: error,
+      ...(route.bytes
+        ? {
+            200: {
+              description: 'El archivo',
+              content: {
+                'application/octet-stream': {
+                  schema: { type: 'string' as const, format: 'binary' },
+                },
+              },
+            },
+          }
+        : route.response
+          ? { [route.status ?? 200]: { description: 'OK', ...json(route.response) } }
+          : { 204: { description: 'Hecho' } }),
+      default: error,
     },
   });
 }
@@ -1499,8 +2121,18 @@ export function buildOpenApi() {
   });
   registry.registerPath({
     method: 'get',
+    path: '/v1/health/ready',
+    summary: 'Comprobación de que las bases de datos contestan',
+    responses: {
+      200: { description: 'OK', content: { 'application/json': { schema: HealthResponseSchema } } },
+      503: { description: 'Alguna base no contesta', ...error },
+    },
+  });
+  registry.registerPath({
+    method: 'get',
     path: '/v1/flags/pillars',
     summary: 'Pilares activos para el contexto actual (TRV-18)',
+    request: parametersOf('get', '/v1/flags/pillars'),
     responses: {
       200: {
         description: 'OK',
@@ -1511,23 +2143,16 @@ export function buildOpenApi() {
   });
   registry.registerComponent('securitySchemes', 'bearer', { type: 'http', scheme: 'bearer' });
   registry.registerComponent('securitySchemes', 'staff', { type: 'http', scheme: 'bearer' });
-  [
-    ...IDENTITY_ROUTES,
-    ...CENTER_ROUTES,
-    ...MESSAGING_ROUTES,
-    ...SOCIAL_ROUTES,
-    ...CITAS_ROUTES,
-    ...MODERATION_ROUTES,
-    ...PLUS_ROUTES,
-    ...ANALYTICS_ROUTES,
-    ...SUPPORT_ROUTES,
-    ...ADMIN_ROUTES,
-  ].forEach((route) => register(registry, route));
-  return new OpenApiGeneratorV31(registry.definitions).generateDocument({
+  ROUTES.forEach((route) => register(registry, route));
+  const document = new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
     info: { title: 'LUMEN API', version: '0.0.0' },
     servers: [{ url: 'http://localhost:3000' }],
   });
+  // Una expresión con marcas sale escrita como en JavaScript («…/u») y no valdría en ningún cliente.
+  return JSON.parse(JSON.stringify(document), (key, value: unknown) =>
+    key === 'pattern' && typeof value === 'string' ? value.replace(/\/[dgimsuvy]+$/, '') : value,
+  ) as typeof document;
 }
 
 if (require.main === module) {

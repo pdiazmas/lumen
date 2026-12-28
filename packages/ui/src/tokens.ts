@@ -10,6 +10,8 @@ export const typography = tokenData.typography;
 export const space = tokenData.space;
 export const radius = tokenData.radius;
 export const size = tokenData.size;
+/** Ancho de la columna de contenido en ordenador, y de las hojas que se abren sobre ella. */
+export const columnWidth = 640;
 export const shadowSheet = tokenData.shadowSheet;
 
 /** Nombres de las fuentes tal y como se registran con expo-font. */
@@ -29,6 +31,9 @@ export function fontFamily(family: 'sans' | 'mono', weight: string): string {
   return fontFiles.sans[w];
 }
 
+/** Letra de titulares: la marca de cada apartado («social.», «banco.») y los títulos de página. */
+export const displayFont = 'SpaceGrotesk_700Bold';
+
 /** Texto sobre fotos y vídeos: claro y con sombra en cualquier tema, para que se lea sobre la imagen. */
 export const onMedia = {
   color: colors.dark.ink,
@@ -37,20 +42,31 @@ export const onMedia = {
 } as const;
 
 /** Con «Texto en negrita» (accesibilidad), cada peso sube un escalón. */
-const BOLDER: Record<string, string> = { '400': '600', '500': '600', '600': '700', '700': '700' };
+const BOLDER = { '400': '600', '500': '600', '600': '700', '700': '700' } as const;
+
+export type FontWeight = keyof typeof fontFiles.sans;
+
+/** El peso que toca según «Texto en negrita». */
+export const weightFor = (weight: FontWeight, bold: boolean): FontWeight =>
+  bold ? BOLDER[weight] : weight;
 
 /** Estilo de texto de React Native para una variante tipográfica del sistema. */
-export function textStyle(variant: TypeVariant, bold = false) {
+export function textStyle(
+  variant: TypeVariant,
+  bold = false,
+  sans?: Record<keyof typeof fontFiles.sans, string>,
+) {
   const t = typography[variant] as {
     family: 'sans' | 'mono';
     fontSize: number;
     lineHeight: number;
-    fontWeight: string;
+    fontWeight: FontWeight;
     letterSpacingEm?: number;
     tabular?: boolean;
   };
+  const weight = weightFor(t.fontWeight, bold);
   return {
-    fontFamily: fontFamily(t.family, bold ? (BOLDER[t.fontWeight] ?? '700') : t.fontWeight),
+    fontFamily: sans && t.family === 'sans' ? sans[weight] : fontFamily(t.family, weight),
     fontSize: t.fontSize,
     lineHeight: t.lineHeight,
     ...(t.letterSpacingEm ? { letterSpacing: t.letterSpacingEm * t.fontSize } : {}),

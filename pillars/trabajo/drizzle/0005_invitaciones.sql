@@ -1,0 +1,1 @@
+ALTER TABLE "trabajo"."members" ADD COLUMN "pending" boolean DEFAULT false NOT NULL;

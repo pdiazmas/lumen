@@ -12,13 +12,15 @@ export interface Mode {
 function ModeButton({
   mode,
   active,
+  fill,
   onPress,
 }: {
   mode: Mode;
   active: boolean;
+  fill: boolean;
   onPress: () => void;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
   const { focusProps, focusStyle } = useFocusRing();
   return (
     <Pressable
@@ -31,22 +33,27 @@ function ModeButton({
       {...focusProps}
       style={[
         {
-          minHeight: 36,
-          paddingHorizontal: space[4],
-          borderRadius: radius.full,
+          minHeight: skin ? 34 : 36,
+          paddingHorizontal: fill ? space[3] : space[4],
+          // Cada botón mide lo que su texto y reparte el sobrante: todos con la misma letra.
+          flexGrow: fill ? 1 : undefined,
+          alignItems: 'center',
+          borderRadius: skin ? 8 : radius.full,
           justifyContent: 'center',
-          backgroundColor: active ? colors.ink : 'transparent',
+          backgroundColor: active ? (skin ? colors.surface0 : colors.ink) : 'transparent',
         },
         focusStyle,
       ]}
     >
       <Text
         variant="body"
+        numberOfLines={1}
+        maxFontSizeMultiplier={1.3}
         style={{
-          fontFamily: 'Geist_500Medium',
-          fontSize: 14,
+          fontFamily: skin ? 'Geist_600SemiBold' : 'Geist_500Medium',
+          fontSize: fill ? 13 : 14,
           lineHeight: 18,
-          color: active ? colors.inkInverse : colors.inkMuted,
+          color: active ? (skin ? colors.ink : colors.inkInverse) : colors.inkMuted,
         }}
       >
         {mode.label}
@@ -61,24 +68,29 @@ export function ModeSwitcher({
   active,
   onChange,
   note,
+  centered,
 }: {
   modes: Mode[];
   active: string;
   onChange: (key: string) => void;
   note?: string;
+  /** Centrado en vez de pegado al inicio, para un selector que encabeza la pantalla. */
+  centered?: boolean;
 }) {
-  const { colors } = useTheme();
+  const { colors, skin } = useTheme();
+  // Con cuatro o más opciones ocupa todo el ancho y las reparte: si no, se sale de la pantalla.
+  const fill = modes.length >= 4;
   return (
     <View style={{ gap: space[2] }}>
       <View
         accessibilityRole="radiogroup"
         style={{
           flexDirection: 'row',
-          padding: 4,
+          padding: skin ? 3 : 4,
           gap: 2,
-          borderRadius: radius.full,
+          borderRadius: skin ? 10 : radius.full,
           backgroundColor: colors.surface1,
-          alignSelf: 'flex-start',
+          alignSelf: fill ? 'stretch' : centered ? 'center' : 'flex-start',
         }}
       >
         {modes.map((m) => (
@@ -86,6 +98,7 @@ export function ModeSwitcher({
             key={m.key}
             mode={m}
             active={m.key === active}
+            fill={fill}
             onPress={() => onChange(m.key)}
           />
         ))}

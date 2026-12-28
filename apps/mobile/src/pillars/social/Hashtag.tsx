@@ -4,8 +4,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useAction } from '@/api/useAction';
-import { useResource } from '@/api/useResource';
+import { useNotedAction } from '@/shell/FailureNote';
+import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { postsApi } from './api';
@@ -18,13 +18,13 @@ export default function Hashtag() {
   const { t } = useTranslation();
   const { tag = '' } = useLocalSearchParams<{ tag: string }>();
   const loadInfo = useCallback(() => postsApi.hashtag(tag), [tag]);
-  const { data: info, reload } = useResource(loadInfo);
+  const { data: info, reload } = useFocusedResource(loadInfo);
   const [order, setOrder] = useState<Order>('destacadas');
   const load = useCallback(
     (cursor: string | null) => postsApi.hashtagPosts(tag, order, cursor),
     [tag, order],
   );
-  const follow = useAction(async () => {
+  const follow = useNotedAction(async () => {
     await postsApi.followHashtag(tag, !info?.following);
     await reload();
   });

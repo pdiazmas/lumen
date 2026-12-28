@@ -1,67 +1,177 @@
-import { TabBar, useTheme } from '@lumen/ui';
-import { router, Slot, usePathname } from 'expo-router';
+import { useTheme } from '@lumen/ui';
+import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
+import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
+import { useFreshNotices } from '@/center/fresh';
+import { useUnreadChats } from '@/messaging/state';
+import { useLoadNotificationPrefs } from '@/state/notificationPrefs';
+import { useOpenPendingLink } from '@/links/pendingLink';
+import { ACCOUNT_LINKS } from './accountLinks';
+import { showChrome } from './chrome';
+import { ScreenBoundary } from './CrashScreen';
+import { haptic } from './haptics';
+import { BottomBar } from './BottomBar';
+import { splitBar } from './mainBar';
+import { isHome, sectionsOf } from './menus';
+import { reselect } from './reselect';
+import { NoticeBanner } from './NoticeBanner';
+import { OrbitMenu } from './OrbitMenu';
+import { useRefreshOnReturn } from './useRefreshOnReturn';
+import { useNotificationLinks } from './useNotificationLinks';
+import { useComeBackReminders } from './useComeBackReminders';
+import { activeLink, PILLAR_BARS } from './pillarBars';
+import { SectionBar } from './SectionBar';
 import { Sidebar, type NavItem } from './Sidebar';
+import { PillarBarContext } from './TopBar';
 import { useIsDesktop } from './useLayout';
 
-/** Rutas de la cuenta que solo aparecen en la barra lateral de ordenador. */
-const ACCOUNT: { key: string; icon: NavItem['icon']; href: string }[] = [
-  { key: 'mensajes', icon: 'chat', href: '/mensajes' },
-  { key: 'notificaciones', icon: 'notificacion', href: '/notificaciones' },
-  { key: 'buscar', icon: 'buscar', href: '/buscar' },
-  { key: 'ajustes', icon: 'ajustes', href: '/ajustes' },
-];
+/** Pantallas de Ajustes con ruta propia: en los menús, la opción marcada sigue siendo Ajustes. */
+const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
+
+const areaOf = (path: string) => path.split('/')[1] || 'inicio';
 
 /**
- * Armazón de la app (TRV-01): barra inferior en móvil y barra lateral en ordenador,
- * con Inicio y solo los pilares compilados y activos (TRV-18).
+ * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
+ * en Inicio (`BottomBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
+ * pilar (`SectionBar`). En ordenador, barra lateral con todos los compilados y activos (TRV-18). Las
+ * pantallas van en una pila con Inicio al fondo: se entra y se sale con transición y con el gesto de
+ * volver, y la anterior conserva dónde estaba.
  */
 export function AppShell() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { colors, reduceMotion, name } = useTheme();
   const desktop = useIsDesktop();
-  const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const active = pathname.split('/')[1] || 'inicio';
+  const active = areaOf(pathname);
+  const marked = UNDER_SETTINGS.includes(active) ? 'ajustes' : active;
   const tappedBar = usePillarTracking(active);
+  useLoadNotificationPrefs();
+  useComeBackReminders();
+  useRefreshOnReturn();
+  useOpenPendingLink();
+  useNotificationLinks();
+  // Al cambiar de pantalla los menús vuelven a estar a la vista.
+  useEffect(showChrome, [pathname]);
 
   const pillars: NavItem[] = [
     { key: 'inicio', label: t('nav.inicio'), icon: 'inicio' },
     ...compiledPillars().map((p) => ({ key: p, label: t(`nav.${p}`), icon: PILLAR_ICONS[p] })),
   ];
-  const go = (key: string) => {
+  // Cambiar de sección vuelve a ella si ya está abierta debajo; si no, ocupa el sitio de la actual,
+  // salvo el de Inicio, que se queda debajo con lo que se estaba leyendo.
+  const open = (href: string) => {
     tappedBar();
-    const account = ACCOUNT.find((a) => a.key === key);
-    router.navigate((account ? account.href : `/${key}`) as never);
+    haptic.select();
+    if (pathname === href) reselect();
+    else if (active === 'inicio') router.navigate(href as never);
+    else router.dismissTo(href as never);
   };
+  const go = (key: string) => open(ACCOUNT_LINKS.find((a) => a.key === key)?.href ?? `/${key}`);
+  const [moreOpen, setMoreOpen] = useState(false);
+  // En ordenador no hay órbita: al volver a estrechar la ventana no reaparece sola.
+  if (desktop && moreOpen) setMoreOpen(false);
+  const { bar: shown, more } = splitBar(pillars);
+  const notices = useFreshNotices((s) => s.unread);
+  const chats = useUnreadChats();
+  const unseen: Record<string, string | false> = {
+    notificaciones: notices > 0 && t('center.unread', { count: notices }),
+    mensajes: chats > 0 && t('messages.unreadChats', { count: chats }),
+  };
+  const account = ACCOUNT_LINKS.map(({ key, icon }) => ({
+    key,
+    icon,
+    label: t(`nav.${key}`),
+    spoken: unseen[key] || undefined,
+  }));
+  const news = account.some(({ spoken }) => spoken);
+  const orbiting = [...more, ...account];
+  // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
+  // cuenta.
+  const barAt = (key: string) => ({
+    items: shown,
+    active: key,
+    onSelect: go,
+    label: t('nav.pillars'),
+    center: {
+      label: t(news ? 'nav.moreNew' : 'nav.more'),
+      dot: news,
+      onPress: () => setMoreOpen(true),
+      active: orbiting.some((item) => item.key === key),
+    },
+  });
+  const screens = (
+    <Stack
+      screenLayout={ScreenBoundary}
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.surface0 },
+        animation: reduceMotion ? 'none' : 'default',
+        // La hora y la batería, en claro sobre oscuro y al revés.
+        statusBarStyle: name === 'dark' ? 'light' : 'dark',
+      }}
+    >
+      {/* Vídeo a pantalla completa sobre negro: la hora y la batería van en claro. */}
+      <Stack.Screen name="social/reels" options={{ statusBarStyle: 'light' }} />
+    </Stack>
+  );
 
-  if (desktop) {
-    return (
-      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: colors.surface0 }}>
+  const pillar = compiledPillars().find((p) => p === active);
+  const sections = sectionsOf(pathname);
+  const links = (pillar && PILLAR_BARS[pillar]) ?? [];
+  // Las pantallas cuelgan siempre del mismo sitio: al girar una tableta o estrechar la ventana
+  // cambian los menús, y lo que se estaba escribiendo sigue ahí.
+  return (
+    <View
+      style={{
+        flex: 1,
+        flexDirection: desktop ? 'row' : 'column',
+        backgroundColor: colors.surface0,
+      }}
+    >
+      {desktop ? (
         <Sidebar
           label={t('nav.main')}
           pillars={pillars}
-          account={ACCOUNT.map((a) => ({ key: a.key, icon: a.icon, label: t(`nav.${a.key}`) }))}
+          sections={{
+            items: links.map(({ key, icon, href }) => ({
+              key: href,
+              icon,
+              label: t(`nav.bar.${pillar}.${key}`),
+            })),
+            active: activeLink(links, pathname)?.href,
+            onSelect: open,
+          }}
+          account={account}
           accountTitle={t('nav.account')}
-          active={active}
+          active={marked}
           onSelect={go}
         />
-        <View style={{ flex: 1 }}>
-          <Slot />
-        </View>
-      </View>
-    );
-  }
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.surface0 }}>
+      ) : null}
       <View style={{ flex: 1 }}>
-        <Slot />
+        <CallBar>
+          <PillarBarContext.Provider value={(path) => barAt(areaOf(path))}>
+            {screens}
+          </PillarBarContext.Provider>
+          <NoticeBanner />
+        </CallBar>
       </View>
-      <TabBar items={pillars} active={active} onSelect={go} bottomInset={insets.bottom} />
+      {isHome(pathname) && !desktop ? <BottomBar {...barAt('inicio')} /> : null}
+      {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
+      {moreOpen ? (
+        <OrbitMenu
+          title={t('nav.more')}
+          items={orbiting}
+          onClose={() => setMoreOpen(false)}
+          onSelect={(key) => {
+            setMoreOpen(false);
+            go(key);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -2,16 +2,19 @@ import {
   FROM_REPORT_REASON,
   AckRequestSchema,
   IdSchema,
+  InboxQuerySchema,
+  type InboxQuery,
   RegisterDeviceRequestSchema,
   ReportRequestSchema,
   SendMessageRequestSchema,
-  UploadPreKeysRequestSchema,
+  UploadKeysRequestSchema,
   type AccountBundles,
+  type AccountDevices,
   type AckRequest,
   type IncomingEnvelope,
   type RegisterDeviceRequest,
   type SendMessageRequest,
-  type UploadPreKeysRequest,
+  type UploadKeysRequest,
   type ReportRequest,
 } from '@lumen/contracts';
 import type { Messaging } from '@lumen/messaging';
@@ -30,10 +33,17 @@ import {
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { CurrentPrincipal, type Principal } from '../security/auth';
-import { ZodBody, ZodPipe } from '../security/validation';
+import { RecentlyConfirmed } from '../security/decorators';
+import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { MESSAGING } from './tokens';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 
+/** Un mensaje de grupo es una consulta y un envío por miembro: el límite general lo cortaba (ROB-04). */
+const PER_MEMBER_THROTTLE = {
+  default: { limit: 600, ttl: 60_000 },
+  // Una oficina o una operadora comparten red: ya se cuenta por cuenta (SRV2-09).
+  ip: { limit: 12_000, ttl: 60_000 },
+};
 const BACKUP_THROTTLE = { default: { limit: 10, ttl: 3_600_000 } };
 const ATTACHMENT_UPLOAD_THROTTLE = { default: { limit: 300, ttl: 3_600_000 } };
 const ATTACHMENT_DOWNLOAD_THROTTLE = { default: { limit: 1_000, ttl: 3_600_000 } };
@@ -41,6 +51,8 @@ const CALL_CREATE_THROTTLE = { default: { limit: 30, ttl: 3_600_000 } };
 const CALL_JOIN_THROTTLE = { default: { limit: 120, ttl: 3_600_000 } };
 
 /** Claves públicas, sobres cifrados y copia cifrada (MSG-01, MSG-28). El servidor no lee nada. */
+/** `after`: el último sobre ya visto, para seguir por los que vienen detrás. */
+
 @Controller('v1/messaging')
 export class MessagingController {
   constructor(
@@ -56,22 +68,22 @@ export class MessagingController {
     return { deviceId: await this.messaging.devices.register(me, body) };
   }
 
-  @Post('prekeys')
+  @Post('one-time-keys')
   @HttpCode(204)
-  uploadPreKeys(
+  uploadKeys(
     @CurrentPrincipal() me: Principal,
-    @ZodBody(UploadPreKeysRequestSchema) body: UploadPreKeysRequest,
+    @ZodBody(UploadKeysRequestSchema) body: UploadKeysRequest,
   ) {
-    return this.messaging.devices.uploadPreKeys(me, body);
+    return this.messaging.devices.uploadKeys(me, body);
   }
 
-  @Get('prekeys')
-  preKeyCount(@CurrentPrincipal() me: Principal) {
-    return this.messaging.devices.preKeyCount(me);
+  @Get('one-time-keys')
+  keyCount(@CurrentPrincipal() me: Principal) {
+    return this.messaging.devices.keyCount(me);
   }
 
   @Get('keys/:accountId')
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Throttle(PER_MEMBER_THROTTLE)
   bundles(
     @CurrentPrincipal() me: Principal,
     @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
@@ -79,6 +91,17 @@ export class MessagingController {
     return this.messaging.devices.bundles(me, accountId);
   }
 
+  /** A quién cifrar, sin gastar claves: la app lo pide en cada envío (EST-22). */
+  @Get('devices/:accountId')
+  @Throttle(PER_MEMBER_THROTTLE)
+  devices(
+    @CurrentPrincipal() me: Principal,
+    @Param('accountId', new ZodPipe(IdSchema)) accountId: string,
+  ): Promise<AccountDevices> {
+    return this.messaging.devices.list(me, accountId);
+  }
+
+  @Throttle(PER_MEMBER_THROTTLE)
   @Post('messages')
   async send(
     @CurrentPrincipal() me: Principal,
@@ -90,8 +113,9 @@ export class MessagingController {
   @Get('messages')
   inbox(
     @CurrentPrincipal() me: Principal,
+    @ZodQuery(InboxQuerySchema) query: InboxQuery,
   ): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }> {
-    return this.messaging.messages.inbox(me);
+    return this.messaging.messages.inbox(me, query.after);
   }
 
   /** Denunciar desde el chat (MSG-40): pocas al día por cuenta para evitar abusos. */
@@ -160,6 +184,7 @@ export class MessagingController {
 
   @Delete('backup')
   @HttpCode(204)
+  @RecentlyConfirmed()
   deleteBackup(@CurrentPrincipal() me: Principal) {
     return this.messaging.backups.remove(me.accountId);
   }
@@ -174,9 +199,10 @@ export class MessagingController {
   @Get('attachments/:id')
   @Throttle(ATTACHMENT_DOWNLOAD_THROTTLE)
   async downloadAttachment(
+    @CurrentPrincipal() me: Principal,
     @Param('id', new ZodPipe(IdSchema)) id: string,
   ): Promise<StreamableFile> {
-    const body = await this.messaging.attachments.download(id);
+    const body = await this.messaging.attachments.download(id, me.accountId);
     return new StreamableFile(body, { type: 'application/octet-stream' });
   }
 }

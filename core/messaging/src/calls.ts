@@ -16,6 +16,7 @@ export class CallService {
   constructor(private readonly ctx: MessagingContext) {}
 
   async create(hostId: string): Promise<string> {
+    if (!(await this.ctx.identity.isActive(hostId))) throw new LumenError('NOT_FOUND');
     const id = uuidv7();
     await this.ctx.db.insert(calls).values({ id, hostId, createdAt: this.ctx.clock.now() });
     return id;

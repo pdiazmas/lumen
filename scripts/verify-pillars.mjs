@@ -7,12 +7,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const PUBLIC = ['social', 'citas'];
-const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida'];
+const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'];
 const platforms = (process.env.VERIFY_PLATFORMS ?? 'web,ios').split(',');
 const MB = 1024 * 1024;
 /**
  * NFR-17 pide una descarga de menos de 60 MB. El JavaScript y los recursos tienen 12 MB; el resto
- * es para la parte nativa (React Native, Hermes, libsignal y WebRTC), que se mide al compilar en Mac.
+ * es para la parte nativa (React Native, Hermes, el núcleo criptográfico y WebRTC), que se mide al compilar en Mac.
  */
 const BUDGET_BYTES = { ios: 12 * MB, web: 12 * MB };
 
@@ -41,7 +41,9 @@ for (const platform of platforms) {
   for (const f of files(out)) {
     if (!/\.(js|hbc)$/.test(f)) continue;
     const text = readFileSync(f, 'latin1');
-    for (const p of ALL) if (text.includes(`lumen-pillar-module:${p}`)) found.add(p);
+    // La marca de cada pilar o una llamada a sus rutas: también cuenta código fuera de su carpeta.
+    for (const p of ALL)
+      if (text.includes(`lumen-pillar-module:${p}`) || text.includes(`/v1/${p}`)) found.add(p);
   }
   const leaked = [...found].filter((p) => !PUBLIC.includes(p));
   const missing = PUBLIC.filter((p) => !found.has(p));

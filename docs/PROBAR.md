@@ -4,6 +4,9 @@ Guía para probar la versión de prueba (Social y Citas) en tu iPhone sin pagar 
 desarrollador de Apple, ni tiendas, ni servidores en la nube. El servidor corre en tu Mac y el iPhone
 se conecta a él por la wifi de casa. Todos los datos son de prueba.
 
+Para usar la app sin el Mac encendido, el servidor va en una máquina propia en internet:
+`docs/ALOJAMIENTO.md`.
+
 Hay dos formas, y puedes usar las dos:
 
 | Forma                        | Qué ves                                                                                    | Qué necesitas                      |
@@ -11,8 +14,8 @@ Hay dos formas, y puedes usar las dos:
 | **A. Expo Go**               | Todas las pantallas de Social y Citas, perfiles, publicaciones, historias, reels y ajustes | La app gratuita Expo Go            |
 | **B. Instalación con Xcode** | Lo anterior y además chat cifrado, llamadas y notas de voz transcritas                     | Mac con Xcode y tu Apple ID normal |
 
-En Expo Go el chat sale con un aviso: el cifrado usa libsignal, que es código nativo y Expo Go no lo
-lleva (D-29). Para probarlo usa la forma B.
+En Expo Go el chat sale con un aviso: el cifrado usa el núcleo nativo `lumen-crypto`, que Expo Go no
+lleva (D-29, D-125). Compilar la app necesita Rust (rustup); el resto lo instala el propio script. Para compilar solo el servidor no hace falta Rust: `LUMEN_CRYPTO_WASM=skip pnpm build`. Para probarlo usa la forma B.
 
 ## 1. Preparar el Mac (una vez)
 

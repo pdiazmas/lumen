@@ -1,5 +1,6 @@
 import type { PostCreate } from '@lumen/contracts';
 import { Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import sharp from 'sharp';
 import { PEOPLE, publishPost, uploadPhoto } from '../testing';
 import { HOUR, socialHarness } from './harness';
@@ -36,8 +37,43 @@ describe('Fotos sin metadatos (SEC-31)', () => {
       contentType: 'image/jpeg',
     });
     later(25 * HOUR);
+    // Si el almacén falla, la siguiente pasada aún sabe qué archivo queda (ROB-03).
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(social().media.purgeOrphans()).rejects.toThrow('Han fallado 1 de 1');
+    broken.mockRestore();
     expect(await social().media.purgeOrphans()).toBe(1);
     expect(env().blobs.objects.size).toBe(0);
+  });
+
+  test('una subida que se corta a medias no deja nada en el almacén (DOR-02)', async () => {
+    const { blobs } = env();
+    const put = blobs.put.bind(blobs);
+    // Guarda el archivo y se cae antes de contestar.
+    const cut = jest.spyOn(blobs, 'put').mockImplementationOnce(async (...args) => {
+      await put(...args);
+      throw new Error('corte');
+    });
+    await expect(upload(MARTA)).rejects.toThrow('corte');
+    cut.mockRestore();
+    expect(blobs.objects.size).toBe(1);
+    later(25 * HOUR);
+    await social().media.purgeOrphans();
+    expect(blobs.objects.size).toBe(0);
+  });
+
+  test('una foto grande se enseña en las cuadrículas con una miniatura (REN-08)', async () => {
+    const photo = await sharp({
+      create: { width: 1600, height: 1200, channels: 3, background: '#884422' },
+    })
+      .png()
+      .toBuffer();
+    const { id } = await social().media.upload(MARTA, Readable.from([photo]));
+    const sizeOf = async (stream: Readable) => {
+      const { width, height } = await sharp(await buffer(stream)).metadata();
+      return [width, height];
+    };
+    expect(await sizeOf(await social().media.poster(MARTA, id))).toEqual([640, 480]);
+    expect(await sizeOf((await social().media.open(MARTA, id)).stream)).toEqual([1600, 1200]);
   });
 
   test('la foto de perfil se ve en el perfil y no caduca', async () => {
@@ -51,6 +87,16 @@ describe('Fotos sin metadatos (SEC-31)', () => {
     });
     env().identity.block(MARTA, LAIA);
     await expect(social().media.open(LAIA, media.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('la foto de perfil acompaña a su autora en publicaciones y listas', async () => {
+    const face = await upload(MARTA);
+    await social().profiles.setPhoto(MARTA, face.id);
+    const post = await publish(MARTA);
+    expect(post.author.photo).toBe(face.id);
+    const [marta, laia] = await social().follows.people(LAIA, [MARTA, LAIA]);
+    expect(marta?.photo).toBe(face.id);
+    expect(laia?.photo).toBeNull();
   });
 });
 
@@ -83,10 +129,14 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
       social().posts.create(MARTA, { ...base, mediaIds: [theirs.id] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     const post = await publish(MARTA);
-    await expect(
-      social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id] }),
-    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
+    // Repetir la misma publicación (se perdió la respuesta) devuelve la que ya existe (ROB-61).
+    const again = await social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id] });
+    expect(again.id).toBe(post.id);
+    expect((await social().profiles.own(MARTA)).counts.posts).toBe(1);
     const extra = await upload(MARTA);
+    await expect(
+      social().posts.create(MARTA, { ...base, mediaIds: [post.media[0]!.id, extra.id] }),
+    ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
     await expect(
       social().posts.update(MARTA, post.id, { ...base, mediaIds: [extra.id] }),
     ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
@@ -100,6 +150,19 @@ describe('Publicaciones y carruseles (SOC-04)', () => {
     await social().posts.remove(MARTA, post.id);
     expect(env().blobs.objects.size).toBe(0);
     await expect(social().posts.get(MARTA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
+  test('si el almacén falla al borrarla, sus fotos se van en la limpieza del día siguiente', async () => {
+    const post = await publish(MARTA, {}, 2);
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValue(new Error('almacén'));
+    await social().posts.remove(MARTA, post.id);
+    broken.mockRestore();
+    await expect(social().media.open(LAIA, post.media[0]!.id)).rejects.toMatchObject({
+      code: 'NOT_FOUND',
+    });
+    later(25 * HOUR);
+    expect(await social().media.purgeOrphans()).toBe(2);
+    expect(env().blobs.objects.size).toBe(0);
   });
 
   test('una cuenta privada solo enseña sus publicaciones a quien la sigue', async () => {
@@ -247,10 +310,18 @@ describe('Hashtags y menciones (SOC-30)', () => {
     await social().follows.follow(LAIA, JORDI);
     const marta = await social().activity.get(MARTA);
     expect(marta.items.map((i) => i.kind).sort()).toEqual(['mention', 'mention']);
+    // Mencionar a quien publicó dentro de un comentario no le repite el aviso.
+    await social().interactions.comment(AINA, post.id, 'Gran foto, @jordimas');
     const jordi = await social().activity.get(JORDI);
+    expect(jordi.items.filter((i) => i.kind === 'mention')).toEqual([]);
+    expect(jordi.items.filter((i) => i.kind === 'comment')).toHaveLength(2);
     expect(jordi.items).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ kind: 'like', others: 1 }),
+        expect.objectContaining({
+          kind: 'like',
+          others: 0,
+          actors: [expect.anything(), expect.anything()],
+        }),
         expect.objectContaining({ kind: 'comment', text: '¡Qué bien, @martasoler!' }),
         expect.objectContaining({ kind: 'follow' }),
       ]),
@@ -264,10 +335,14 @@ describe('Borrado de cuenta (NUC-24)', () => {
     const theirs = await publish(LAIA);
     await social().interactions.like(MARTA, theirs.id);
     await social().saves.save(MARTA, theirs.id, null);
+    // Una baja a medias se puede repetir: ningún archivo se queda sin quien lo nombre.
+    const broken = jest.spyOn(env().blobs, 'delete').mockRejectedValueOnce(new Error('almacén'));
+    await expect(social().purgeAccount(MARTA)).rejects.toThrow('Han fallado 1');
+    broken.mockRestore();
     await social().purgeAccount(MARTA);
     await expect(social().posts.get(LAIA, post.id)).rejects.toMatchObject({ code: 'NOT_FOUND' });
     expect((await social().posts.get(LAIA, theirs.id)).likes).toBe(0);
-    expect(env().blobs.objects.size).toBe(1);
+    expect(env().blobs.objects.size).toBe(2);
   });
 });
 
@@ -286,6 +361,20 @@ describe('Centro de avisos e Inicio (TRV-02, TRV-04)', () => {
       ]),
     );
     expect(JSON.stringify(notices)).not.toContain('Comentario privado');
+  });
+
+  test('una cuenta privada que aún no ha aceptado no cuenta en Inicio que ha publicado', async () => {
+    await social().profiles.update(JORDI, {
+      displayName: null,
+      bio: '',
+      link: null,
+      private: true,
+      showVerified: true,
+      aiAccount: false,
+    });
+    await social().follows.follow(MARTA, JORDI);
+    await publish(JORDI);
+    expect(await social().center.homeItems!(viewer(MARTA))).toEqual([]);
   });
 
   test('en Inicio, quién de la gente que sigues ha publicado en el último día', async () => {

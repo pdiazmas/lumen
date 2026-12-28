@@ -1,15 +1,17 @@
 import type { DatingProfile } from '@lumen/contracts';
 import { Button, ListItem, Sheet } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { safetyApi } from '@/api/safety';
+import { blockAccount } from '@/messaging/blockAccount';
 import { useMessaging } from '@/messaging/state';
+import { offerChatDraft } from '@/shell/chatDraft';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { citasApi } from './api';
 import { forgetMatch } from './chatRules';
 import { DatingReportSheet } from './DatingReportSheet';
+import { openDatingChat } from './openDatingChat';
 import { nameOf } from './ProfileView';
 
 type Step = 'unmatch' | 'block' | 'report';
@@ -21,10 +23,13 @@ type Step = 'unmatch' | 'block' | 'report';
  */
 export function MatchOptions({
   target,
+  talking,
   onClose,
   onDone,
 }: {
   target: DatingProfile;
+  /** Si ya hay conversación: sin ella no hay de qué despedirse. */
+  talking: boolean;
   onClose: () => void;
   onDone: () => void;
 }) {
@@ -34,12 +39,12 @@ export function MatchOptions({
   const name = nameOf(target);
   const leave = async (action: 'unmatch' | 'block') => {
     if (action === 'unmatch') await citasApi.unmatch(target.accountId);
-    else await safetyApi.block(target.accountId);
+    else await blockAccount(target.accountId);
     forgetMatch(target.accountId);
     await runtime?.forget('dating', target.accountId);
     onDone();
   };
-  const go = (path: string) => {
+  const go = (path: Href) => {
     onClose();
     router.push(path);
   };
@@ -62,8 +67,20 @@ export function MatchOptions({
         <ListItem
           title={t('citas.dateSafety')}
           subtitle={t('citas.dateSafetyHint')}
+          chevron
           onPress={() => go(`/citas/cita/${target.accountId}`)}
         />
+        {talking ? (
+          <ListItem
+            title={t('citas.farewell')}
+            subtitle={t('citas.farewellHint')}
+            onPress={() => {
+              offerChatDraft(target.accountId, t('citas.farewellMessage'));
+              onClose();
+              openDatingChat(target.accountId);
+            }}
+          />
+        ) : null}
         <ListItem
           title={t('citas.unmatch')}
           subtitle={t('citas.unmatchHint')}

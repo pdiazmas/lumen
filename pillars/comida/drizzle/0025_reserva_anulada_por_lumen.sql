@@ -1,0 +1,1 @@
+ALTER TABLE "comida"."reservations" ADD COLUMN "by_lumen" boolean DEFAULT false NOT NULL;

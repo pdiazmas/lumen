@@ -1,7 +1,9 @@
 import { CAPTION_MAX, LOCATION_MAX, type Music } from '@lumen/contracts';
 import { Switch, TextField } from '@lumen/ui';
+import type { ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { PhotoDescriptions } from './PhotoDescriptions';
 
 export interface PostFields {
   caption: string;
@@ -10,6 +12,8 @@ export interface PostFields {
   aiGenerated: boolean;
   /** Se elige en el editor de vídeo; aquí solo se conserva. */
   music: Music | null;
+  /** Descripción de cada foto, por la clave que le dé la pantalla. */
+  alts: Record<string, string>;
 }
 
 export const emptyFields: PostFields = {
@@ -18,16 +22,20 @@ export const emptyFields: PostFields = {
   hideLikes: false,
   aiGenerated: false,
   music: null,
+  alts: {},
 };
 
 /** Pie de foto, ubicación y opciones (m-soc-publicar). La etiqueta de IA no se cambia al editar. */
 export function PostForm({
   fields,
   onChange,
+  media,
   editing,
 }: {
   fields: PostFields;
   onChange: (fields: PostFields) => void;
+  /** Lo que se publica, para describirlo. */
+  media: ComponentProps<typeof PhotoDescriptions>['items'];
   editing?: boolean;
 }) {
   const { t } = useTranslation();
@@ -50,6 +58,9 @@ export function PostForm({
         maxLength={LOCATION_MAX}
       />
       <View>
+        {media.length ? (
+          <PhotoDescriptions items={media} alts={fields.alts} onChange={(alts) => set({ alts })} />
+        ) : null}
         {editing ? null : (
           <Switch
             label={t('social.aiLabel')}
