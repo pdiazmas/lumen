@@ -1,9 +1,8 @@
-import { TabBar, orbitaSkin, colors as palette, useTheme } from '@lumen/ui';
+import { useTheme } from '@lumen/ui';
 import { router, Stack, usePathname } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useState } from 'react';
-import { Animated, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { View } from 'react-native';
 import { usePillarTracking } from '@/analytics/usePillarTracking';
 import { CallBar } from '@/features/calls/CallBar';
 import { compiledPillars, PILLAR_ICONS } from '@/pillars/registry';
@@ -12,11 +11,12 @@ import { useUnreadChats } from '@/messaging/state';
 import { useLoadNotificationPrefs } from '@/state/notificationPrefs';
 import { useOpenPendingLink } from '@/links/pendingLink';
 import { ACCOUNT_LINKS } from './accountLinks';
-import { collapsing, showChrome } from './chrome';
+import { showChrome } from './chrome';
 import { ScreenBoundary } from './CrashScreen';
-import { DarkTheme } from './DarkTheme';
 import { haptic } from './haptics';
+import { BottomBar } from './BottomBar';
 import { splitBar } from './mainBar';
+import { hasTopBar, isHome, sectionsOf } from './menus';
 import { reselect } from './reselect';
 import { NoticeBanner } from './NoticeBanner';
 import { OrbitMenu } from './OrbitMenu';
@@ -24,41 +24,29 @@ import { useRefreshOnReturn } from './useRefreshOnReturn';
 import { useNotificationLinks } from './useNotificationLinks';
 import { useComeBackReminders } from './useComeBackReminders';
 import { activeLink, PILLAR_BARS } from './pillarBars';
+import { SectionBar } from './SectionBar';
 import { Sidebar, type NavItem } from './Sidebar';
+import { TopBar } from './TopBar';
 import { useIsDesktop } from './useLayout';
-
-/** Pantallas a pantalla completa (chat, llamada, cámara): sin barra de pilares, como en su diseño. */
-const IMMERSIVE = [
-  /^\/mensajes\/.+/,
-  /^\/llamada\//,
-  /^\/social\/(camara|crear|publicar|editor-video|historias|nueva-historia)/,
-  /^\/citas\/cita-en-curso/,
-  // Se abre desde un chat de Citas: sin la barra de Comida.
-  /^\/comida\/plan/,
-];
 
 /** Pantallas de Ajustes con ruta propia: en los menús, la opción marcada sigue siendo Ajustes. */
 const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 
-/** Vídeo a pantalla completa con la barra debajo: la barra va en oscuro. */
-const ON_MEDIA = /^\/social\/reels/;
-
 /**
- * Armazón de la app (TRV-01): barra inferior en móvil, con cuatro pilares y «Más» (`splitBar`), y
- * barra lateral en ordenador, con todos los compilados y activos (TRV-18). Las secciones de cada
- * pilar van en pestañas arriba (`SectionPager`). Las pantallas van en una pila con Inicio al fondo:
- * se entra y se sale con transición y con el gesto de volver, y la anterior conserva dónde estaba.
+ * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
+ * en Inicio (`BottomBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
+ * pilar (`SectionBar`). En ordenador, barra lateral con todos los compilados y activos (TRV-18). Las
+ * pantallas van en una pila con Inicio al fondo: se entra y se sale con transición y con el gesto de
+ * volver, y la anterior conserva dónde estaba.
  */
 export function AppShell() {
   const { t } = useTranslation();
   const { colors, reduceMotion, name } = useTheme();
   const desktop = useIsDesktop();
-  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const active = pathname.split('/')[1] || 'inicio';
   const marked = UNDER_SETTINGS.includes(active) ? 'ajustes' : active;
   const tappedBar = usePillarTracking(active);
-  const [barHeight, setBarHeight] = useState(0);
   useLoadNotificationPrefs();
   useComeBackReminders();
   useRefreshOnReturn();
@@ -130,8 +118,8 @@ export function AppShell() {
   );
 
   const pillar = compiledPillars().find((p) => p === active);
+  const sections = sectionsOf(pathname);
   const links = (pillar && PILLAR_BARS[pillar]) ?? [];
-  const barHidden = desktop || IMMERSIVE.some((r) => r.test(pathname));
   // Las pantallas cuelgan siempre del mismo sitio: al girar una tableta o estrechar la ventana
   // cambian los menús, y lo que se estaba escribiendo sigue ahí.
   return (
@@ -163,37 +151,18 @@ export function AppShell() {
       ) : null}
       <View style={{ flex: 1 }}>
         <CallBar>
-          <View style={{ flex: 1 }}>{screens}</View>
+          <View style={{ flex: 1 }}>
+            {/* Va antes que las pantallas para que se lea y se recorra primero, aunque se pinte encima. */}
+            {desktop ? null : (
+              <TopBar {...bar} visible={hasTopBar(pathname)} social={active === 'social'} />
+            )}
+            <View style={{ flex: 1 }}>{screens}</View>
+          </View>
           <NoticeBanner />
         </CallBar>
       </View>
-      {barHidden ? null : (
-        // La barra se pliega al bajar por una pantalla y vuelve al subir.
-        <Animated.View style={barHeight ? collapsing(barHeight) : undefined}>
-          <View
-            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}
-            // Al llegar con el teclado, la barra escondida vuelve a verse.
-            onFocus={showChrome}
-            style={barHeight ? { position: 'absolute', left: 0, right: 0, top: 0 } : undefined}
-          >
-            {ON_MEDIA.test(pathname) ? (
-              // Bajo un vídeo a pantalla completa la barra va en oscuro, sea cual sea el tema.
-              <DarkTheme>
-                <View style={{ backgroundColor: palette.dark.surface0 }}>
-                  <TabBar {...bar} bottomInset={insets.bottom} />
-                </View>
-              </DarkTheme>
-            ) : (
-              // En Social la franja de la barra sigue el fondo de sus pantallas, no el negro de LUMEN.
-              <TabBar
-                {...bar}
-                bottomInset={insets.bottom}
-                backdrop={active === 'social' ? orbitaSkin.colors[name].surface0 : undefined}
-              />
-            )}
-          </View>
-        </Animated.View>
-      )}
+      {isHome(pathname) && !desktop ? <BottomBar {...bar} /> : null}
+      {sections && !desktop ? <SectionBar pillar={sections} onOpen={open} /> : null}
       {moreOpen ? (
         <OrbitMenu
           title={t('nav.more')}
