@@ -20,6 +20,14 @@ import {
 } from './index';
 import * as schema from './schema';
 
+/** Quién vende, con un NIF inventado que pasa el control. */
+export const FOOD_BUSINESS = {
+  legalName: 'Casa Laia, SL',
+  taxId: 'B12345674',
+  email: 'hola@casalaia.example',
+  healthRegistry: '26.001234/L',
+};
+
 /** Cartera en memoria: saldos, cobros idempotentes y devoluciones. */
 export class FakeWallet implements WalletPort {
   readonly balances = new Map<string, number>();
@@ -106,6 +114,7 @@ export async function createTestComida(
     activeAmong: async (ids) => new Set(ids),
     closedAmong: async () => new Set(),
     fundsHeldAmong: async () => new Set(),
+    isVerified: async () => true,
     isBlockedBetween: async () => false,
     mayUseOrders: async () => true,
     ...people,
@@ -122,6 +131,8 @@ export async function setupComida() {
   /** Cuentas cerradas por moderación y, de ellas, las cerradas por estafa. */
   const closed = new Set<string>();
   const held = new Set<string>();
+  /** Cuentas sin la identidad verificada. */
+  const unverified = new Set<string>();
   /** Cuentas que no dejan usar sus pedidos para recomendarles. */
   const discreet = new Set<string>();
   /** Quién ha bloqueado a quién. */
@@ -130,10 +141,11 @@ export async function setupComida() {
     activeAmong: async (ids) => new Set(ids.filter((id) => !inactive.has(id))),
     closedAmong: async (ids) => new Set(ids.filter((id) => closed.has(id))),
     fundsHeldAmong: async (ids) => new Set(ids.filter((id) => held.has(id))),
+    isVerified: async (id) => !unverified.has(id),
     isBlockedBetween: async (a, b) => blocks.some((pair) => pair.includes(a) && pair.includes(b)),
     mayUseOrders: async (id) => !discreet.has(id),
   });
-  return { ...env, wallet, inactive, closed, held, discreet, blocks };
+  return { ...env, wallet, inactive, closed, held, unverified, discreet, blocks };
 }
 
 /** Casa Laia, abierta todo el día, con un fricandó a la venta. */

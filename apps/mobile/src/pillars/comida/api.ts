@@ -16,6 +16,7 @@ import {
   WaitlistSchema,
   RestaurantListSchema,
   RestaurantSchema,
+  SellerIdentitySchema,
   ReviewListSchema,
   DayBookingsSchema,
   VenueOrdersSchema,
@@ -52,6 +53,11 @@ export const comidaApi = {
     authedRequest(`${BASE}/restaurants${toQuery(query)}`, { schema: RestaurantListSchema }),
   restaurant: (restaurantId: string) =>
     authedRequest(`${BASE}/restaurants/${id(restaurantId)}`, { schema: RestaurantSchema }),
+  /** Quién hay detrás de un restaurante. */
+  seller: (restaurantId: string) =>
+    authedRequest(`${BASE}/restaurants/${id(restaurantId)}/business`, {
+      schema: SellerIdentitySchema,
+    }),
   addresses: () => authedRequest(`${BASE}/addresses`, { schema: AddressListSchema }),
   saveAddress: (body: AddressInput) =>
     authedRequest(`${BASE}/addresses`, { method: 'POST', body, schema: AddressSchema }),
@@ -174,6 +180,12 @@ export const comidaApi = {
   cancelBooking: (reservationId: string) =>
     authedRequest(`${BASE}/owner/reservations/${id(reservationId)}/cancellation`, {
       method: 'POST',
+    }),
+  /** Dice si quien reservó se presentó. */
+  setAttendance: (reservationId: string, came: boolean) =>
+    authedRequest(`${BASE}/owner/reservations/${id(reservationId)}/attendance`, {
+      method: 'PUT',
+      body: { came },
     }),
   panel: (restaurantId: string) =>
     authedRequest(`${BASE}/owner/restaurants/${id(restaurantId)}`, {

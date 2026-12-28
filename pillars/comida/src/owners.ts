@@ -11,8 +11,7 @@ import {
   type Venue,
 } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { plain } from '@lumen/search';
-import { and, asc, eq, gt, inArray, isNull, max, sql, type SQLWrapper } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, max } from 'drizzle-orm';
 import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx } from './context';
 import { clockMinutes, clockText, localNow, MINUTE_MS } from './localtime';
 import type { ReservationService } from './reservations';
@@ -23,7 +22,6 @@ import type { ReviewService } from './reviews';
 import {
   dishes,
   issues,
-  LISTED,
   maybeCooking,
   orders,
   reservations,
@@ -32,6 +30,7 @@ import {
   waitlist,
 } from './schema';
 import { rejectable } from './timeline';
+import { assertUnique } from './twins';
 
 /** Guardar lo mismo dos veces en este tiempo es un reintento, no otro igual. */
 const RETRY_MS = 2 * MINUTE_MS;
@@ -42,43 +41,6 @@ const venueColumns = (input: OwnedRestaurantInput) => ({
   opensAt: clockMinutes(input.opensAt),
   closesAt: clockMinutes(input.closesAt),
 });
-
-/**
- * El texto sin tildes, mayúsculas ni signos: «C/ Major, 5» y «c major 5» son la misma dirección, y
- * «Major 1, 2» y «Major 12» no. Si solo tiene signos (un emoji), cuenta tal cual.
- */
-const bare = (text: SQLWrapper | string) =>
-  sql`coalesce(nullif(trim(regexp_replace(${plain(text)}, '[^[:alnum:]]+', ' ', 'g')), ''), ${text})`;
-
-/**
- * Nadie abre un restaurante con el nombre y la dirección de otro abierto: quien pide no los
- * distinguiría y podría pagar al que no es. Los que lo intentan a la vez esperan uno al otro. Uno
- * retirado, o de una cuenta que ya no puede entrar, no ocupa el sitio: puede ser de quien suplantaba.
- */
-async function assertUnique(
-  ctx: ComidaContext,
-  tx: ComidaTx,
-  ownerId: string,
-  venue: { name: string; address: string },
-) {
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(hashtextextended('local:' || ${bare(venue.name)}, 0))`,
-  );
-  const same = await tx
-    .select({ ownerId: restaurants.ownerId })
-    .from(restaurants)
-    .where(
-      and(
-        LISTED,
-        sql`${restaurants.ownerId} is distinct from ${ownerId}`,
-        sql`${bare(restaurants.name)} = ${bare(venue.name)}`,
-        sql`${bare(restaurants.address)} = ${bare(venue.address)}`,
-      ),
-    );
-  const attended = await ctx.activeAmong(same.flatMap((row) => row.ownerId ?? []));
-  if (same.some((row) => !row.ownerId || attended.has(row.ownerId)))
-    throw new LumenError('VENUE_EXISTS');
-}
 
 /**
  * El restaurante visto por quien lo gestiona (COM-28, EMP-03, EMP-05): darlo de alta, su carta, los
@@ -195,7 +157,7 @@ export class OwnerService {
       );
       if (again) return again.id;
       if (mine.length >= OWNED_RESTAURANTS_MAX) throw new LumenError('CONFLICT');
-      await assertUnique(this.ctx, tx, ownerId, input);
+      await assertUnique(this.ctx, tx, { ...input, ownerId });
       const [{ last } = { last: 0 }] = await tx
         .select({ last: max(restaurants.position) })
         .from(restaurants);
@@ -224,6 +186,7 @@ export class OwnerService {
       opensAt: clockText(row.opensAt),
       closesAt: clockText(row.closesAt),
       seats: row.seats,
+      ...(row.business ? { business: row.business } : {}),
     };
   }
 
@@ -240,7 +203,7 @@ export class OwnerService {
     await this.ctx.db.transaction(async (tx) => {
       // Quien ya compartía nombre y dirección con otro puede seguir corrigiendo lo demás.
       if (name !== input.name || address !== input.address)
-        await assertUnique(this.ctx, tx, ownerId, input);
+        await assertUnique(this.ctx, tx, { ...input, ownerId });
       await tx.update(restaurants).set(venueColumns(input)).where(eq(restaurants.id, restaurantId));
     });
   }
@@ -295,14 +258,26 @@ export class OwnerService {
 
   /** Anula una reserva que el local no puede atender; quien la hizo lo ve en sus avisos. */
   async cancelBooking(ownerId: string, reservationId: string): Promise<void> {
+    const restaurantId = await this.bookedAt(ownerId, reservationId);
+    const gone = await this.reservationService.cancelByVenue(restaurantId, reservationId);
+    if (!gone) throw new LumenError('CONFLICT');
+  }
+
+  /** Dice si quien reservó se presentó, mientras aún se recuerda (COM-06). */
+  async setAttendance(ownerId: string, reservationId: string, came: boolean): Promise<void> {
+    const restaurantId = await this.bookedAt(ownerId, reservationId);
+    await this.reservationService.setAttendance(restaurantId, reservationId, came);
+  }
+
+  /** El local de una reserva, solo si es de quien pregunta. */
+  private async bookedAt(ownerId: string, reservationId: string): Promise<string> {
     const [booking] = await this.ctx.db
       .select({ restaurantId: reservations.restaurantId })
       .from(reservations)
       .where(eq(reservations.id, reservationId));
     if (!booking) throw new LumenError('NOT_FOUND');
     await this.owned(ownerId, booking.restaurantId);
-    const gone = await this.reservationService.cancelByVenue(booking.restaurantId, reservationId);
-    if (!gone) throw new LumenError('CONFLICT');
+    return booking.restaurantId;
   }
 
   /** Con la carta llena no cabe otro plato a la venta; los retirados no cuentan. */
@@ -482,7 +457,7 @@ export class OwnerService {
     await this.ctx.db
       .update(restaurants)
       // El nombre queda en los pedidos de los demás; lo demás del local ya no le hace falta a nadie.
-      .set({ ownerId: null, address: '', description: '' })
+      .set({ ownerId: null, address: '', description: '', business: null })
       .where(inArray(restaurants.id, ids));
   }
 }

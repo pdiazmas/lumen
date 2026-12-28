@@ -43,6 +43,7 @@ import {
   type Restaurant,
   type RestaurantList,
   type RestaurantQuery,
+  type SellerIdentity,
   type PlacedPurchase,
 } from '@lumen/contracts';
 import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
@@ -228,6 +229,12 @@ export class ComidaController {
     await this.reports.reportSaid({ origin: 'comida', target, targetId }, said, accountId, body);
   }
 
+  /** Quién vende: se enseña antes de pagar (NUC-06). */
+  @Get('restaurants/:id/business')
+  business(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<SellerIdentity> {
+    return this.comida.restaurants.seller(id, me.accountId);
+  }
+
   @Get('restaurants/:id/availability')
   @LaterFields('seats', 'restaurantName')
   availability(
@@ -242,7 +249,7 @@ export class ComidaController {
 
   @Get('reservations')
   @WhilePaused()
-  @LaterFields('byVenue')
+  @LaterFields('byVenue', 'noShow')
   async reservations(@CurrentPrincipal() me: Principal): Promise<ReservationList> {
     return { reservations: await this.comida.reservations.list(me.accountId) };
   }
@@ -268,7 +275,7 @@ export class ComidaController {
 
   @Post('reservations/:id/cancellation')
   @WhilePaused()
-  @LaterFields('byVenue')
+  @LaterFields('byVenue', 'noShow')
   @HttpCode(200)
   @Throttle(RESERVATION_THROTTLE)
   cancelReservation(

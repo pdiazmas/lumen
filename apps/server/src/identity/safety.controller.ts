@@ -11,6 +11,7 @@ import {
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
+import { LaterFields } from '../http/later-fields';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
 import { ZodBody, ZodPipe } from '../security/validation';
@@ -46,11 +47,13 @@ export class SafetyController {
   }
 
   @Get('notification-preferences')
+  @LaterFields('tienda')
   notificationPrefs(@CurrentPrincipal() me: Principal): Promise<NotificationPrefs> {
     return this.identity.notificationPrefs.get(me.accountId);
   }
 
   @Put('notification-preferences')
+  @LaterFields('tienda')
   setNotificationPrefs(
     @CurrentPrincipal() me: Principal,
     @ZodBody(NotificationPrefsSchema) body: NotificationPrefs,

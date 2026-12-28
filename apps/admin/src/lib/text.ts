@@ -173,6 +173,11 @@ export const claimsOf = ({ orders, claims }: StaffOrderClaim['venueHistory']) =>
 const euroFormat = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 /** Importe en céntimos como «30,90 €». */
 export const formatEuros = (cents: number) => euroFormat.format(cents / 100);
+/** Los céntimos de un importe escrito («12», «12,5» o «12.50»), o 0 si no lo es. */
+export const centsOf = (euros: string) =>
+  /^\d{1,6}([.,]\d{1,2})?$/.test(euros.trim())
+    ? Math.round(Number(euros.trim().replace(',', '.')) * 100)
+    : 0;
 
 /** «20 min», «5 h» o «3 d», como en las colas del diseño. */
 export function formatMinutes(minutes: number): string {

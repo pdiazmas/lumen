@@ -24,7 +24,7 @@ export const TIENDA_MIGRATIONS = `${__dirname}/../drizzle`;
 export function createTienda(ctx: TiendaContext) {
   const catalog = new CatalogService(ctx);
   const photos = new PhotoService(ctx);
-  const orders = new ShopOrderService(ctx, catalog);
+  const orders = new ShopOrderService(ctx, catalog, photos);
   const seller = new SellerService(ctx, catalog, orders, photos);
   const moderation = new TiendaModeration(ctx, catalog, photos, orders);
   const opinions = new ProductReviewService(ctx);

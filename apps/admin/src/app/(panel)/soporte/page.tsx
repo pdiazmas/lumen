@@ -48,24 +48,28 @@ const claimName = ({ username, restaurantName }: StaffOrderClaim) =>
 
 /**
  * Incidencias de Comida que el restaurante no ha aceptado o no ha contestado (SEG-28). Soporte
- * devuelve lo reclamado o lo deniega; queda en el registro.
+ * devuelve lo reclamado, una parte o nada; si no es todo dice por qué, y queda en el registro.
  */
 function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
   const { result, run } = useAction(claims.reload);
-  const [denying, setDenying] = useState<string | null>(null);
+  const [explaining, setExplaining] = useState<{ id: string; part: boolean } | null>(null);
   const decide = async (orderId: string, body: StaffClaimAnswer) => {
     const saved = await run(
       () => api('POST', `support/order-claims/${orderId}`, body),
-      body.refund ? 'Dinero devuelto.' : 'Devolución denegada.',
+      !body.refund
+        ? 'Devolución denegada.'
+        : 'amountCents' in body
+          ? 'Devuelta una parte.'
+          : 'Dinero devuelto.',
     );
-    if (saved) setDenying(null);
+    if (saved) setExplaining(null);
     return saved;
   };
   return (
     <>
       <Loaded resource={claims}>
         {(list) => {
-          const denied = list.find((claim) => claim.orderId === denying);
+          const claimed = list.find((claim) => claim.orderId === explaining?.id);
           return (
             <section aria-label="Incidencias de pedidos">
               <Table
@@ -111,29 +115,42 @@ function OrderClaims({ claims }: { claims: Resource<StaffOrderClaim[]> }) {
                           confirm={`Devolver ${formatEuros(claim.refundCents)}`}
                           onConfirm={() => decide(claim.orderId, { refund: true })}
                         />
-                        <Button
-                          small
-                          variant="secondary"
-                          aria-label={`No devolver: ${claimName(claim)}`}
-                          onClick={() => setDenying(claim.orderId)}
-                        >
-                          No devolver
-                        </Button>
+                        {(['Devolver una parte', 'No devolver'] as const).map((label, i) => (
+                          <Button
+                            key={label}
+                            small
+                            variant="secondary"
+                            aria-label={`${label}: ${claimName(claim)}`}
+                            onClick={() => setExplaining({ id: claim.orderId, part: !i })}
+                          >
+                            {label}
+                          </Button>
+                        ))}
                       </div>
                     </td>
                   </tr>
                 ))}
               </Table>
-              {denied ? (
+              {claimed && explaining ? (
                 <Explain
-                  key={denied.orderId}
-                  title="Denegar la devolución"
-                  about={`${formatEuros(denied.refundCents)} de ${denied.restaurantName}`}
-                  draft={`pedido.${denied.orderId}`}
-                  label="Por qué no se devuelve"
+                  key={`${claimed.orderId}-${explaining.part}`}
+                  about={`${formatEuros(claimed.refundCents)} de ${claimed.restaurantName}`}
+                  draft={`pedido.${claimed.orderId}.${explaining.part ? 'parte' : 'negar'}`}
                   hint="Lo lee quien reclamó."
-                  onSend={(answer) => decide(denied.orderId, { refund: false, answer })}
-                  onCancel={() => setDenying(null)}
+                  {...(explaining.part
+                    ? {
+                        title: 'Devolver una parte',
+                        label: 'Por qué no se devuelve todo',
+                        under: claimed.refundCents,
+                        onSend: (answer, amountCents) =>
+                          decide(claimed.orderId, { refund: true, answer, amountCents }),
+                      }
+                    : {
+                        title: 'Denegar la devolución',
+                        label: 'Por qué no se devuelve',
+                        onSend: (answer) => decide(claimed.orderId, { refund: false, answer }),
+                      })}
+                  onCancel={() => setExplaining(null)}
                 />
               ) : null}
             </section>

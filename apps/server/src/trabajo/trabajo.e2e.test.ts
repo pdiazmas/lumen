@@ -1,4 +1,5 @@
 import { citasAppHarness } from '../testing/citas-app';
+import { FOOD_BUSINESS } from '../testing/negocio';
 import { JOB_PROFILE } from '../testing/trabajo';
 
 /** El hoy del reloj de prueba de Trabajo: el turno se firma, se paga y se valora el mismo día. */
@@ -330,7 +331,14 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
       opensAt: '00:00',
       closesAt: '00:00',
       seats: 0,
+      business: FOOD_BUSINESS,
     };
+    // Sin decir quién vende no se abre (NUC-06).
+    await http()
+      .post('/v1/comida/owner/restaurants')
+      .set(laia.auth)
+      .send({ ...house, business: undefined })
+      .expect(400);
     const own = await http().post('/v1/comida/owner/restaurants').set(laia.auth).send(house);
     const foreign = await http()
       .post('/v1/comida/owner/restaurants')

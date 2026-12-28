@@ -1200,18 +1200,18 @@ que le guste a quien mira.
 
 Pau, 24-12: una tienda estilo TikTok Shop en toda la app, con el mismo patrón que los demás pilares.
 
-| ID     | Estado   | Qué hay y qué falta                                                                                                                                                 |
-| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TIE-01 | hecho    | Portada con productos en dos columnas, búsqueda, ocho categorías, orden y guardados.                                                                                |
-| TIE-02 | hecho    | Ficha con fotos, opciones, envío, devolución, tienda y denuncia.                                                                                                    |
-| TIE-03 | hecho    | Carrito de varias tiendas y un solo pago con el saldo de LUMEN.                                                                                                     |
-| TIE-04 | hecho    | Pedidos con seguimiento, cancelación, recepción y devolución en 14 días.                                                                                            |
-| TIE-05 | hecho    | Opiniones solo de quien lo ha recibido, sin su nombre.                                                                                                              |
-| TIE-06 | en curso | Avisos de envío, venta y devolución dentro de LUMEN. Falta: notificación con la app cerrada.                                                                        |
-| TIE-07 | en curso | Abrir y editar la tienda con la identidad verificada. Falta: datos legales del vendedor profesional (artículo 30 de la DSA), obligatorio antes de abrir al público. |
-| TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                                               |
-| TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                                                   |
-| TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                                            |
+| ID     | Estado   | Qué hay y qué falta                                                                                                                         |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| TIE-01 | hecho    | Portada con productos en dos columnas, búsqueda, ocho categorías, orden y guardados.                                                        |
+| TIE-02 | hecho    | Ficha con fotos, opciones, envío, devolución, tienda y denuncia.                                                                            |
+| TIE-03 | hecho    | Carrito de varias tiendas y un solo pago con el saldo de LUMEN.                                                                             |
+| TIE-04 | hecho    | Pedidos con seguimiento, cancelación, recepción y devolución en 14 días.                                                                    |
+| TIE-05 | hecho    | Opiniones solo de quien lo ha recibido, sin su nombre.                                                                                      |
+| TIE-06 | en curso | Avisos de envío, venta y devolución dentro de LUMEN. Falta: notificación con la app cerrada.                                                |
+| TIE-07 | hecho    | Abrir y editar la tienda con la identidad verificada y los datos legales de quien vende (artículo 30 de la DSA), que se ven antes de pagar. |
+| TIE-08 | hecho    | Productos con fotos, opciones y existencias, y quitarlos de la venta.                                                                       |
+| TIE-09 | en curso | Pedidos de la tienda: enviar, rechazar y aceptar devoluciones. Falta: transportistas reales y etiquetas de envío.                           |
+| TIE-10 | hecho    | Cobros con comisión del 10 %, y 5 % más si la venta viene de un anuncio.                                                                    |
 
 ### Auditorías de Trabajo y Empresas (Pau, 24-12)
 

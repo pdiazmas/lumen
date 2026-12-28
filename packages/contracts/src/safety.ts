@@ -32,16 +32,17 @@ export const NOTIFICATION_TOPICS = [
   'trabajo',
   'citas',
   'comida',
+  'tienda',
 ] as const;
 export type NotificationTopic = (typeof NOTIFICATION_TOPICS)[number];
+const topicSwitches = Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, z.boolean()]));
 export const NotificationPrefsSchema = z
   .object({
-    topics: z.object(
-      Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, z.boolean()])) as Record<
-        NotificationTopic,
-        z.ZodBoolean
-      >,
-    ),
+    topics: z.object({
+      ...(topicSwitches as Record<Exclude<NotificationTopic, 'tienda'>, z.ZodBoolean>),
+      // Llegó después: lo que manda o tiene guardado una app de antes no lo lleva, y queda encendido.
+      tienda: z.boolean().default(true),
+    }),
     /** No molestar de 23:00 a 8:00. Los avisos de seguridad llegan siempre. */
     quietHours: z.boolean(),
     /** Mostrar el contenido del aviso con el móvil bloqueado. Desactivado por privacidad. */

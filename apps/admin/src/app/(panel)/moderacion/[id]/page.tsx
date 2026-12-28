@@ -122,8 +122,7 @@ function Evidence({
           {mediaIds.map((id, i) => (
             <EvidenceMedia
               key={id}
-              caseId={item.id}
-              mediaId={id}
+              path={`moderation/cases/${item.id}/media/${id}`}
               label={`archivo ${i + 1} de ${mediaIds.length}`}
             />
           ))}

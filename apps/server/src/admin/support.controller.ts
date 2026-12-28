@@ -26,10 +26,23 @@ import type { StaffPrincipal } from '@lumen/staff';
 import type { QueuedCase, Support } from '@lumen/support';
 import type { Tienda } from '@lumen/tienda';
 import type { Wallet } from '@lumen/wallet';
-import { Delete, Get, HttpCode, Inject, Logger, Optional, Post } from '@nestjs/common';
+import {
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Logger,
+  Optional,
+  Post,
+  Res,
+  type StreamableFile,
+} from '@nestjs/common';
+import type { Response } from 'express';
 import { WALLET } from '../banco/tokens';
 import { CITAS } from '../citas/tokens';
 import { COMIDA } from '../comida/tokens';
+import { sendMedia } from '../http/media';
 import { IdParam } from '../http/routes';
 import { IDENTITY } from '../identity/tokens';
 import { SUPPORT } from '../moderation/tokens';
@@ -305,10 +318,11 @@ export class AdminSupportController {
     @ZodBody(StaffClaimAnswerSchema) body: StaffClaimAnswer,
   ): Promise<void> {
     const { comida, claim } = await this.claim(me, 'soporte', id);
-    const action = body.refund ? 'Incidencia de pedido devuelta' : 'Incidencia de pedido denegada';
+    const { refund, ...terms } = body;
+    const part = 'amountCents' in terms ? 'devuelta en parte' : 'devuelta';
+    const action = `Incidencia de pedido ${refund ? part : 'denegada'}`;
     await this.access.record(me, action, { accountId: claim.customerId, caseRef: null });
-    const answer = body.refund ? undefined : body.answer;
-    await comida.claims.answer('soporte', id, body.refund, { answer });
+    await comida.claims.answer('soporte', id, refund, terms);
   }
 
   /** Pedidos de la Tienda en los que comprador y tienda no se ponen de acuerdo (TIE-06). */
@@ -345,6 +359,21 @@ export class AdminSupportController {
       all.byId(id),
     );
     await orders.review(id);
+  }
+
+  /** Una foto que puso quien reclama. Queda en el registro, como mirar el pedido. */
+  @Get('shop-orders/:id/photos/:photoId')
+  @Header('Cache-Control', 'private, no-store')
+  async claimPhoto(
+    @CurrentStaff() me: StaffPrincipal,
+    @IdParam('id') id: string,
+    @IdParam('photoId') photoId: string,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<StreamableFile> {
+    await this.shopStep(me, 'Foto de una reclamación de la Tienda', async (all) =>
+      (await all.byId(id)).filter((order) => order.buyerPhotoIds.includes(photoId)),
+    );
+    return sendMedia(await this.tienda!.photos.openAny(photoId), res);
   }
 
   private async shopOrders(

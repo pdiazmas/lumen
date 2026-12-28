@@ -51,6 +51,7 @@ function ReservationCard({
           {reservation.address}
         </Text>
         {reservation.byVenue ? <Text>{t('comida.cancelledByVenue')}</Text> : null}
+        {reservation.noShow ? <Text>{t('comida.noShow')}</Text> : null}
         {upcoming && reservation.discountPercent ? (
           <Text variant="bodySm">
             {t('comida.discountAtTable', { percent: reservation.discountPercent })}

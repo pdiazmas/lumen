@@ -561,14 +561,16 @@
       "banco": "Banc",
       "trabajo": "Feina",
       "citas": "Cites",
-      "comida": "Menjar"
+      "comida": "Menjar",
+      "tienda": "Botiga"
     },
     "topicSub": {
       "social": "M’agrada, comentaris, seguidors",
       "banco": "Cada càrrec i ingrés. Recomanat.",
       "trabajo": "Candidatures i contractes",
       "citas": "Matches i likes",
-      "comida": "Taules que queden lliures i reclamacions"
+      "comida": "Taules que queden lliures i reclamacions",
+      "tienda": "Enviaments, devolucions i les teves vendes. Si es retira res que vas comprar, t’avisem sempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
@@ -2583,12 +2585,12 @@
           {
             "pillar": "comida",
             "heading": "Menjar: si demanes o reserves",
-            "text": "El restaurant prepara i ven el menjar; LUMEN cobra, reparteix i gestiona les devolucions. Pots cancel·lar una comanda sense cost durant els primers {{acceptMinutes}} minuts. Després el menjar no es torna; l’enviament, només mentre no hagi sortit i no el necessiti la resta d’un grup. Si alguna cosa va malament, tens {{claimHours}} hores des del lliurament per dir-ho a la comanda; després, escriu-nos des d’Ajuda. Aquest termini no treu els drets que et dona la llei. Reservar taula és gratis i pots cancel·lar la reserva fins a la seva hora."
+            "text": "El restaurant prepara i ven el menjar; LUMEN cobra, reparteix i gestiona les devolucions. Pots cancel·lar una comanda sense cost durant els primers {{acceptMinutes}} minuts. Després el menjar no es torna; l’enviament, només mentre no hagi sortit i no el necessiti la resta d’un grup. Si alguna cosa va malament, tens {{claimHours}} hores des del lliurament per dir-ho a la comanda; després, escriu-nos des d’Ajuda. Aquest termini no treu els drets que et dona la llei. Reservar taula és gratis i pots cancel·lar la reserva fins a la seva hora. A partir de set persones cal haver verificat la identitat. Si reserves i no hi vas, el local ho pot dir, i llavors aquella visita no et deixa opinar."
           },
           {
             "pillar": "comida",
             "heading": "Menjar: si tens un restaurant",
-            "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
+            "text": "Respons del que publiques, dels al·lèrgens i del menjar que serveixes. Ens has de donar la raó social, el NIF, un correu de contacte i el número del registre sanitari, i qui demana els veu abans de pagar. LUMEN es queda el {{foodCommission}} % dels plats i el preu de l’enviament, i cada comanda es pot cobrar {{claimHours}} hores després de lliurar-se. Una incidència per part d’una comanda de fins a {{autoRefund}} € es pot tornar al moment sense preguntar-te; les altres tens {{reviewHours}} hores per respondre-les i, si no, decideix LUMEN. Els restaurants surten per ordre: primer els oberts i, entre ells, els que fa més temps que hi són; qui busca els pot ordenar per nota, preu o rapidesa, i ningú paga per sortir abans. Si retirem el local o restringim el teu compte, deixa de sortir, et diem el motiu i pots reclamar."
           },
           {
             "pillar": "tienda",
@@ -2598,7 +2600,7 @@
           {
             "pillar": "tienda",
             "heading": "Botiga: si vens",
-            "text": "Respons del que publiques, que sigui teu, legal i tal com el descrius, i d’acceptar les devolucions que mana la llei. LUMEN es queda el {{shopCommission}} % del preu dels productes i un {{adCommission}} % més si la compra arriba des d’un anunci; l’enviament és tot teu. Cobres quan acaba el termini de devolució. Si no contestes a temps una reclamació o una devolució, podem tornar els diners a qui va comprar. «Per a tu» ordena els productes pel que cada persona ha comprat i desat, per vendes i per novetat, i ningú paga per sortir abans; els anuncis van marcats. Si retirem un producte o la teva botiga, deixen de sortir i cancel·lem el que no hagis enviat; si restringim el teu compte, deixes de vendre. En els dos casos et diem el motiu i pots reclamar."
+            "text": "Respons del que publiques, que sigui teu, legal i tal com el descrius, i d’acceptar les devolucions que mana la llei. Ens has de donar el teu nom o raó social, el NIF i un correu de contacte, i qui compra els veu abans de pagar. LUMEN es queda el {{shopCommission}} % del preu dels productes i un {{adCommission}} % més si la compra arriba des d’un anunci; l’enviament és tot teu. Cobres quan acaba el termini de devolució. Si no contestes a temps una reclamació o una devolució, podem tornar els diners a qui va comprar. «Per a tu» ordena els productes pel que cada persona ha comprat i desat, per vendes i per novetat, i ningú paga per sortir abans; els anuncis van marcats. Si retirem un producte o la teva botiga, deixen de sortir i cancel·lem el que no hagis enviat; si restringim el teu compte, deixes de vendre. En els dos casos et diem el motiu i pots reclamar."
           },
           {
             "heading": "Canvis",
@@ -2631,7 +2633,7 @@
           {
             "pillar": "comida",
             "heading": "A Menjar",
-            "text": "Les teves adreces, comandes, reserves i ressenyes; també les teves incidències, llistes, esperes i els llocs que recomanes, que veuen amb el teu nom qui et segueix. Si escrius una al·lèrgia en una nota, és una dada de salut i només s’usa per servir-te. El restaurant veu els plats, les teves notes i el que expliquis en una incidència, però no el teu nom ni la teva adreça. L’equip de LUMEN veu el teu usuari si ha de decidir una incidència."
+            "text": "Les teves adreces, comandes, reserves i ressenyes; també les teves incidències, llistes, esperes i els llocs que recomanes, que veuen amb el teu nom qui et segueix. Si escrius una al·lèrgia en una nota, és una dada de salut i només s’usa per servir-te. El restaurant veu els plats, les teves notes i el que expliquis en una incidència, però no el teu nom ni la teva adreça. L’equip de LUMEN veu el teu usuari si ha de decidir una incidència. Si tens un restaurant, tothom en pot veure la raó social, el NIF, el correu de contacte i el registre sanitari. Si reserves i no hi vas, el local ho pot apuntar en aquella reserva."
           },
           {
             "pillar": "trabajo",
@@ -2641,7 +2643,7 @@
           {
             "pillar": "tienda",
             "heading": "A la Botiga",
-            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga. La botiga veu en aquella venda que va venir d’un anunci, i a l’anunci només recomptes."
+            "text": "Les teves compres, vendes, opinions, productes desats i la teva adreça d’enviament. Qui et ven veu el teu nom i la teva adreça mentre t’ho ha d’enviar, i el que expliquis en reclamar o tornar. Si vens, qui et torna alguna cosa veu la teva adreça de devolucions. Les opinions surten sense el teu nom. Si tens una botiga, tothom pot veure el nom o raó social, el NIF i el correu de contacte de qui ven. Les fotos que enviïs en reclamar només les veuen la botiga i l’equip de LUMEN. Si hi ha un desacord, l’equip de LUMEN llegeix el que diu cada part i veu els vostres usuaris. «Per a tu» fa servir el que has comprat i desat. Si obres el producte d’un anunci, ho apuntem i, si el compres en els {{adDays}} dies següents, serveix per cobrar la comissió a la botiga. La botiga veu en aquella venda que va venir d’un anunci, i a l’anunci només recomptes."
           },
           {
             "heading": "Per a què",
@@ -2653,7 +2655,7 @@
           },
           {
             "heading": "Quant de temps les desem",
-            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. Les proves d’una denúncia, com els missatges adjunts o les fotos denunciades, es guarden encara que s’esborri el que s’ha denunciat o el compte: fins a 30 dies després de decidir-la, o sis mesos si acaba en una sanció. Només les veu l’equip de moderació. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. Si vas fer servir el mes gratuït de Plus o una invitació, desem un any la mateixa empremta per no donar-los dues vegades. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució s’esborren 90 dies després de tancar-se la comanda."
+            "text": "Mentre tinguis el compte. En esborrar-lo s’elimina gairebé tot; els moviments de diners, les comandes, les vendes, els contractes i les decisions de moderació queden sense les teves dades de contacte, tot i que els conceptes que vas escriure en pagaments i el nom del teu negoci hi poden continuar. El nom i el correu de qui avisa de contingut il·legal s’esborren sis mesos després de decidir. Les proves d’una denúncia, com els missatges adjunts o les fotos denunciades, es guarden encara que s’esborri el que s’ha denunciat o el compte: fins a 30 dies després de decidir-la, o sis mesos si acaba en una sanció. Només les veu l’equip de moderació. El que escrius a suport sense entrar al teu compte s’esborra 90 dies després de resoldre-ho, o al cap de sis mesos si queda sense resposta; ens pots demanar que ho esborrem abans. D’un compte tancat per incomplir les normes desem un any una empremta del contacte, que no permet llegir-lo, perquè no se n’obri un altre amb ell. Si vas fer servir el mes gratuït de Plus o una invitació, desem un any la mateixa empremta per no donar-los dues vegades. A Cites, si hi va haver una denúncia, un bloqueig, un match desfet o la retirada del teu perfil, desem un any, xifrat, amb qui i les empremtes dels contactes, perquè continuï valent si algú torna amb un altre compte. A Menjar, l’adreça i les notes de cada comanda o reserva s’esborren al cap de 30 dies, i el que escrius en una incidència, 90 dies després de decidir-la; si la incidència continua oberta, s’espera que es decideixi. En esborrar el compte s’esborren també les teves reserves. A la Botiga, l’adreça i el que s’explica en una reclamació o una devolució, amb les seves fotos, s’esborren 90 dies després de tancar-se la comanda."
           },
           {
             "heading": "Els teus drets",
@@ -3549,7 +3551,7 @@
     "deleteReview": "Esborra la meva ressenya",
     "deleteReviewText": "S’esborra amb la resposta del restaurant, si en té. Pots escriure’n una altra quan vulguis.",
     "writeReview": "Escriu una ressenya",
-    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o tenia una reserva que no es va cancel·lar. No comprovem si hi va anar.",
+    "reviewsOnlyCustomers": "Només escriu qui ha rebut una comanda o tenia una reserva que no es va cancel·lar. Si el restaurant diu que no hi va anar, no pot.",
     "noReviews": "Encara no hi ha ressenyes",
     "noReviewsText": "Apareixeran quan els seus clients escriguin la primera.",
     "reserveTable": "Reserva taula",
@@ -3756,7 +3758,13 @@
         "devuelta": "LUMEN va decidir tornar-ho",
         "denegada": "LUMEN va decidir no tornar-ho"
       },
-      "tableOf": "taula {{n}} de {{total}}"
+      "tableOf": "taula {{n}} de {{total}}",
+      "pastTables": "Taules de les últimes hores",
+      "pastTablesText": "Si algú no va venir, digues-ho: no podrà escriure una ressenya d’aquella visita. Ho pots corregir durant un dia.",
+      "noShow": "No va venir",
+      "came": "Sí que va venir",
+      "noShowLabel": "No va venir: {{table}}",
+      "cameLabel": "Sí que va venir: {{table}}"
     },
     "settle": {
       "title": "Cobraments",
@@ -3986,7 +3994,11 @@
     "tooMany_other": "Aquest restaurant només té {{count}} places.",
     "noMenu": "Aquest restaurant encara no té plats a la venda.",
     "keepAddress": "Desa aquesta adreça",
-    "keepAddressText": "Es desa en pagar a «Les meves adreces»."
+    "keepAddressText": "Es desa en pagar a «Les meves adreces».",
+    "bigTableTitle": "Una taula gran",
+    "bigTableText": "A partir de {{count}} persones demanem la identitat verificada. Es fa una vegada i són uns minuts.",
+    "bigTable": "Per a una taula tan gran cal la identitat verificada.",
+    "noShow": "El restaurant diu que no hi vau anar. Si hi vau anar, digueu-l’hi: ho pot corregir durant un dia."
   },
   "trabajo": {
     "search": "Cerca feina",
@@ -4928,7 +4940,8 @@
         "units": "Falta dir quantes en tens.",
         "optionName": "Falta el nom d’alguna opció.",
         "shopName": "Falta el nom de la botiga.",
-        "returnAddress": "Falta l’adreça completa per a devolucions."
+        "returnAddress": "Falta l’adreça completa per a devolucions.",
+        "business": "Completa qui ven: raó social, NIF i correu."
       },
       "explain": "Explica la meva versió",
       "onHoliday": "De vacances",
@@ -5108,7 +5121,11 @@
       "otro": "Un altre motiu"
     },
     "publishReview": "Publica l’opinió",
-    "needsAccount": "Per pagar necessites un compte de Banc. S’obre en uns minuts i la compra t’espera aquí."
+    "needsAccount": "Per pagar necessites un compte de Banc. S’obre en uns minuts i la compra t’espera aquí.",
+    "claimPhotos": "Fotos (opcional)",
+    "claimPhotosText": "Fins a {{count}}. Les veuen la botiga i, si cal, LUMEN.",
+    "photosSent": "Fotos de la reclamació",
+    "claimPhotoOf": "Foto {{n}} de la reclamació"
   },
   "contacts": {
     "title": "Correu i telèfon",
@@ -5150,5 +5167,22 @@
     "decline": "Si no els acceptes",
     "signOut": "Quan tornis a entrar te’ls tornarem a mostrar.",
     "read": "Abans d’acceptar"
+  },
+  "business": {
+    "title": "Qui ven",
+    "intro": "La llei demana dir-ho: ho veu qui compra abans de pagar.",
+    "legalName": "Raó social, o el teu nom i cognoms",
+    "legalNameError": "Escriu-ho com surt a les teves factures.",
+    "taxId": "NIF",
+    "taxIdError": "Aquest NIF no és correcte. Revisa els números i la lletra.",
+    "email": "Correu per als teus clients",
+    "emailError": "Escriu un correu vàlid.",
+    "healthRegistry": "Número de registre sanitari",
+    "healthRegistryHelp": "El que et va donar Sanitat en obrir, per exemple 26.001234/L.",
+    "healthRegistryError": "Escriu el número complet.",
+    "soldBy": "Ven {{name}}, amb NIF {{taxId}}. Contacte: {{email}}.",
+    "registry": "Registre sanitari {{number}}.",
+    "unknown": "Aquest negoci encara no ha donat la seva raó social ni el seu NIF.",
+    "failed": "No s’ha pogut carregar qui ven."
   }
 }

@@ -837,26 +837,28 @@ describe('cola de soporte (TRV-08)', () => {
     await waitFor(() => expect(calls.at(-1)?.route).toBe(`DELETE admin/support/cases/${ID}`));
   });
 
+  /** Un pedido con algo de menos que el restaurante no contestó. */
+  const ORDER_CLAIM = {
+    orderId: ID,
+    restaurantName: 'Can Segre',
+    items: [{ name: 'Arroz de montaña', quantity: 2 }],
+    totalCents: 3090,
+    refundCents: 1545,
+    reason: 'falta-algo',
+    text: 'No vino nadie.',
+    createdAt: NOW,
+    username: 'marta',
+    orderedMode: 'domicilio',
+    orderedAt: NOW,
+    rejectedAt: null,
+    venueAnswer: 'Salió completo de cocina.',
+    customerHistory: { orders: 6, claims: 4 },
+    venueHistory: { orders: 80, claims: 1 },
+  };
+
   test('un pedido que no llegó: devolverlo se confirma con el importe a la vista (SEG-28)', async () => {
-    const claim = {
-      orderId: ID,
-      restaurantName: 'Can Segre',
-      items: [{ name: 'Arroz de montaña', quantity: 2 }],
-      totalCents: 3090,
-      refundCents: 1545,
-      reason: 'falta-algo',
-      text: 'No vino nadie.',
-      createdAt: NOW,
-      username: 'marta',
-      orderedMode: 'domicilio',
-      orderedAt: NOW,
-      rejectedAt: null,
-      venueAnswer: 'Salió completo de cocina.',
-      customerHistory: { orders: 6, claims: 4 },
-      venueHistory: { orders: 80, claims: 1 },
-    };
     const calls = mockApi({
-      'GET admin/support/order-claims': [{ body: [claim] }, { body: [] }],
+      'GET admin/support/order-claims': [{ body: [ORDER_CLAIM] }, { body: [] }],
       'GET admin/support/shop-disputes': { body: [] },
       'GET admin/support/cases': { body: { cases: [supportCase], total: 1 } },
       [`POST admin/support/order-claims/${ID}`]: DONE,
@@ -886,6 +888,33 @@ describe('cola de soporte (TRV-08)', () => {
     expect(calls[3]).toMatchObject({ body: { refund: true } });
   });
 
+  test('de un pedido con incidencia se puede devolver solo una parte, diciendo por qué', async () => {
+    const calls = mockApi({
+      'GET admin/support/order-claims': [{ body: [ORDER_CLAIM] }, { body: [] }],
+      'GET admin/support/shop-disputes': { body: [] },
+      'GET admin/support/cases': { body: { cases: [], total: 0 } },
+      [`POST admin/support/order-claims/${ID}`]: DONE,
+    });
+    render(<SupportPage />);
+    fireEvent.click(await screen.findByText('Incidencias de pedidos (1)'));
+    fireEvent.click(await screen.findByLabelText('Devolver una parte: @marta, Can Segre'));
+    const answer = 'Solo faltaba el postre.';
+    fireEvent.change(screen.getByLabelText(/Por qué no se devuelve todo/), {
+      target: { value: answer },
+    });
+    const amount = screen.getByLabelText('Importe en euros');
+    // Lo reclamado entero ya tiene su botón.
+    for (const value of ['15,45', 'cinco']) {
+      fireEvent.change(amount, { target: { value } });
+      click('Devolver una parte');
+      expect((await screen.findByRole('alert')).textContent).toMatch(/menor que 15,45/);
+    }
+    fireEvent.change(amount, { target: { value: '4,5' } });
+    click('Devolver una parte');
+    expect(await screen.findByText('Devuelta una parte.')).toBeTruthy();
+    expect(calls.at(-2)).toMatchObject({ body: { refund: true, answer, amountCents: 450 } });
+  });
+
   test('un desacuerdo de la Tienda enseña las dos versiones y se decide (TIE-06)', async () => {
     const dispute = {
       orderId: ID,
@@ -896,6 +925,7 @@ describe('cola de soporte (TRV-08)', () => {
       totalCents: 2150,
       kind: 'incidencia',
       buyerText: 'No está en el buzón.',
+      buyerPhotoIds: [OTHER],
       shopText: 'Consta como entregado.',
       tracking: 'AB123',
       returnTracking: '',
@@ -920,6 +950,7 @@ describe('cola de soporte (TRV-08)', () => {
     render(<SupportPage />);
     fireEvent.click(await screen.findByText('Desacuerdos de la Tienda (1)'));
     expect(screen.getByText('No está en el buzón.')).toBeTruthy();
+    expect(screen.getByText('Abrir foto 1 de 1')).toBeTruthy();
     expect(screen.getByText('Consta como entregado.')).toBeTruthy();
     expect(screen.getByText('4 de 6 pedidos con incidencia en 90 días')).toBeTruthy();
     expect(screen.getByText('@marta')).toBeTruthy();

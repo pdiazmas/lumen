@@ -24,6 +24,7 @@ import { EditScreen } from '@/shell/EditScreen';
 import { euroCents, euroText } from '@/shell/euroCents';
 import { SectionTitle } from '@/shell/ListSection';
 import { endTime, maskTime } from '@/shell/masks';
+import { useBusinessFields } from '@/shell/useBusinessFields';
 import { useFieldErrors } from '@/shell/useFieldErrors';
 import { useUnsaved } from '@/shell/useUnsaved';
 
@@ -78,6 +79,7 @@ export function VenueForm({
   const [delivery, setDelivery] = useState(venue.delivery);
   const [pickup, setPickup] = useState(venue.pickup);
   const [fee, setFee] = useState(euroText(venue.deliveryFeeCents));
+  const business = useBusinessFields(venue.business, true);
   const input = {
     name,
     address,
@@ -91,6 +93,7 @@ export function VenueForm({
     delivery,
     pickup,
     deliveryFeeCents: delivery ? euroCents(fee) : 0,
+    business: business.input,
   };
   const body = OwnedRestaurantInputSchema.safeParse(input);
   const written = JSON.stringify(input);
@@ -211,6 +214,7 @@ export function VenueForm({
         maxLength={3}
         {...check('seats', t('comida.owner.seatsError', { max: SEATS_MAX }))}
       />
+      {business.fields}
       {children}
     </EditScreen>
   );

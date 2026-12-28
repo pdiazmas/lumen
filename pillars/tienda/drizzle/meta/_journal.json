@@ -57,6 +57,13 @@
       "when": 1798415611713,
       "tag": "0007_ronda6",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798459435280,
+      "tag": "0008_negocio_y_fotos",
+      "breakpoints": true
     }
   ]
 }

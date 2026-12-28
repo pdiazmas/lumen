@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CentsSchema, IdempotencyKeySchema } from './banco';
+import { BusinessInputSchema, BusinessSchema } from './business';
 import { CLAIM_ANSWER_MAX, claimHistory } from './comida';
 import {
   IdSchema,
@@ -305,7 +306,14 @@ export const TRACKING_MAX = 60;
 export const ShipmentSchema = z.object({ tracking: optionalText(TRACKING_MAX) }).strict();
 export type Shipment = z.infer<typeof ShipmentSchema>;
 export const RETURN_TEXT_MAX = 300;
-export const ReturnRequestSchema = z.object({ text: optionalText(RETURN_TEXT_MAX) }).strict();
+/** Fotos de cómo llegó, o de lo que se devuelve: las ven la tienda y, si decide, el equipo. */
+export const CLAIM_PHOTOS_MAX = 4;
+export const ReturnRequestSchema = z
+  .object({
+    text: optionalText(RETURN_TEXT_MAX),
+    photoIds: z.array(IdSchema).max(CLAIM_PHOTOS_MAX).default([]),
+  })
+  .strict();
 export type ReturnRequest = z.infer<typeof ReturnRequestSchema>;
 /** La tienda no está de acuerdo con una reclamación o una devolución: explica por qué. */
 export const OrderDisputeSchema = z.object({ text: visibleText(RETURN_TEXT_MAX, 5) }).strict();
@@ -349,6 +357,8 @@ const orderFields = {
   /** Lo que contó quien compró al reclamar o al devolver. */
   claimText: z.string().default(''),
   returnText: z.string().default(''),
+  /** Las fotos que puso al contarlo. */
+  claimPhotoIds: z.array(IdSchema).default([]),
   /** Cuándo mandó de vuelta lo devuelto, y su seguimiento. */
   returnSentAt: IsoDateTimeSchema.nullable().default(null),
   returnTracking: z.string().default(''),
@@ -444,6 +454,8 @@ export const ShopInputSchema = z
     returnAddress: optionalText(SHIPPING_ADDRESS_MAX).default(''),
     shippingCents: z.number().int().min(0).max(SHOP_SHIPPING_MAX_CENTS),
     dispatchDays: z.number().int().min(1).max(5),
+    /** Quién vende (NUC-06). Hace falta para abrir; sin él, al cambiar lo demás se queda el que había. */
+    business: BusinessInputSchema.optional(),
   })
   .strict();
 export type ShopInput = z.infer<typeof ShopInputSchema>;
@@ -549,6 +561,8 @@ export const SellerPanelSchema = z
     /** Nula si aún no ha abierto su tienda. */
     shop: ShopSchema.nullable(),
     returnAddress: z.string().default(''),
+    /** Lo que ha dicho de su negocio; no viene si aún no lo ha puesto. */
+    business: BusinessSchema.optional(),
     /** La ha retirado moderación: nadie la ve. */
     shopRemoved: z.boolean().default(false),
     needs: SellerNeedSchema.nullable().default(null),
@@ -579,6 +593,7 @@ export const StaffShopOrderSchema = z
     /** Qué se reclamó; nulo si nadie ha pedido nada. */
     kind: z.enum(['incidencia', 'devolucion']).nullable(),
     buyerText: z.string(),
+    buyerPhotoIds: z.array(IdSchema),
     /** Vacío si la tienda no contestó. */
     shopText: z.string(),
     tracking: z.string(),

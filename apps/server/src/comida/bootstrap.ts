@@ -10,7 +10,7 @@ import type { Identity } from '@lumen/identity';
 import type { Wallet } from '@lumen/wallet';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
-import { merchantPort } from '../http/ports';
+import { isVerified, merchantPort } from '../http/ports';
 
 /** Lo que Comida pregunta a la identidad. */
 export const comidaPeople = (
@@ -19,6 +19,7 @@ export const comidaPeople = (
   activeAmong: (ids) => identity.directory.activeAmong(ids),
   closedAmong: (ids) => identity.directory.closedAmong(ids),
   fundsHeldAmong: (ids) => identity.directory.fundsHeldAmong(ids),
+  isVerified: isVerified(identity),
   isBlockedBetween: (a, b) => identity.blocks.isBlockedBetween(a, b),
   mayUseOrders: (id) => identity.consents.isGranted(id, 'cross_orders_food'),
 });

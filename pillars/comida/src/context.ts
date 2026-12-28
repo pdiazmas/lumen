@@ -36,6 +36,8 @@ export interface ComidaContext {
   closedAmong(accountIds: string[]): Promise<Set<string>>;
   /** Las cerradas por estafa: no se les ingresa nada sin que soporte lo apruebe. */
   fundsHeldAmong(accountIds: string[]): Promise<Set<string>>;
+  /** Si la cuenta tiene la identidad verificada (NUC-06). */
+  isVerified(accountId: string): Promise<boolean>;
   /** Si una de las dos cuentas ha bloqueado a la otra. */
   isBlockedBetween(a: string, b: string): Promise<boolean>;
   /** Si la persona deja usar sus pedidos para recomendarle restaurantes (NUC-10). */

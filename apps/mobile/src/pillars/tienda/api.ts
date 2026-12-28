@@ -10,6 +10,7 @@ import {
   SellerPanelSchema,
   SellerOrderPageSchema,
   SellerOrderSchema,
+  SellerIdentitySchema,
   ShopOrderPageSchema,
   ShopOrderSchema,
   ShopOrdersSchema,
@@ -21,6 +22,7 @@ import {
   type ProductReviewInput,
   type ProductReviewQuery,
   type PurchaseCreate,
+  type ReturnRequest,
   type ShopInput,
 } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
@@ -74,6 +76,9 @@ export const tiendaApi = {
   report: (kind: ReportedInShop, id: string, body: ProductReport) =>
     authedRequest(at(kind, id, '/report'), { method: 'POST', body }),
   shop: (id: string) => authedRequest(at('shops', id), { schema: ShopSchema }),
+  /** Quién hay detrás de una tienda. */
+  seller: (id: string) =>
+    authedRequest(at('shops', id, '/business'), { schema: SellerIdentitySchema }),
   cart: (variantIds: string[]) =>
     authedRequest(`${BASE}/cart`, {
       method: 'POST',
@@ -88,8 +93,11 @@ export const tiendaApi = {
   order: (id: string) => authedRequest(at('orders', id), { schema: ShopOrderSchema }),
   cancel: (id: string) => step(id, '/cancellation'),
   receive: (id: string) => step(id, '/reception'),
-  claim: (id: string, text: string) => step(id, '/claim', { text }),
-  askReturn: (id: string, text: string) => step(id, '/return', { text }),
+  claim: (id: string, body: ReturnRequest) => step(id, '/claim', body),
+  askReturn: (id: string, body: ReturnRequest) => step(id, '/return', body),
+  /** Una foto para una reclamación o una devolución. */
+  uploadPhoto: (raw: Blob) =>
+    authedRequest(`${BASE}/media/photo`, { method: 'PUT', raw, schema: ProductPhotoSchema }),
   sendReturn: (id: string, tracking: string) => step(id, '/return/shipment', { tracking }),
   keep: (id: string) => step(id, '/return', undefined, 'DELETE'),
 };

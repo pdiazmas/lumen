@@ -1,6 +1,6 @@
 import type { OrderCreate } from '@lumen/contracts';
 import { uuidv7 } from '@lumen/crypto';
-import { setupVenue } from '../testing';
+import { FOOD_BUSINESS, setupVenue } from '../testing';
 
 /** Reglas que se podían quitar sin que fallara ninguna prueba (ronda 5, R5B). */
 
@@ -382,6 +382,19 @@ describe('Lo que retira el equipo (R5A-09)', () => {
     // Lo pagado se sigue atendiendo, y quien lo lleva entra en su panel.
     expect((await comida().orders.get(MARTA, placed.id)).venueAddress).toBe('Carrer de Baix 3');
     expect(await comida().owners.list(LAIA)).toMatchObject([{ id: env.venueId, open: false }]);
+    await comida().moderation.restore('local', env.venueId);
+    expect(await listed()).toBe(true);
+  });
+
+  test('si otro abierto usa ya su nombre y su dirección, no vuelve hasta que se retira ese (COM-28)', async () => {
+    const venue = await comida().owners.venue(LAIA, env.venueId);
+    await comida().moderation.remove('local', env.venueId);
+    const other = await comida().owners.create(POL, { ...venue, business: FOOD_BUSINESS });
+    await expect(comida().moderation.restore('local', env.venueId)).rejects.toMatchObject({
+      code: 'VENUE_EXISTS',
+    });
+    expect(await listed()).toBe(false);
+    await comida().moderation.remove('local', other.id);
     await comida().moderation.restore('local', env.venueId);
     expect(await listed()).toBe(true);
   });

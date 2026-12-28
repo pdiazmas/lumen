@@ -1,6 +1,7 @@
 import {
   OCCASIONS,
   PARTY_MAX,
+  PARTY_VERIFIED_FROM,
   RESERVATION_NOTES_MAX,
   ReservationUpdateSchema,
   WAITLIST_MAX,
@@ -24,6 +25,7 @@ import { Choice } from '@/shell/Choice';
 import { HorizontalRow } from '@/shell/HorizontalRow';
 import { SectionTitle } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
 import { comidaApi } from './api';
 import { dayFromToday, useDayLabel } from './texts';
 
@@ -36,10 +38,12 @@ const PARTIES = Array.from({ length: PARTY_MAX }, (_, i) => i + 1);
 
 const RESERVE_ERRORS = {
   CONFLICT: 'comida.reservationRefused',
+  FORBIDDEN: 'comida.bigTable',
   LIMIT_REACHED: 'comida.tablesDropped',
 };
 const CHANGE_ERRORS = {
   CONFLICT: 'comida.reservationNotMoved',
+  FORBIDDEN: 'comida.bigTable',
   LIMIT_REACHED: 'comida.tablesDropped',
 };
 
@@ -83,6 +87,10 @@ function ReserveForm({
       ? [{ time: kept, free: true }, ...offered]
       : offered;
   const chosen = slots.some((slot) => slot.time === time && free(slot)) ? time : null;
+  // Una mesa grande vacía le cuesta la noche al local: se pide saber quién la reserva (COM-18).
+  const verified = useSession((s) => s.account?.verified);
+  const unknown =
+    !verified && party >= PARTY_VERIFIED_FROM && !(current && party <= current.partySize);
   const save = useAction(
     async () => {
       if (!chosen) return;
@@ -142,15 +150,32 @@ function ReserveForm({
       footer={
         <View style={{ gap: space[2] }}>
           <StatusText message={save.error} />
-          <Button
-            label={t(
-              chosen ? (current ? 'comida.saveReservation' : 'comida.reserve') : 'comida.pickTime',
-            )}
-            variant="primary"
-            block
-            loading={save.busy}
-            onPress={chosen ? () => void save.run() : undefined}
-          />
+          {unknown ? (
+            <Button
+              label={t('kyc.verify')}
+              block
+              onPress={() =>
+                router.push({
+                  pathname: '/verificacion',
+                  params: { volver: `/comida/reservar/${restaurantId}` },
+                })
+              }
+            />
+          ) : (
+            <Button
+              label={t(
+                chosen
+                  ? current
+                    ? 'comida.saveReservation'
+                    : 'comida.reserve'
+                  : 'comida.pickTime',
+              )}
+              variant="primary"
+              block
+              loading={save.busy}
+              onPress={chosen ? () => void save.run() : undefined}
+            />
+          )}
         </View>
       }
     >
@@ -185,6 +210,13 @@ function ReserveForm({
         wrap
         onChange={setParty}
       />
+      {unknown ? (
+        <SecurityAlert
+          tone="info"
+          title={t('comida.bigTableTitle')}
+          text={t('comida.bigTableText', { count: PARTY_VERIFIED_FROM })}
+        />
+      ) : null}
       <View style={{ gap: space[3] }}>
         <SectionTitle>{t('comida.day')}</SectionTitle>
         <HorizontalRow>

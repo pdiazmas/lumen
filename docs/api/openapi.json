@@ -6977,6 +6977,10 @@
                         },
                         "comida": {
                           "type": "boolean"
+                        },
+                        "tienda": {
+                          "type": "boolean",
+                          "default": true
                         }
                       },
                       "required": [
@@ -7144,6 +7148,10 @@
                       },
                       "comida": {
                         "type": "boolean"
+                      },
+                      "tienda": {
+                        "type": "boolean",
+                        "default": true
                       }
                     },
                     "required": [
@@ -7200,6 +7208,10 @@
                         },
                         "comida": {
                           "type": "boolean"
+                        },
+                        "tienda": {
+                          "type": "boolean",
+                          "default": true
                         }
                       },
                       "required": [
@@ -61201,7 +61213,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
+                "anyOf": [
                   {
                     "type": "object",
                     "properties": {
@@ -61214,6 +61226,32 @@
                     },
                     "required": [
                       "refund"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "refund": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "amountCents": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "answer": {
+                        "type": "string",
+                        "minLength": 10,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "refund",
+                      "amountCents",
+                      "answer"
                     ],
                     "additionalProperties": false
                   },
@@ -61827,6 +61865,13 @@
                       "buyerText": {
                         "type": "string"
                       },
+                      "buyerPhotoIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
                       "shopText": {
                         "type": "string"
                       },
@@ -61944,6 +61989,7 @@
                       "totalCents",
                       "kind",
                       "buyerText",
+                      "buyerPhotoIds",
                       "shopText",
                       "tracking",
                       "returnTracking",
@@ -62160,6 +62206,13 @@
                       "buyerText": {
                         "type": "string"
                       },
+                      "buyerPhotoIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
                       "shopText": {
                         "type": "string"
                       },
@@ -62277,6 +62330,7 @@
                       "totalCents",
                       "kind",
                       "buyerText",
+                      "buyerPhotoIds",
                       "shopText",
                       "tracking",
                       "returnTracking",
@@ -62504,6 +62558,13 @@
                       "buyerText": {
                         "type": "string"
                       },
+                      "buyerPhotoIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid"
+                        }
+                      },
                       "shopText": {
                         "type": "string"
                       },
@@ -62621,6 +62682,7 @@
                       "totalCents",
                       "kind",
                       "buyerText",
+                      "buyerPhotoIds",
                       "shopText",
                       "tracking",
                       "returnTracking",
@@ -62641,6 +62703,151 @@
                     ],
                     "additionalProperties": false
                   }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/support/shop-orders/{id}/photos/{photoId}": {
+      "get": {
+        "summary": "Ver una foto que puso quien reclama (JPEG)",
+        "security": [
+          {
+            "staff": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "photoId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El archivo",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }
@@ -76605,6 +76812,29 @@
                       "type": "integer",
                       "minimum": 0,
                       "maximum": 200
+                    },
+                    "business": {
+                      "type": "object",
+                      "properties": {
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "healthRegistry": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "legalName",
+                        "taxId",
+                        "email"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "required": [
@@ -76830,6 +77060,37 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 200
+                  },
+                  "business": {
+                    "type": "object",
+                    "properties": {
+                      "legalName": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 100
+                      },
+                      "taxId": {
+                        "type": "string",
+                        "maxLength": 15
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "format": "email"
+                      },
+                      "healthRegistry": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 40
+                      }
+                    },
+                    "required": [
+                      "legalName",
+                      "taxId",
+                      "email",
+                      "healthRegistry"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -77606,6 +77867,12 @@
                             "enum": [
                               true
                             ]
+                          },
+                          "noShow": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           }
                         },
                         "required": [
@@ -77639,6 +77906,66 @@
                           "date",
                           "tables",
                           "people"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "pastTables": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid"
+                          },
+                          "date": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "time": {
+                            "type": "string"
+                          },
+                          "partySize": {
+                            "type": "integer"
+                          },
+                          "occasion": {
+                            "type": "string",
+                            "enum": [
+                              "ninguna",
+                              "cumpleanos",
+                              "aniversario",
+                              "cita",
+                              "trabajo"
+                            ]
+                          },
+                          "notes": {
+                            "type": "string"
+                          },
+                          "discountPercent": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "started": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "noShow": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "date",
+                          "time",
+                          "partySize",
+                          "occasion",
+                          "notes"
                         ],
                         "additionalProperties": false
                       }
@@ -78343,6 +78670,153 @@
         }
       }
     },
+    "/v1/comida/owner/reservations/{id}/attendance": {
+      "put": {
+        "summary": "Decir si quien reservó se presentó; se puede corregir durante un día",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "came": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "came"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/comida/favorites": {
       "get": {
         "summary": "Restaurantes guardados",
@@ -78861,6 +79335,174 @@
                     "description",
                     "address",
                     "sections"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/comida/restaurants/{id}/business": {
+      "get": {
+        "summary": "Quién vende: razón social, NIF, contacto y registro sanitario",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "business": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "healthRegistry": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "legalName",
+                        "taxId",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "business"
                   ],
                   "additionalProperties": false
                 }
@@ -80716,6 +81358,12 @@
                               true
                             ]
                           },
+                          "noShow": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "date": {
                             "type": "string",
                             "format": "date"
@@ -80968,6 +81616,12 @@
                       "maximum": 50
                     },
                     "byVenue": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noShow": {
                       "type": "boolean",
                       "enum": [
                         true
@@ -81421,6 +82075,37 @@
                     "type": "integer",
                     "minimum": 0,
                     "maximum": 200
+                  },
+                  "business": {
+                    "type": "object",
+                    "properties": {
+                      "legalName": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 100
+                      },
+                      "taxId": {
+                        "type": "string",
+                        "maxLength": 15
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "format": "email"
+                      },
+                      "healthRegistry": {
+                        "type": "string",
+                        "minLength": 4,
+                        "maxLength": 40
+                      }
+                    },
+                    "required": [
+                      "legalName",
+                      "taxId",
+                      "email",
+                      "healthRegistry"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -81981,6 +82666,12 @@
                             "exclusiveMinimum": 0
                           },
                           "started": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "noShow": {
                             "type": "boolean",
                             "enum": [
                               true
@@ -83549,6 +84240,12 @@
                         true
                       ]
                     },
+                    "noShow": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "date": {
                       "type": "string",
                       "format": "date"
@@ -83755,6 +84452,12 @@
                       "maximum": 50
                     },
                     "byVenue": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
+                    "noShow": {
                       "type": "boolean",
                       "enum": [
                         true
@@ -90809,6 +91512,174 @@
         }
       }
     },
+    "/v1/tienda/shops/{id}/business": {
+      "get": {
+        "summary": "Quién vende: razón social, NIF y contacto",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "business": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "healthRegistry": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "legalName",
+                        "taxId",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "business"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tienda/cart": {
       "post": {
         "summary": "Precio y existencias de ahora de lo que hay en el carrito",
@@ -91300,6 +92171,14 @@
                           "returnText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "claimPhotoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "default": []
                           },
                           "returnSentAt": {
                             "type": [
@@ -91855,6 +92734,14 @@
                             "type": "string",
                             "default": ""
                           },
+                          "claimPhotoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "default": []
+                          },
                           "returnSentAt": {
                             "type": [
                               "string",
@@ -92256,6 +93143,14 @@
                       "type": "string",
                       "default": ""
                     },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
+                    },
                     "returnSentAt": {
                       "type": [
                         "string",
@@ -92642,6 +93537,14 @@
                     "returnText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
                     },
                     "returnSentAt": {
                       "type": [
@@ -93030,6 +93933,14 @@
                       "type": "string",
                       "default": ""
                     },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
+                    },
                     "returnSentAt": {
                       "type": [
                         "string",
@@ -93280,6 +94191,15 @@
                   "text": {
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "photoIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 4,
+                    "default": []
                   }
                 },
                 "required": [
@@ -93435,6 +94355,14 @@
                     "returnText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
                     },
                     "returnSentAt": {
                       "type": [
@@ -93820,6 +94748,14 @@
                     "returnText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
                     },
                     "returnSentAt": {
                       "type": [
@@ -94227,6 +95163,14 @@
                       "type": "string",
                       "default": ""
                     },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
+                    },
                     "returnSentAt": {
                       "type": [
                         "string",
@@ -94477,6 +95421,15 @@
                   "text": {
                     "type": "string",
                     "maxLength": 300
+                  },
+                  "photoIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "maxItems": 4,
+                    "default": []
                   }
                 },
                 "required": [
@@ -94632,6 +95585,14 @@
                     "returnText": {
                       "type": "string",
                       "default": ""
+                    },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
                     },
                     "returnSentAt": {
                       "type": [
@@ -94948,6 +95909,29 @@
                       "type": "string",
                       "default": ""
                     },
+                    "business": {
+                      "type": "object",
+                      "properties": {
+                        "legalName": {
+                          "type": "string"
+                        },
+                        "taxId": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string"
+                        },
+                        "healthRegistry": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "legalName",
+                        "taxId",
+                        "email"
+                      ],
+                      "additionalProperties": false
+                    },
                     "shopRemoved": {
                       "type": "boolean",
                       "default": false
@@ -95115,6 +96099,14 @@
                           "returnText": {
                             "type": "string",
                             "default": ""
+                          },
+                          "claimPhotoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "default": []
                           },
                           "returnSentAt": {
                             "type": [
@@ -95603,6 +96595,14 @@
                             "type": "string",
                             "default": ""
                           },
+                          "claimPhotoIds": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "default": []
+                          },
                           "returnSentAt": {
                             "type": [
                               "string",
@@ -95983,6 +96983,14 @@
                       "type": "string",
                       "default": ""
                     },
+                    "claimPhotoIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "default": []
+                    },
                     "returnSentAt": {
                       "type": [
                         "string",
@@ -96222,6 +97230,31 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 5
+                  },
+                  "business": {
+                    "type": "object",
+                    "properties": {
+                      "legalName": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 100
+                      },
+                      "taxId": {
+                        "type": "string",
+                        "maxLength": 15
+                      },
+                      "email": {
+                        "type": "string",
+                        "maxLength": 254,
+                        "format": "email"
+                      }
+                    },
+                    "required": [
+                      "legalName",
+                      "taxId",
+                      "email"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -96698,6 +97731,142 @@
     "/v1/tienda/seller/media/photo": {
       "put": {
         "summary": "Subir una foto de producto (JPEG, PNG, WebP o HEIC en bruto)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tienda/media/photo": {
+      "put": {
+        "summary": "Subir una foto para reclamar o devolver un pedido (JPEG, PNG, WebP o HEIC en bruto)",
         "security": [
           {
             "bearer": []
