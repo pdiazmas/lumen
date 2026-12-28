@@ -1,6 +1,8 @@
 import {
   LumenError,
+  NO_SHOW_HOURS,
   PARTY_MAX,
+  PARTY_VERIFIED_FROM,
   RESERVATION_DAYS_AHEAD,
   RESERVATION_SLOT_MINUTES,
   RESERVATION_TABLE_MINUTES,
@@ -18,6 +20,7 @@ import { lockAccount, type ComidaContext, type ComidaDb, type ComidaTx as Tx } f
 import {
   NOTES_KEPT_DAYS,
   DAY_MINUTES,
+  HOUR_MS,
   addDays,
   clockMinutes,
   clockText,
@@ -78,6 +81,7 @@ export class ReservationService {
       occasion: row.occasion,
       notes: row.notes,
       ...(row.byVenue ? { byVenue: true as const } : {}),
+      ...(row.noShow ? { noShow: true as const } : {}),
     };
   }
 
@@ -267,8 +271,15 @@ export class ReservationService {
     if (row!.dropped >= RESERVATIONS_DROPPED_MAX) throw new LumenError('LIMIT_REACHED');
   }
 
+  /** Un grupo grande vacía media sala si no viene: tiene que saberse quién lo pide (NUC-06). */
+  private async assertKnown(ownerId: string, partySize: number): Promise<void> {
+    if (partySize >= PARTY_VERIFIED_FROM && !(await this.ctx.isVerified(ownerId)))
+      throw new LumenError('FORBIDDEN');
+  }
+
   async create(ownerId: string, input: ReservationCreate): Promise<Reservation> {
     const createdAt = this.ctx.clock.now();
+    await this.assertKnown(ownerId, input.partySize);
     await this.restaurantService.venue(input.restaurantId);
     const id = await this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, ownerId);
@@ -350,6 +361,7 @@ export class ReservationService {
       // Un sitio nuevo se lleva el descuento de ahora, como quien reserva por primera vez.
       let { discountPercent } = current;
       if (!fits) {
+        await this.assertKnown(ownerId, input.partySize);
         const held = await this.hold(tx, restaurantId, input, id);
         discountPercent = held.discountPercent;
         await this.assertShare(tx, ownerId, { ...input, restaurantId, minutes: held.minutes }, id);
@@ -408,6 +420,28 @@ export class ReservationService {
       )
       .returning({ id: reservations.id });
     return gone.length;
+  }
+
+  /** Las mesas de un local que han empezado hace poco: de ellas se puede decir si vinieron. */
+  recentlyStarted(restaurantId: string) {
+    const now = this.ctx.clock.now();
+    const since = localNow(new Date(now.getTime() - NO_SHOW_HOURS * HOUR_MS));
+    return and(
+      eq(reservations.restaurantId, restaurantId),
+      isNull(reservations.cancelledAt),
+      upcomingFrom(since),
+      not(upcomingFrom(localNow(now))!),
+    );
+  }
+
+  /** El restaurante dice si se presentaron. Sin ir no se reseña (COM-06). */
+  async setAttendance(restaurantId: string, id: string, came: boolean): Promise<void> {
+    const marked = await this.ctx.db
+      .update(reservations)
+      .set({ noShow: !came })
+      .where(and(eq(reservations.id, id), this.recentlyStarted(restaurantId)))
+      .returning({ id: reservations.id });
+    if (!marked.length) throw new LumenError('CONFLICT');
   }
 
   /** Moderación ha cerrado la cuenta de quien reservó: no va a venir. */

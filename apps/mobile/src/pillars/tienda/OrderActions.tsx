@@ -1,12 +1,19 @@
-import { RETURN_DAYS, RETURN_TEXT_MAX, TRACKING_MAX, type ShopOrder } from '@lumen/contracts';
+import {
+  CLAIM_PHOTOS_MAX,
+  RETURN_DAYS,
+  RETURN_TEXT_MAX,
+  TRACKING_MAX,
+  type ShopOrder,
+} from '@lumen/contracts';
 import { Button, Text, space } from '@lumen/ui';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useEuros } from '@/purchases/useEuros';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
+import { PhotoSlots } from '@/shell/PhotoSlots';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { tiendaApi } from './api';
+import { productPhotoUrl, tiendaApi } from './api';
 import { TextSheet } from './TextSheet';
 import { inReview } from './texts';
 
@@ -60,15 +67,43 @@ export function OrderActions({ order, onStep }: Props) {
   const day = useFormatDate({ dateStyle: 'long' });
   const [step, setStep] = useState<Step | null>(null);
   const [text, setText] = useState('');
+  const [photoIds, setPhotoIds] = useState<string[]>([]);
+  const [uploading, setUploading] = useState(false);
   const { id, shopName: shop, returnUntil, claimFrom, canClaim } = order;
   const values = { shop, amount: euros(order.totalCents) };
   const close = () => setStep(null);
   const done = async (next: () => Promise<ShopOrder>) => {
     await onStep(next);
     setText('');
+    setPhotoIds([]);
     close();
   };
   const field = { value: text, onChange: setText, onClose: close };
+  /** Se cuenta con palabras y, si ayuda, con fotos. */
+  const shown = {
+    ...field,
+    label: t('tienda.whatHappened'),
+    max: RETURN_TEXT_MAX,
+    // Enviarlo mientras sube una la dejaría fuera.
+    valid: !uploading,
+    children: (
+      <View style={{ gap: space[2] }}>
+        <Text variant="label">{t('tienda.claimPhotos')}</Text>
+        <Text variant="bodySm" tone="inkMuted">
+          {t('tienda.claimPhotosText', { count: CLAIM_PHOTOS_MAX })}
+        </Text>
+        <PhotoSlots
+          photos={photoIds}
+          min={0}
+          max={CLAIM_PHOTOS_MAX}
+          url={productPhotoUrl}
+          upload={tiendaApi.uploadPhoto}
+          onChange={setPhotoIds}
+          onBusy={setUploading}
+        />
+      </View>
+    ),
+  };
   return (
     <>
       <View style={{ gap: space[2] }}>
@@ -104,24 +139,20 @@ export function OrderActions({ order, onStep }: Props) {
       ) : null}
       {step === 'claim' ? (
         <TextSheet
-          {...field}
+          {...shown}
           title={t('tienda.claim')}
           text={t('tienda.claimText', values)}
-          label={t('tienda.whatHappened')}
-          max={RETURN_TEXT_MAX}
           sendLabel={t('tienda.claimSend')}
-          onSend={(typed) => done(() => tiendaApi.claim(id, typed))}
+          onSend={(typed) => done(() => tiendaApi.claim(id, { text: typed, photoIds }))}
         />
       ) : null}
       {step === 'return' ? (
         <TextSheet
-          {...field}
+          {...shown}
           title={t('tienda.returnTitle')}
           text={t('tienda.returnSteps', values)}
-          label={t('tienda.whatHappened')}
-          max={RETURN_TEXT_MAX}
           sendLabel={t('tienda.returnSend')}
-          onSend={(typed) => done(() => tiendaApi.askReturn(id, typed))}
+          onSend={(typed) => done(() => tiendaApi.askReturn(id, { text: typed, photoIds }))}
         />
       ) : null}
       {step === 'sent' ? (

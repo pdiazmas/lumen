@@ -7,6 +7,7 @@ import { useFocusedResource } from '@/api/useFocusedResource';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SoldBy } from '@/shell/SoldBy';
 import { tiendaApi } from './api';
 import { ProductGrid } from './ProductGrid';
 import { ReportSheet } from './ReportSheet';
@@ -61,6 +62,7 @@ export default function ShopFront() {
             <Text variant="bodySm" tone="inkMuted">
               {`${shipping(data.shippingCents)} · ${t('tienda.dispatch', { count: data.dispatchDays })}`}
             </Text>
+            <SoldBy id={id} load={tiendaApi.seller} />
             <ShopProblems percent={data.problemPercent} />
           </View>
           {data.paused ? null : (

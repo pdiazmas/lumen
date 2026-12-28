@@ -28,6 +28,7 @@ export async function exportTiendaRows({ db }: TiendaContext, accountId: string)
       .select({
         orderId: orders.id,
         text: orders.returnText,
+        photos: orders.claimPhotoIds,
         askedAt: orders.returnAskedAt,
         returnedAt: orders.returnedAt,
       })

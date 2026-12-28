@@ -561,14 +561,16 @@
       "banco": "Bank",
       "trabajo": "Work",
       "citas": "Dating",
-      "comida": "Food"
+      "comida": "Food",
+      "tienda": "Shop"
     },
     "topicSub": {
       "social": "Likes, comments, followers",
       "banco": "Every charge and deposit. Recommended.",
       "trabajo": "Applications and contracts",
       "citas": "Matches and likes",
-      "comida": "Tables that free up and claims"
+      "comida": "Tables that free up and claims",
+      "tienda": "Shipping, returns and your sales. If something you bought is recalled, we always tell you."
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
     "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
@@ -2583,12 +2585,12 @@
           {
             "pillar": "comida",
             "heading": "Food: if you order or book",
-            "text": "The restaurant prepares and sells the food; LUMEN takes payment, delivers and handles refunds. You can cancel an order free of charge during the first {{acceptMinutes}} minutes. After that the food is not refunded; the delivery fee is, only while the order has not left and the rest of a group does not need it. If something goes wrong, you have {{claimHours}} hours from delivery to report it in the order; after that, write to us from Help. This time limit does not take away your legal rights. Booking a table is free and you can cancel the booking until its time."
+            "text": "The restaurant prepares and sells the food; LUMEN takes payment, delivers and handles refunds. You can cancel an order free of charge during the first {{acceptMinutes}} minutes. After that the food is not refunded; the delivery fee is, only while the order has not left and the rest of a group does not need it. If something goes wrong, you have {{claimHours}} hours from delivery to report it in the order; after that, write to us from Help. This time limit does not take away your legal rights. Booking a table is free and you can cancel the booking until its time. From seven people on, you need to have verified your identity. If you book and don’t show up, the venue can say so, and that visit won’t let you leave a review."
           },
           {
             "pillar": "comida",
             "heading": "Food: if you have a restaurant",
-            "text": "You are responsible for what you publish, for the allergens and for the food you serve. LUMEN keeps {{foodCommission}}% of the dishes and the delivery fee, and each order can be collected {{claimHours}} hours after delivery. An issue about part of an order of up to €{{autoRefund}} may be refunded at once without asking you; you have {{reviewHours}} hours to answer the rest and, if you do not, LUMEN decides. Restaurants are listed in order: open ones first and, among them, those that have been here longest; people can sort them by rating, price or speed, and nobody pays to appear earlier. If we remove the venue or restrict your account, it stops being listed, we tell you why and you can appeal."
+            "text": "You are responsible for what you publish, for the allergens and for the food you serve. You must give us the legal name, tax ID, a contact email and the food safety registration number, and customers see them before paying. LUMEN keeps {{foodCommission}}% of the dishes and the delivery fee, and each order can be collected {{claimHours}} hours after delivery. An issue about part of an order of up to €{{autoRefund}} may be refunded at once without asking you; you have {{reviewHours}} hours to answer the rest and, if you do not, LUMEN decides. Restaurants are listed in order: open ones first and, among them, those that have been here longest; people can sort them by rating, price or speed, and nobody pays to appear earlier. If we remove the venue or restrict your account, it stops being listed, we tell you why and you can appeal."
           },
           {
             "pillar": "tienda",
@@ -2598,7 +2600,7 @@
           {
             "pillar": "tienda",
             "heading": "Shop: if you sell",
-            "text": "You are responsible for what you publish: that it is yours, legal and as described, and for accepting the returns the law requires. LUMEN keeps {{shopCommission}}% of the price of the products and {{adCommission}}% more if the purchase comes from an ad; the delivery fee is all yours. You get paid when the return period ends. If you do not answer a claim or a return in time, we may refund the buyer. “For you” orders products by what each person has bought and saved, by sales and by how new they are, and nobody pays to appear earlier; ads are labelled. If we remove a product or your shop, they stop being listed and we cancel what you have not shipped; if we restrict your account, you stop selling. In both cases we tell you why and you can appeal."
+            "text": "You are responsible for what you publish: that it is yours, legal and as described, and for accepting the returns the law requires. You must give us your name or legal name, tax ID and a contact email, and buyers see them before paying. LUMEN keeps {{shopCommission}}% of the price of the products and {{adCommission}}% more if the purchase comes from an ad; the delivery fee is all yours. You get paid when the return period ends. If you do not answer a claim or a return in time, we may refund the buyer. “For you” orders products by what each person has bought and saved, by sales and by how new they are, and nobody pays to appear earlier; ads are labelled. If we remove a product or your shop, they stop being listed and we cancel what you have not shipped; if we restrict your account, you stop selling. In both cases we tell you why and you can appeal."
           },
           {
             "heading": "Changes",
@@ -2631,7 +2633,7 @@
           {
             "pillar": "comida",
             "heading": "In Food",
-            "text": "Your addresses, orders, bookings and reviews; also your issues, lists, waiting lists and the places you recommend, which your followers see with your name. If you write an allergy in a note, it is health data and is only used to serve you. The restaurant sees the dishes, your notes and what you say in an issue, but not your name or address. The LUMEN team sees your username if it has to decide an issue."
+            "text": "Your addresses, orders, bookings and reviews; also your issues, lists, waiting lists and the places you recommend, which your followers see with your name. If you write an allergy in a note, it is health data and is only used to serve you. The restaurant sees the dishes, your notes and what you say in an issue, but not your name or address. The LUMEN team sees your username if it has to decide an issue. If you have a restaurant, anyone can see its legal name, tax ID, contact email and food safety registration. If you book and don’t show up, the venue can note it on that booking."
           },
           {
             "pillar": "trabajo",
@@ -2641,7 +2643,7 @@
           {
             "pillar": "tienda",
             "heading": "In the Shop",
-            "text": "Your purchases, sales, reviews, saved products and delivery address. Your seller sees your name and address while they have to ship to you, and what you write when you claim or return. If you sell, people returning something see your return address. Reviews appear without your name. If there is a disagreement, the LUMEN team reads what each side says and sees your usernames. “For you” uses what you have bought and saved. If you open the product in an ad, we note it and, if you buy it within the next {{adDays}} days, it is used to charge the shop its commission; the shop sees in that sale that it came from an ad, and only totals in the ad itself."
+            "text": "Your purchases, sales, reviews, saved products and delivery address. Your seller sees your name and address while they have to ship to you, and what you write when you claim or return. If you sell, people returning something see your return address. Reviews appear without your name. If there is a disagreement, the LUMEN team reads what each side says and sees your usernames. “For you” uses what you have bought and saved. If you open the product in an ad, we note it and, if you buy it within the next {{adDays}} days, it is used to charge the shop its commission; the shop sees in that sale that it came from an ad, and only totals in the ad itself. If you have a shop, anyone can see the seller’s name or legal name, tax ID and contact email. Photos you send in a claim are only seen by the shop and the LUMEN team."
           },
           {
             "heading": "What for",
@@ -2653,7 +2655,7 @@
           },
           {
             "heading": "How long we keep it",
-            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. The evidence in a report, such as attached messages or reported photos, is kept even if the reported content or the account is deleted: up to 30 days after the decision, or six months if it ends in a sanction. Only the moderation team sees it. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. If you used the free month of Plus or an invitation, we keep the same fingerprint for one year so they aren’t given twice. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return are deleted 90 days after the order closes."
+            "text": "As long as you have an account. When you delete it almost everything is erased; money transactions, orders, sales, contracts and moderation decisions remain without your contact details, although notes you wrote on payments and your business name may still be there. The name and email of anyone who reports illegal content are erased six months after the decision. The evidence in a report, such as attached messages or reported photos, is kept even if the reported content or the account is deleted: up to 30 days after the decision, or six months if it ends in a sanction. Only the moderation team sees it. What you write to support without signing in is erased 90 days after it is resolved, or after six months if it goes unanswered; you can ask us to erase it sooner. For an account closed for breaking the rules we keep a fingerprint of its contact for one year, which cannot be read back, so that another one is not opened with it. If you used the free month of Plus or an invitation, we keep the same fingerprint for one year so they aren’t given twice. In Dating, if there was a report, a block, an unmatch or your profile was taken down, we keep for a year, encrypted, who it was with and fingerprints of the contacts, so it still applies if someone comes back with another account. In Food, the address and notes of each order or booking are erased after 30 days, and what you write in an issue, 90 days after it is decided; if the issue is still open, we wait until it is decided. When you delete your account, your bookings are erased too. In the Shop, the address and what is written in a claim or a return, with its photos, are deleted 90 days after the order closes."
           },
           {
             "heading": "Your rights",
@@ -3549,7 +3551,7 @@
     "deleteReview": "Delete my review",
     "deleteReviewText": "It’s deleted along with the restaurant’s reply, if it has one. You can write another any time.",
     "writeReview": "Write a review",
-    "reviewsOnlyCustomers": "Only people who received an order or had a booking that was not cancelled can write. We do not check whether they went.",
+    "reviewsOnlyCustomers": "Only people who received an order or had a booking that wasn’t cancelled can write. If the restaurant says they didn’t show up, they can’t.",
     "noReviews": "No reviews yet",
     "noReviewsText": "They will show up when customers write the first one.",
     "reserveTable": "Book a table",
@@ -3756,7 +3758,13 @@
         "devuelta": "LUMEN decided to refund it",
         "denegada": "LUMEN decided not to refund it"
       },
-      "tableOf": "table {{n}} of {{total}}"
+      "tableOf": "table {{n}} of {{total}}",
+      "pastTables": "Tables from the last few hours",
+      "pastTablesText": "If someone didn’t show up, say so: they won’t be able to review that visit. You can correct it for one day.",
+      "noShow": "Didn’t show up",
+      "came": "Did show up",
+      "noShowLabel": "Didn’t show up: {{table}}",
+      "cameLabel": "Did show up: {{table}}"
     },
     "settle": {
       "title": "Payouts",
@@ -3986,7 +3994,11 @@
     "tooMany_other": "This restaurant only has {{count}} seats.",
     "noMenu": "This restaurant has no dishes on sale yet.",
     "keepAddress": "Save this address",
-    "keepAddressText": "It is saved in “My addresses” when you pay."
+    "keepAddressText": "It is saved in “My addresses” when you pay.",
+    "bigTableTitle": "A big table",
+    "bigTableText": "For {{count}} people or more we ask for a verified identity. You do it once and it takes a few minutes.",
+    "bigTable": "A table this big needs a verified identity.",
+    "noShow": "The restaurant says you didn’t show up. If you did, tell them: they can correct it for one day."
   },
   "trabajo": {
     "search": "Search jobs",
@@ -4928,7 +4940,8 @@
         "units": "Say how many you have.",
         "optionName": "Name every option.",
         "shopName": "Add the shop name.",
-        "returnAddress": "Add the full address for returns."
+        "returnAddress": "Add the full address for returns.",
+        "business": "Fill in who is selling: company name, tax ID and email."
       },
       "explain": "Explain my side",
       "onHoliday": "On holiday",
@@ -5108,7 +5121,11 @@
       "otro": "Something else"
     },
     "publishReview": "Publish review",
-    "needsAccount": "You need a Bank account to pay. It takes a few minutes, and your order will be waiting here."
+    "needsAccount": "You need a Bank account to pay. It takes a few minutes, and your order will be waiting here.",
+    "claimPhotos": "Photos (optional)",
+    "claimPhotosText": "Up to {{count}}. The shop sees them and, if needed, so does LUMEN.",
+    "photosSent": "Photos from the claim",
+    "claimPhotoOf": "Photo {{n}} from the claim"
   },
   "contacts": {
     "title": "Email and phone",
@@ -5150,5 +5167,22 @@
     "decline": "If you don’t accept them",
     "signOut": "We’ll show them to you again when you sign back in.",
     "read": "Before you accept"
+  },
+  "business": {
+    "title": "Who is selling",
+    "intro": "The law requires it: buyers see this before they pay.",
+    "legalName": "Company name, or your full name",
+    "legalNameError": "Write it as it appears on your invoices.",
+    "taxId": "Tax ID (NIF)",
+    "taxIdError": "That tax ID isn’t right. Check the numbers and the letter.",
+    "email": "Email for your customers",
+    "emailError": "Enter a valid email.",
+    "healthRegistry": "Food safety registration number",
+    "healthRegistryHelp": "The one you were given when you opened, for example 26.001234/L.",
+    "healthRegistryError": "Enter the full number.",
+    "soldBy": "Sold by {{name}}, tax ID {{taxId}}. Contact: {{email}}.",
+    "registry": "Food safety registration {{number}}.",
+    "unknown": "This business hasn’t given its company name or tax ID yet.",
+    "failed": "Couldn’t load who is selling."
   }
 }

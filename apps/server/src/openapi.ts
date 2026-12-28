@@ -1088,6 +1088,12 @@ const ADMIN_ROUTES: Route[] = (
       response: z.array(StaffShopOrderSchema),
     },
     {
+      method: 'get',
+      path: '/v1/admin/support/shop-orders/{id}/photos/{photoId}',
+      bytes: true,
+      summary: 'Ver una foto que puso quien reclama (JPEG)',
+    },
+    {
       method: 'post',
       path: '/v1/admin/support/shop-disputes/{id}/reopen',
       summary: 'Volver a mirar uno decidido por error, si no se ha ingresado',

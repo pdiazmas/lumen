@@ -13,6 +13,7 @@ import {
   type OrderPageQuery,
   type Product,
   type ProductList,
+  type ProductPhoto,
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
@@ -20,6 +21,7 @@ import {
   type ProductReviews,
   type PurchaseCreate,
   type ReturnRequest,
+  type SellerIdentity,
   type Shipment,
   type Shop,
   type ShopOrder,
@@ -41,10 +43,11 @@ import {
   Post,
   Put,
   Query,
+  Req,
   Res,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { LaterFields } from '../http/later-fields';
 import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
@@ -58,6 +61,7 @@ import {
   type Principal,
 } from '../http/pillar';
 import { AllowClosed, WhilePaused } from '../security/decorators';
+import { FileUpload } from '../security/throttling';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
 import { LATER_ORDER_FIELDS } from './later-order-fields';
@@ -208,6 +212,12 @@ export class TiendaController {
     return this.tienda.catalog.shop(me.accountId, id);
   }
 
+  /** Quién vende: se enseña antes de pagar (NUC-06). */
+  @Get('shops/:id/business')
+  business(@CurrentPrincipal() me: Principal, @IdParam('id') id: string): Promise<SellerIdentity> {
+    return this.tienda.catalog.seller(me.accountId, id);
+  }
+
   @Get('media/:id')
   @Throttle(MEDIA_THROTTLE)
   @Header('Cache-Control', MEDIA_CACHE)
@@ -319,7 +329,16 @@ export class TiendaController {
     @IdParam('id') id: string,
     @ZodBody(ReturnRequestSchema) body: ReturnRequest,
   ): Promise<ShopOrder> {
-    return this.tienda.orders.askReturn(me.accountId, id, body.text);
+    return this.tienda.orders.askReturn(me.accountId, id, body);
+  }
+
+  /** Una foto para una reclamación o una devolución: el servidor la limpia (SEC-31). */
+  @Put('media/photo')
+  @WhilePaused()
+  @AllowClosed()
+  @FileUpload()
+  uploadPhoto(@CurrentPrincipal() me: Principal, @Req() req: Request): Promise<ProductPhoto> {
+    return this.tienda.photos.upload(me.accountId, req);
   }
 
   /** «No me ha llegado»: para el cobro de la tienda hasta que se aclare. */
@@ -333,7 +352,7 @@ export class TiendaController {
     @IdParam('id') id: string,
     @ZodBody(ReturnRequestSchema) body: ReturnRequest,
   ): Promise<ShopOrder> {
-    return this.tienda.orders.claim(me.accountId, id, body.text);
+    return this.tienda.orders.claim(me.accountId, id, body);
   }
 
   /** Ya lo ha mandado de vuelta. */

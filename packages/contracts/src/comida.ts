@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CentsSchema, IdempotencyKeySchema } from './banco';
+import { BusinessSchema, FoodBusinessInputSchema } from './business';
 import {
   IdSchema,
   IsoDateSchema,
@@ -358,10 +359,17 @@ export const StaffOrderClaimSchema = OrderClaimSchema.extend({
   answer: z.string(),
 }).strict();
 export const CLAIM_ANSWER_MAX = 500;
-/** Lo que decide soporte: si no se devuelve, quien reclamó lee por qué. */
-export const StaffClaimAnswerSchema = z.discriminatedUnion('refund', [
+const claimReason = visibleText(CLAIM_ANSWER_MAX, 10);
+/**
+ * Lo que decide soporte: devolver lo reclamado, solo una parte o nada. Si no es todo, quien reclamó
+ * lee por qué (COM-26).
+ */
+export const StaffClaimAnswerSchema = z.union([
   z.object({ refund: z.literal(true) }).strict(),
-  z.object({ refund: z.literal(false), answer: visibleText(CLAIM_ANSWER_MAX, 10) }).strict(),
+  z
+    .object({ refund: z.literal(true), amountCents: z.number().int().min(1), answer: claimReason })
+    .strict(),
+  z.object({ refund: z.literal(false), answer: claimReason }).strict(),
 ]);
 export type StaffClaimAnswer = z.infer<typeof StaffClaimAnswerSchema>;
 export type StaffOrderClaim = z.infer<typeof StaffOrderClaimSchema>;
@@ -508,6 +516,10 @@ export type ReviewList = z.infer<typeof ReviewListSchema>;
 
 /** Reserva de mesa (COM-18, COM-31, COM-32). Día y hora son los del reloj del restaurante. */
 export const PARTY_MAX = 12;
+/** Desde cuántos comensales hace falta la identidad verificada para reservar: es media sala vacía. */
+export const PARTY_VERIFIED_FROM = 7;
+/** Lo que tiene el restaurante para decir que alguien no vino, o para corregirlo. */
+export const NO_SHOW_HOURS = 24;
 export const RESERVATION_DAYS_AHEAD = 60;
 export const RESERVATIONS_ACTIVE_MAX = 5;
 /** Mesas que puede tener una persona el mismo día en el mismo restaurante. */
@@ -573,6 +585,8 @@ export const ReservationSchema = z
     discountPercent: z.number().int().min(0).max(BOOKING_DISCOUNT_MAX),
     /** La ha cancelado el restaurante; no viene en las demás. */
     byVenue: z.literal(true).optional(),
+    /** El restaurante dice que no se presentó: no puede reseñar por esa mesa. */
+    noShow: z.literal(true).optional(),
     ...reservationFields,
     notes: z.string(),
   })
@@ -705,6 +719,8 @@ export const OwnedRestaurantInputSchema = z
     closesAt: SlotTimeSchema,
     /** Plazas que se pueden reservar a la vez; 0 si no admite reservas. */
     seats: z.number().int().min(0).max(SEATS_MAX),
+    /** Quién vende (NUC-06). Hace falta para abrir; sin él, al corregir se queda el que había. */
+    business: FoodBusinessInputSchema.optional(),
   })
   .strict()
   .refine((input) => input.delivery || input.pickup);
@@ -717,6 +733,7 @@ export const VenueSchema = z
     name: z.string(),
     address: z.string(),
     description: z.string(),
+    business: BusinessSchema.optional(),
   })
   .strict();
 export type Venue = z.infer<typeof VenueSchema>;
@@ -798,9 +815,15 @@ export const TableBookingSchema = z
     discountPercent: z.number().int().positive().optional(),
     /** Ya ha llegado su hora: no se puede cancelar. No viene en las demás. */
     started: z.literal(true).optional(),
+    /** El restaurante ha marcado que no vino nadie; no viene en las demás. */
+    noShow: z.literal(true).optional(),
   })
   .strict();
 export type TableBooking = z.infer<typeof TableBookingSchema>;
+
+/** Si quien reservó se presentó. */
+export const AttendanceSchema = z.object({ came: z.boolean() }).strict();
+export type Attendance = z.infer<typeof AttendanceSchema>;
 
 /** Lo reservado un día: cuántas mesas y cuántas personas. */
 export const BookingDaySchema = z
@@ -878,6 +901,8 @@ export const RestaurantPanelSchema = z
     reservations: z.array(TableBookingSchema),
     /** Todos los días con mesas, también los que no caben en `reservations`. */
     bookingDays: z.array(BookingDaySchema).optional(),
+    /** Las que han empezado en las últimas `NO_SHOW_HOURS`, para decir quién no vino. */
+    pastTables: z.array(TableBookingSchema).optional(),
     dishes: z.array(OwnedDishSchema),
   })
   .strict();

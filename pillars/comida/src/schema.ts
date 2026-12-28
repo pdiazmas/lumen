@@ -1,5 +1,6 @@
 import type {
   Allergen,
+  Business,
   Cuisine,
   Diet,
   IssueReason,
@@ -15,6 +16,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -52,6 +54,8 @@ export const restaurants = comida.table('restaurants', {
   seats: integer('seats').notNull().default(0),
   /** Cuenta que lo dio de alta y lo gestiona (COM-28); los de prueba no tienen. */
   ownerId: uuid('owner_id'),
+  /** Quién vende (NUC-06); nulo en los de prueba y en los que abrieron antes de que se pidiera. */
+  business: jsonb('business').$type<Business>(),
   /** Descuento en la carta por reservar, en tanto por ciento; 0 si no ofrece (COM-19). */
   bookingDiscount: integer('booking_discount').notNull().default(0),
   /** En pausa no acepta pedidos, esté o no dentro de su horario. */
@@ -260,7 +264,7 @@ export const issues = comida.table(
 export const CLAIMED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.status} in ('revision', 'soporte'))`;
 
 /** Se devolvió entero porque no llegó. */
-export const NEVER_ARRIVED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.reason} = 'no-llego' and ${issues.status} = 'devuelta')`;
+export const NEVER_ARRIVED = sql`exists (select 1 from ${issues} where ${issues.orderId} = ${orders.id} and ${issues.reason} = 'no-llego' and ${issues.status} = 'devuelta' and ${orders.refundCents} = ${orders.totalCents})`;
 
 /** Puede seguir en cocina: sin cancelar y de hace menos de un día, tarde lo que tarde el restaurante. */
 export const maybeCooking = (now: Date) =>
@@ -391,6 +395,8 @@ export const reservations = comida.table(
     byVenue: boolean('venue_closed').notNull().default(false),
     /** La canceló LUMEN al cerrar la cuenta de quien reservó: se le dice al restaurante. */
     byLumen: boolean('by_lumen').notNull().default(false),
+    /** El restaurante dice que no se presentó nadie: esa mesa no da derecho a reseñar. */
+    noShow: boolean('no_show').notNull().default(false),
   },
   (t) => [
     index('reservations_restaurant_idx').on(t.restaurantId, t.day),

@@ -19,6 +19,7 @@ import {
 } from '@/pillars/comida/cartStore';
 import { dayFromToday } from '@/pillars/comida/texts';
 import { takeChatDraft } from '@/shell/chatDraft';
+import { BUSINESS } from '@/testing/businessFixtures';
 import { CARD } from '@/testing/comidaFixtures';
 import {
   mockServer,
@@ -285,7 +286,10 @@ describe('Carrito y pago (COM-10, COM-11, COM-24, COM-33)', () => {
     const calls = await openCart({
       '/v1/comida/orders': [order()],
       [ORDER_PATH]: twice(order()),
+      [`${RESTAURANT_PATH}/business`]: [{ business: BUSINESS }],
     });
+    // Quién cobra se lee antes de pagar (NUC-06).
+    expect(await screen.findByText(/^Vende Casa Marta, SL, con NIF B12345674/)).toBeTruthy();
     // La única dirección guardada ya viene puesta, y los alérgenos se leen antes de pagar.
     expect(await screen.findByDisplayValue(HOME.line)).toBeTruthy();
     expect(
@@ -995,6 +999,20 @@ describe('Reservas de mesa (COM-18, COM-31, COM-32)', () => {
     expect(screen.queryByRole('button', { name: 'Reservar' })).toBeNull();
   });
 
+  test('una mesa de siete o más pide antes verificar la identidad (COM-18)', async () => {
+    const times = [SLOTS, SLOTS, SLOTS, SLOTS];
+    mockServer({
+      [`${RESTAURANT_PATH}/availability`]: times,
+      '/v1/comida/waitlist': [{ entries: [] }],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/reservar/${CARD.id}?personas=6` });
+    expect(await screen.findByRole('button', { name: 'Elige una hora' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: '7 personas' }));
+    expect(await screen.findByText(/Desde 7 personas/)).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Verificar' }));
+    await waitFor(() => expect(screen).toHavePathname('/verificacion'));
+  });
+
   test('una reserva por venir se puede cancelar tras confirmarlo', async () => {
     const path = `/v1/comida/reservations/${RESERVATION.id}/cancellation`;
     const calls = mockServer({
@@ -1234,6 +1252,15 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     await fireEvent.changeText(screen.getByLabelText('Dirección'), 'Carrer de Baix 3');
     await fireEvent.press(screen.getByRole('switch', { name: 'A domicilio' }));
     await fireEvent.changeText(screen.getByLabelText('Precio del envío (€)'), '1,50');
+    // Sin decir quién vende no se abre (NUC-06).
+    expect(screen.getByRole('button', { name: 'Guardar' })).toBeDisabled();
+    for (const [label, text] of [
+      ['Razón social, o tu nombre y apellidos', BUSINESS.legalName],
+      ['NIF', BUSINESS.taxId],
+      ['Correo para tus clientes', BUSINESS.email],
+      ['Número de registro sanitario', BUSINESS.healthRegistry],
+    ] as const)
+      await fireEvent.changeText(screen.getByLabelText(label), text);
     await fireEvent.press(screen.getByRole('button', { name: 'Guardar' }));
     expect(await screen.findByText(/necesitas verificar tu identidad/)).toBeTruthy();
     expect(calls.at(-1)?.body).toMatchObject({
@@ -1243,6 +1270,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
       deliveryFeeCents: 150,
       opensAt: '12:00',
       seats: 0,
+      business: BUSINESS,
     });
   });
 
@@ -1341,6 +1369,7 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     delivery: false,
     pickup: true,
     deliveryFeeCents: 0,
+    business: BUSINESS,
   };
   const VENUE_PATH = `${OWNER}/restaurants/${CARD.id}/venue`;
 
@@ -1380,6 +1409,26 @@ describe('Mi restaurante (COM-28, EMP-03, EMP-05, TRA-29)', () => {
     expect(screen.getByText(/se cancelan sus próximas reservas/)).toBeTruthy();
     await fireEvent.press(screen.getAllByRole('button', close).at(-1)!);
     expect(await screen.findByText(/ventas sin cobrar/)).toBeTruthy();
+  });
+
+  test('de una mesa que ya ha pasado se dice que no vino, y se corrige (COM-06)', async () => {
+    const past = { ...PANEL.reservations[0]!, started: true };
+    const attendance = `${OWNER}/reservations/${past.id}/attendance`;
+    const only = { ...PANEL, reservations: [], bookingDays: [] };
+    const calls = mockServer({
+      [`${OWNER}/restaurants/${CARD.id}`]: [
+        { ...only, pastTables: [past] },
+        { ...only, pastTables: [{ ...past, noShow: true }] },
+        { ...only, pastTables: [past] },
+      ],
+      [attendance]: [null, null],
+    });
+    await renderRouter(routes(), { initialUrl: `/comida/panel/${CARD.id}` });
+    await fireEvent.press(await screen.findByRole('button', { name: /^No vino: / }));
+    await fireEvent.press(await screen.findByRole('button', { name: /^Sí vino: / }));
+    expect(await screen.findByRole('button', { name: /^No vino: / })).toBeTruthy();
+    const sent = calls.filter((c) => c.path === attendance);
+    expect(sent.map((c) => c.body)).toEqual([{ came: false }, { came: true }]);
   });
 
   test('el local se pone en pausa y se cancela una mesa tras confirmarlo', async () => {

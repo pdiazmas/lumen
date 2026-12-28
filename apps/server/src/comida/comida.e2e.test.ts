@@ -1,6 +1,7 @@
-import { APP_CONTRACT_HEADER } from '@lumen/contracts';
+import { APP_CONTRACT, APP_CONTRACT_HEADER } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
 import { citasAppHarness } from '../testing/citas-app';
+import { FOOD_BUSINESS } from '../testing/negocio';
 
 const KEY = (n: number) => `01900000-0000-7000-8000-0000000004${String(n).padStart(2, '0')}`;
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
@@ -226,6 +227,7 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
       opensAt: '00:00',
       closesAt: '00:00',
       seats: 10,
+      business: FOOD_BUSINESS,
     };
     await http().post(`${base}/restaurants`).set(other.auth).send(house).expect(403);
     await http()
@@ -270,7 +272,10 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
     // La ficha se corrige entera y la pausa se ve al momento; otra persona no toca nada.
     const venue = `${base}/restaurants/${id}/venue`;
     await http().get(venue).set(other.auth).expect(404);
-    const sheet = await http().get(venue).set(owner.auth).expect(200);
+    const sheet = await http()
+      .get(venue)
+      .set({ ...owner.auth, [APP_CONTRACT_HEADER]: String(APP_CONTRACT) })
+      .expect(200);
     expect(sheet.body).toEqual(house);
     await http().put(venue).set(other.auth).send(house).expect(404);
     await http()

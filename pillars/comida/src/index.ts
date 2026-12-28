@@ -40,7 +40,7 @@ export function createComida(ctx: ComidaContext) {
   const claims = new ClaimService(ctx, orders, groups, refunds);
   const addresses = new AddressService(ctx);
   const owners = new OwnerService(ctx, reviews, orders, claims, reservations);
-  const panel = new PanelService(ctx, owners, claims);
+  const panel = new PanelService(ctx, owners, claims, reservations);
   const settlements = new SettlementService(ctx, owners, groups);
   return {
     ctx,

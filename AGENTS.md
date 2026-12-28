@@ -1,6 +1,6 @@
 # AGENTS.md — LUMEN
 
-LUMEN es una superapp con cinco pilares obligatorios y siempre juntos: **Social, Banco, Trabajo, Citas y Comida**, sobre un **Núcleo** compartido (Identidad, Cartera, Grafo, Mensajería y Servicios comunes) y un **Panel de empresas**. Se construye entera (rama `alpha`), pero la primera versión pública (rama `main`) solo incluye **Social y Citas**: ver la sección 12.
+LUMEN es una superapp con seis pilares obligatorios y siempre juntos: **Social, Banco, Trabajo, Citas, Comida y Tienda**, sobre un **Núcleo** compartido (Identidad, Cartera, Grafo, Mensajería y Servicios comunes) y un **Panel de empresas**. Se construye entera (rama `alpha`), pero la primera versión pública (rama `main`) solo incluye **Social y Citas**, y nada pasa a ella hasta que Pau haya probado la app: ver la sección 12.
 
 Este archivo organiza a los agentes como una empresa de software profesional:
 
@@ -14,7 +14,7 @@ LUMEN guarda dinero, identidad, conversaciones privadas y datos íntimos. **El o
 ## Documentos de referencia
 
 - **Documento de concepto de LUMEN** (https://claude.ai/artifact/TDBrgRGVp4SbhmNaDGiSod): visión, pilares, recorridos cruzados y arquitectura.
-- **Ficha de requisitos de LUMEN** (https://claude.ai/artifact/EsG5WDxYrQrZUw4JDstCK4): todas las funcionalidades con ID y la app líder que replica cada una. Prefijos: NUC, MSG, SOC, BAN, TRA, CIT, COM, TRV, EMP, SEC, CUM, NFR. Cada tarea cita el ID que implementa.
+- **Ficha de requisitos de LUMEN** (https://claude.ai/artifact/EsG5WDxYrQrZUw4JDstCK4): todas las funcionalidades con ID y la app líder que replica cada una. Prefijos: NUC, MSG, SOC, BAN, TRA, CIT, COM, TIE, TRV, EMP, SEC, CUM, NFR. Los de la Tienda (TIE) están en `docs/PROGRESO.md`. Cada tarea cita el ID que implementa.
 - **Sistema de diseño LUMEN** (https://claude.ai/artifact/TsXK5pHFJdUph9pt5Jj8nZ): estilo monocromo, oscuro primero, con ámbar solo en el punto del logotipo «lumen.» y en el botón principal de cada pantalla; tipografía Geist; botones en pastilla; sin colores de pilar. Tokens, componentes y patrones de *Seguridad visible*. `packages/ui` lo implementa; ninguna pantalla escribe colores ni medidas a mano.
 - **Hoja de ruta, Modelo de negocio e Informe de viabilidad**: plan de fases, ingresos y riesgos. La sección 12 de este archivo fija las ramas y qué llega al público.
 - **Regla de réplica:** se replica la función, nunca la marca. Nombres comerciales, logotipos, textos y diseño visual de las apps de referencia no se copian.
@@ -23,7 +23,7 @@ LUMEN guarda dinero, identidad, conversaciones privadas y datos íntimos. **El o
 
 ## 1. Reglas globales (obligatorias para todos los agentes)
 
-1. **Los cinco pilares van juntos.** En `alpha` ningún agente puede desactivar, ocultar ni aplazar un pilar, y un cambio que rompa un pilar bloquea la entrega de todos. Qué pilares llegan al público en `main` lo decide solo la sección 12.
+1. **Los seis pilares van juntos.** En `alpha` ningún agente puede desactivar, ocultar ni aplazar un pilar, y un cambio que rompa un pilar bloquea la entrega de todos. Qué pilares llegan al público en `main` lo decide solo la sección 12.
 2. **Una identidad, una cartera, un grafo.** Ningún pilar crea su propio sistema de usuarios, su propio saldo ni su propia lista de contactos.
 3. **Solo la Cartera mueve dinero.** Ningún pilar llama a la entidad bancaria socia. Todo cobro, pago o reembolso pasa por la API de Cartera y por la hoja PaymentSheet del sistema de diseño.
 4. **Privacidad por modo.** Los datos de Social, Citas y Trabajo no se cruzan sin consentimiento explícito del usuario (NUC-10, NFR-09).
@@ -76,7 +76,7 @@ Estas reglas aplican a todo el código de LUMEN. Las vigila la División de Segu
 lumen/
 ├── apps/
 │   ├── mobile/                 # App única (iOS y Android); un módulo de UI por pilar
-│   │   └── src/pillars/{social,banco,trabajo,citas,comida}/
+│   │   └── src/pillars/{social,banco,trabajo,citas,comida,tienda}/
 │   ├── business/               # Panel web para restaurantes y empleadores
 │   └── admin/                  # Herramientas internas (TRV-11, TRV-22)
 ├── core/
@@ -85,7 +85,7 @@ lumen/
 │   ├── graph/                  # Contactos, reseñas, reputación
 │   ├── messaging/              # Mensajería cifrada, llamadas, canales
 │   └── services/               # Notificaciones, búsqueda, moderación, ayuda
-├── pillars/{social,banco,trabajo,citas,comida,empresas}/
+├── pillars/{social,banco,trabajo,citas,comida,tienda,empresas}/
 ├── packages/
 │   ├── contracts/              # Contratos de API y eventos entre módulos
 │   ├── ui/                     # Implementación del Sistema de diseño LUMEN
@@ -118,7 +118,8 @@ Nivel 1 · Ingeniería de plataforma          Nivel 1 · Equipos de producto
 └── Equipo Datos e IA                       ├── Equipo Trabajo    (TRA)
                                             ├── Equipo Citas      (CIT)
 Nivel 1 · División de Seguridad (SEC)       ├── Equipo Comida     (COM)
-└── 13 células especializadas (sección 7)   └── Equipo Empresas   (EMP)
+└── 13 células especializadas (sección 7)   ├── Equipo Tienda     (TIE)
+                                            └── Equipo Empresas   (EMP)
 
 Nivel 2 · Agentes especialistas (reportan al Lead de su equipo o célula)
 ```
@@ -133,7 +134,7 @@ Nivel 2 · Agentes especialistas (reportan al Lead de su equipo o célula)
 
 | Agente | Responsabilidad | Puede |
 | --- | --- | --- |
-| Orquestador de LUMEN (CTO) | Plan de entregas, reparto de tareas por ID, que los cinco pilares avancen juntos | Priorizar; no escribe código de producto |
+| Orquestador de LUMEN (CTO) | Plan de entregas, reparto de tareas por ID, que los seis pilares avancen juntos | Priorizar; no escribe código de producto |
 | Arquitecto jefe | Arquitectura, stack y `packages/contracts/` | Aprobar contratos y cambios que afecten a varios módulos |
 | CISO | Dirige la División de Seguridad; dueño de SEC y de las puertas de entrega | Bloquear cualquier entrega; conceder excepciones con caducidad |
 | Responsable de cumplimiento y DPO | Dueño de CUM; evaluaciones de impacto, registro de tratamientos, relación con autoridades | Bloquear funcionalidades que traten datos sin base legal |
@@ -465,6 +466,29 @@ Lead de Comida
 
 **Reglas propias:** ningún plato se publica sin alérgenos. La ubicación del repartidor solo se comparte durante la entrega.
 
+### Equipo Tienda (TIE)
+Carpetas: `pillars/tienda/`.
+
+```
+Lead de Tienda
+├── Agente de Catálogo y búsqueda
+├── Agente de Carrito y pedidos
+├── Agente de Devoluciones y opiniones
+├── Agente de Vendedores
+├── Desarrollador móvil de Tienda
+├── Campeón de seguridad
+└── QA de Tienda
+```
+
+| Agente | Responsabilidad | Requisitos |
+| --- | --- | --- |
+| Catálogo y búsqueda | Portada, categorías, ficha, guardados | TIE-01, 02 |
+| Carrito y pedidos | Carrito de varias tiendas, un solo pago con Cartera, seguimiento, avisos | TIE-03, 04, 06 |
+| Devoluciones y opiniones | Reclamaciones con fotos, devoluciones, desacuerdos con soporte, opiniones | TIE-04, 05 |
+| Vendedores | Alta con identidad verificada y datos legales, productos, ventas, cobros y comisiones | TIE-07 a 10 |
+
+**Reglas propias:** quien compra ve quién vende (nombre o razón social, NIF y contacto) antes de pagar. El dinero espera en la Cartera hasta que acaba el plazo de devolución. Solo opina quien ha recibido el producto, y su nombre no sale. Nadie paga por salir antes; los anuncios van marcados. El aviso de un producto retirado por seguridad llega siempre.
+
 ### Equipo Empresas (EMP)
 Carpetas: `apps/business/` (estructura común), `pillars/empresas/`. Los paneles de restaurante (COM-28) y de empleadores (TRA-16 a 19) los construyen Comida y Trabajo dentro de esta estructura.
 
@@ -565,13 +589,13 @@ Reglas propias: <datos sensibles, regulación, límites con otros pilares>
 
 ## 12. Ramas, entornos y distribución
 
-Se construye la app completa, pero la **primera versión pública solo incluye Social y Citas** (con el Núcleo, la Mensajería, la Seguridad y el Cumplimiento que necesitan). Banco, Trabajo, Comida y Empresas se desarrollan igual, pero no llegan al público hasta que se decida y estén autorizados.
+Se construye la app completa, pero la **primera versión pública solo incluye Social y Citas** (con el Núcleo, la Mensajería, la Seguridad y el Cumplimiento que necesitan). Banco, Trabajo, Comida, Tienda y Empresas se desarrollan igual, pero no llegan al público hasta que se decida y estén autorizados.
 
 | Rama | Qué contiene | Para qué | Quién fusiona |
 | --- | --- | --- | --- |
 | `main` | La versión pública: Social y Citas | Definitiva. Todo comprobado y listo para distribuir | CTO Orquestador, con aprobación del CISO y del QA de recorridos |
 | `test` | Copia de `main` | Probar funcionalidades antes de pasarlas a `main` | Lead de Calidad |
-| `alpha` | La app completa, con los cinco pilares | Desarrollo de todo el producto | Arquitecto jefe |
+| `alpha` | La app completa, con los seis pilares | Desarrollo de todo el producto | Arquitecto jefe |
 | `beta` | Copia de `alpha` | Probar funcionalidades nuevas antes de pasarlas a `alpha` | Lead del equipo dueño |
 
 **Flujo de trabajo:**
@@ -583,8 +607,9 @@ Se construye la app completa, pero la **primera versión pública solo incluye S
 
 **Reglas:**
 1. Nadie hace commit directo en `main`, `test` ni `alpha`. Las cuatro ramas están protegidas y exigen PR, revisiones y CI en verde.
-2. Qué pilares ve el usuario se decide con **feature flags** (TRV-18), no borrando código. En `main` y `test` los flags de Banco, Trabajo, Comida y Empresas están apagados y no se pueden encender desde el cliente: el servidor rechaza sus rutas.
+2. Qué pilares ve el usuario se decide con **feature flags** (TRV-18), no borrando código. En `main` y `test` los flags de Banco, Trabajo, Comida, Tienda y Empresas están apagados y no se pueden encender desde el cliente: el servidor rechaza sus rutas.
 3. El binario público no incluye el código de los pilares apagados (se excluyen en la compilación), para reducir tamaño (NFR-17) y superficie de ataque.
 4. En la versión pública, el Núcleo va sin Cartera ni pagos, y la Mensajería sin pagos en el chat. LUMEN Plus se cobra con la compra integrada de la tienda de apps hasta que el Banco esté activo.
 5. Cada rama despliega en su propio entorno aislado (SEC-38): `main` → producción, `test` → preproducción, `alpha` y `beta` → entornos de desarrollo con datos sintéticos.
-6. Activar un pilar nuevo en `main` exige: requisitos de fase Lanzamiento completos, pentest (SEC-25), revisión del DPO, y en Banco la autorización o el acuerdo con la entidad socia.
+6. Nada pasa a `test` ni a `main` hasta que Pau haya probado la app en su móvil y lo diga.
+7. Activar un pilar nuevo en `main` exige: requisitos de fase Lanzamiento completos, pentest (SEC-25), revisión del DPO, y en Banco la autorización o el acuerdo con la entidad socia.

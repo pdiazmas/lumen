@@ -9,6 +9,7 @@ import { uuidv7 } from '@lumen/crypto';
 import { syntheticVideo } from '@lumen/social/testing';
 import sharp from 'sharp';
 import { citasAppHarness } from '../testing/citas-app';
+import { SHOP_BUSINESS } from '../testing/negocio';
 
 const SHOP = {
   name: 'Barro y Sal',
@@ -16,6 +17,7 @@ const SHOP = {
   returnAddress: 'Carrer Major 1, 25001 Lleida',
   shippingCents: 400,
   dispatchDays: 2,
+  business: SHOP_BUSINESS,
 };
 const OPENING = { address: 'Carrer Major 1, Lleida', employment: 'empleado', acceptTerms: true };
 
@@ -64,6 +66,17 @@ describe('rutas de la Tienda (TIE)', () => {
   const balance = async (person: Person) =>
     (await get(person, '/v1/banco/account')).account.balanceCents;
 
+  const picture = sharp({ create: { width: 60, height: 60, channels: 3, background: '#b96' } })
+    .png()
+    .toBuffer();
+  const upload = async (person: Person, path: string, status = 200) =>
+    http()
+      .put(path)
+      .set(person.auth)
+      .set('Content-Type', 'application/octet-stream')
+      .send(await picture)
+      .expect(status);
+
   /** Laia con su tienda abierta y una taza a la venta. */
   const seller = async (extras = {}) => {
     await start('', { tienda: true, social: true, ...extras });
@@ -72,17 +85,11 @@ describe('rutas de la Tienda (TIE)', () => {
     expect((await get(laia, '/v1/tienda/seller')).needs).toBe('identidad');
     await withBank(laia);
     await put(laia, '/v1/tienda/seller/shop', { ...SHOP, comision: 0 }).expect(400);
+    // Sin decir quién vende no se abre, y el NIF tiene que estar bien (NUC-06).
+    for (const business of [undefined, { ...SHOP_BUSINESS, taxId: '12345678A' }])
+      await put(laia, '/v1/tienda/seller/shop', { ...SHOP, business }).expect(400);
     const shop = (await put(laia, '/v1/tienda/seller/shop', SHOP).expect(200)).body;
-    const photo = await http()
-      .put('/v1/tienda/seller/media/photo')
-      .set(laia.auth)
-      .set('Content-Type', 'application/octet-stream')
-      .send(
-        await sharp({ create: { width: 60, height: 60, channels: 3, background: '#b96' } })
-          .png()
-          .toBuffer(),
-      )
-      .expect(200);
+    const photo = await upload(laia, '/v1/tienda/seller/media/photo');
     await post(laia, '/v1/tienda/seller/products', {
       name: 'Taza',
       description: 'Hecha a mano',
@@ -106,6 +113,8 @@ describe('rutas de la Tienda (TIE)', () => {
   test('comprar, enviar, recibir y opinar', async () => {
     const { laia, product } = await seller();
     const marta = await withBank(await user('martasoler'));
+    // Quien no ha comprado nada no tiene qué enseñar.
+    await upload(marta, '/v1/tienda/media/photo', 403);
     const before = await balance(marta);
     const [variant] = product.variants;
     await http().get(`/v1/tienda/media/${product.photoId}`).expect(401);
@@ -224,7 +233,12 @@ describe('rutas de la Tienda (TIE)', () => {
     // Recién enviado aún está de camino: no se puede decir que no ha llegado.
     await post(marta, `/v1/tienda/orders/${id}/claim`, { text: 'No ha llegado' }).expect(409);
     tiendaClock().offsetMs += CLAIM_AFTER_DAYS * 86_400_000;
-    await post(marta, `/v1/tienda/orders/${id}/claim`, { text: 'No ha llegado' }).expect(200);
+    const shot = (await upload(marta, '/v1/tienda/media/photo')).body.id;
+    const claim = { text: 'No ha llegado', photoIds: [shot] };
+    await post(marta, `/v1/tienda/orders/${id}/claim`, claim).expect(200);
+    expect(await get(marta, `/v1/tienda/shops/${shop.id}/business`)).toEqual({
+      business: SHOP_BUSINESS,
+    });
     expect((await get(laia, '/v1/notices?tolerant=1')).notices).toMatchObject([
       { kind: 'tienda.claim' },
     ]);
@@ -235,7 +249,13 @@ describe('rutas de la Tienda (TIE)', () => {
     const staff = await staffAuth('soporte');
     const disputes = '/v1/admin/support/shop-disputes';
     const open = await http().get(disputes).set(staff).expect(200);
-    expect(open.body).toMatchObject([{ orderId: id, shopText: 'Consta entregado' }]);
+    expect(open.body).toMatchObject([
+      { orderId: id, shopText: 'Consta entregado', buyerPhotoIds: [shot] },
+    ]);
+    // El equipo ve las fotos de la reclamación, y solo esas.
+    const shown = `/v1/admin/support/shop-orders/${id}/photos`;
+    await http().get(`${shown}/${shot}`).set(staff).expect('Content-Type', 'image/jpeg');
+    await http().get(`${shown}/${product.photoId}`).set(staff).expect(404);
     const decide = (body: object) => http().post(`${disputes}/${id}`).set(staff).send(body);
     // Las dos partes tienen que poder leer por qué, también cuando se devuelve.
     await decide({ refund: true }).expect(400);

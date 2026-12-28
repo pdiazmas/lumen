@@ -53,7 +53,8 @@ export class ReviewService {
   }
 
   /**
-   * Ha comido de este restaurante: un pedido entregado o una reserva que ya ha pasado. Quien lo
+   * Ha comido de este restaurante: un pedido entregado o una reserva que ya ha pasado y a
+   * la que, según el local, no faltó. Quien lo
    * lleva no cuenta como cliente: no se reseña a sí mismo.
    */
   private async isCustomer(viewerId: string, restaurantId: string): Promise<boolean> {
@@ -72,6 +73,7 @@ export class ReviewService {
           eq(reservations.ownerId, viewerId),
           eq(reservations.restaurantId, restaurantId),
           isNull(reservations.cancelledAt),
+          eq(reservations.noShow, false),
           or(
             lt(reservations.day, day),
             and(eq(reservations.day, day), lt(reservations.minutes, minutes)),

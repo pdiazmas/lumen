@@ -7,6 +7,7 @@ import {
 } from '@lumen/contracts';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Reopen } from '@/components/CaseLookup';
+import { EvidenceMedia } from '@/components/EvidenceMedia';
 import { Explain } from '@/components/Explain';
 import {
   Badge,
@@ -92,6 +93,13 @@ function Orders({
           <td className="free">
             {at(order.buyer)} {order.kind ? <Badge>{KIND[order.kind]}</Badge> : null}
             {order.buyerText ? <Quote>{order.buyerText}</Quote> : null}
+            {order.buyerPhotoIds.map((id, i) => (
+              <EvidenceMedia
+                key={id}
+                path={`support/shop-orders/${order.orderId}/photos/${id}`}
+                label={`foto ${i + 1} de ${order.buyerPhotoIds.length}`}
+              />
+            ))}
             {order.returnTracking ? (
               <p className="mut">Seguimiento de vuelta: {order.returnTracking}</p>
             ) : null}

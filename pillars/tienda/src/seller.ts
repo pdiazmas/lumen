@@ -84,9 +84,10 @@ export class SellerService {
     if (needs) throw new LumenError(needs === 'identidad' ? 'FORBIDDEN' : 'ACCOUNT_NOT_FOUND');
   }
 
-  /** Abre la tienda o cambia sus datos. */
+  /** Abre la tienda, diciendo quién vende (NUC-06), o cambia sus datos. */
   async saveShop(ownerId: string, input: ShopInput): Promise<Shop> {
     await this.requireSeller(ownerId);
+    if (!input.business && !(await this.shopOf(ownerId))) throw new LumenError('VALIDATION_FAILED');
     const [row] = await this.ctx.db
       .insert(shops)
       .values({ id: uuidv7(), ownerId, ...input, createdAt: this.ctx.clock.now() })
@@ -155,6 +156,7 @@ export class SellerService {
     return {
       shop: shopView(shop, ownerId),
       returnAddress: shop.returnAddress,
+      ...(shop.business ? { business: shop.business } : {}),
       shopRemoved: !!shop.removedAt,
       needs,
       pending: waiting.length,
@@ -271,6 +273,7 @@ export class SellerService {
         // Los motivos pueden ser íntimos: solo mientras hay que contestarlos.
         claimText: view.status === 'incidencia' ? view.claimText : '',
         returnText: view.status === 'devolucion' ? view.returnText : '',
+        claimPhotoIds: ['incidencia', 'devolucion'].includes(view.status) ? view.claimPhotoIds : [],
         netCents: netOf(row),
         adCommissionCents: row.adCommissionCents,
         shipBy: shipBy(row).toISOString(),
@@ -497,7 +500,7 @@ export class SellerService {
       .where(own);
     await this.ctx.db
       .update(shops)
-      .set({ ownerId: null, name: '', description: '', returnAddress: '' })
+      .set({ ownerId: null, name: '', description: '', returnAddress: '', business: null })
       .where(eq(shops.id, shop.id));
   }
 }

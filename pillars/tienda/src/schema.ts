@@ -1,4 +1,10 @@
-import type { OrderCanceller, OrderRefunder, ProductReport, ShopCategory } from '@lumen/contracts';
+import type {
+  Business,
+  OrderCanceller,
+  OrderRefunder,
+  ProductReport,
+  ShopCategory,
+} from '@lumen/contracts';
 import { plain } from '@lumen/search';
 import { sql, type SQL } from 'drizzle-orm';
 import {
@@ -6,6 +12,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgSchema,
   primaryKey,
   text,
@@ -28,6 +35,8 @@ export const shops = tienda.table('shops', {
   shippingCents: integer('shipping_cents').notNull(),
   dispatchDays: integer('dispatch_days').notNull(),
   returnAddress: text('return_address').notNull().default(''),
+  /** Quién vende (NUC-06); nulo si abrió antes de que se pidiera y aún no lo ha puesto. */
+  business: jsonb('business').$type<Business>(),
   /** El nombre en minúsculas y sin tildes, para buscar. */
   plain: text('plain')
     .notNull()
@@ -190,6 +199,11 @@ export const orders = tienda.table(
     claimText: text('claim_text').notNull().default(''),
     returnAskedAt: at('return_asked_at'),
     returnText: text('return_text').notNull().default(''),
+    /** Las fotos que puso quien compró al reclamar o al devolver, lo último que haya pedido. */
+    claimPhotoIds: uuid('claim_photo_ids')
+      .array()
+      .notNull()
+      .default(sql`'{}'::uuid[]`),
     /** A dónde se manda, como la tenía la tienda; vacía mientras no la ponga. */
     returnAddress: text('return_address').notNull().default(''),
     /** Cuándo puso o cambió esa dirección con la devolución ya pedida. */
@@ -230,6 +244,7 @@ export const orders = tienda.table(
       .on(t.decidedAt)
       .where(sql`${t.decidedAt} is not null and ${t.returnedAt} is null and ${t.payoutId} is null`),
     index('orders_settled').on(t.settledAt),
+    index('orders_claim_photos').using('gin', t.claimPhotoIds),
     // El número que da quien escribe a soporte: el final del identificador.
     index('orders_number').on(sql`right(${t.id}::text, 8)`),
     // Lo que repasa el servidor cada hora: lo que aún no está ni devuelto ni ingresado.

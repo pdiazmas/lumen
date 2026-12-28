@@ -22,7 +22,7 @@ import { hasVenueJobs, linkVenueCompany } from '@/shell/venueJobs';
 import { comidaApi } from './api';
 import { DoneOrders, KitchenOrders } from './KitchenOrders';
 import { OrderClaims } from './OrderClaims';
-import { TableBookings } from './TableBookings';
+import { PastTables, TableBookings } from './TableBookings';
 
 /** Un pedido nuevo no puede esperar a que alguien recargue. */
 const REFRESH_MS = 15_000;
@@ -205,6 +205,7 @@ export default function RestaurantPanel() {
             bookings={data.reservations}
             onChanged={reload}
           />
+          <PastTables tables={data.pastTables ?? []} onChanged={reload} />
           <DoneOrders title={t('comida.owner.finished')} orders={data.orders.filter(finished)} />
           <Management id={id} panel={data} reload={reload} />
         </>

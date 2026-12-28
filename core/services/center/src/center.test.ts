@@ -98,6 +98,22 @@ describe('centro de avisos (TRV-04)', () => {
     expect(home.unread).toBe(1);
   });
 
+  test('con la Tienda apagada solo llega que se ha retirado algo comprado (DSA art. 32)', async () => {
+    const shop: CenterSource = {
+      topic: 'tienda',
+      notices: async () => [
+        notice('tienda.shipped', '2026-12-21T12:00:00.000Z'),
+        notice('tienda.recalled', '2026-12-21T11:00:00.000Z'),
+      ],
+    };
+    const kinds = async (tienda: boolean) => {
+      const { center } = setup([shop], { ...NOTIFICATION_DEFAULTS.topics, tienda });
+      return (await center.notices(viewer)).notices.map((n) => n.kind);
+    };
+    expect(await kinds(true)).toEqual(['tienda.shipped', 'tienda.recalled']);
+    expect(await kinds(false)).toEqual(['tienda.recalled']);
+  });
+
   test('si una fuente falla, las demás se siguen enseñando', async () => {
     const broken: CenterSource = {
       topic: 'citas',

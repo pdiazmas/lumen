@@ -12,6 +12,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useSayChange } from '@/shell/useSayChange';
 import { tiendaApi } from './api';
+import { ClaimPhotos } from './ClaimPhotos';
 import { CopyRow } from './CopyRow';
 import { OrderActions, ReceivedButton } from './OrderActions';
 import { ProductRow } from './ProductRow';
@@ -218,6 +219,7 @@ export default function Order() {
       <Recalled order={order} />
       <Items order={order} onReviewed={() => void reload()} />
       <Details order={order} />
+      <ClaimPhotos ids={order.claimPhotoIds} />
       <OrderActions {...actions} />
       <Button label={t('tienda.help')} variant="ghost" centered onPress={() => askHelp(id)} />
     </Screen>

@@ -1,6 +1,6 @@
 import { SHIPPING_ADDRESS_MAX } from '@lumen/contracts';
 import { Button, Sheet, StatusText, Text, TextField } from '@lumen/ui';
-import type { ComponentProps } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
 import { isFullAddress } from './shipping';
@@ -20,6 +20,7 @@ export function TextSheet({
   help,
   valid = true,
   line,
+  children,
   sendLabel,
   onSend,
   onClose,
@@ -39,6 +40,8 @@ export function TextSheet({
   valid?: boolean;
   /** Una sola línea (un código), en vez de un texto. */
   line?: boolean;
+  /** Lo que se añade a lo escrito, como unas fotos. */
+  children?: ReactNode;
   sendLabel: string;
   onSend: (text: string) => Promise<unknown>;
   onClose: () => void;
@@ -58,6 +61,7 @@ export function TextSheet({
         multiline={!line}
         autoCorrect={!line}
       />
+      {children}
       <StatusText message={send.error} />
       <Button
         label={sendLabel}

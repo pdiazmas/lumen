@@ -561,14 +561,16 @@
       "banco": "Banco",
       "trabajo": "Trabajo",
       "citas": "Citas",
-      "comida": "Comida"
+      "comida": "Comida",
+      "tienda": "Tienda"
     },
     "topicSub": {
       "social": "Me gusta, comentarios, seguidores",
       "banco": "Cada cargo e ingreso. Recomendado.",
       "trabajo": "Candidaturas y contratos",
       "citas": "Matches y likes",
-      "comida": "Mesas que quedan libres y reclamaciones"
+      "comida": "Mesas que quedan libres y reclamaciones",
+      "tienda": "Envíos, devoluciones y tus ventas. Si se retira algo que compraste, te avisamos siempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
@@ -2583,12 +2585,12 @@
           {
             "pillar": "comida",
             "heading": "Comida: si pides o reservas",
-            "text": "El restaurante prepara y vende la comida; LUMEN cobra, reparte y gestiona las devoluciones. Puedes cancelar un pedido sin coste durante los primeros {{acceptMinutes}} minutos. Después la comida no se devuelve; el envío, solo mientras no haya salido y no lo necesite el resto de un grupo. Si algo va mal, tienes {{claimHours}} horas desde la entrega para decirlo en el pedido; después, escríbenos desde Ayuda. Este plazo no quita los derechos que te da la ley. Reservar mesa es gratis y puedes cancelar la reserva hasta su hora."
+            "text": "El restaurante prepara y vende la comida; LUMEN cobra, reparte y gestiona las devoluciones. Puedes cancelar un pedido sin coste durante los primeros {{acceptMinutes}} minutos. Después la comida no se devuelve; el envío, solo mientras no haya salido y no lo necesite el resto de un grupo. Si algo va mal, tienes {{claimHours}} horas desde la entrega para decirlo en el pedido; después, escríbenos desde Ayuda. Este plazo no quita los derechos que te da la ley. Reservar mesa es gratis y puedes cancelar la reserva hasta su hora. Desde siete personas hace falta haber verificado la identidad. Si reservas y no vas, el local puede decirlo, y entonces esa visita no te deja opinar."
           },
           {
             "pillar": "comida",
             "heading": "Comida: si tienes un restaurante",
-            "text": "Respondes de lo que publicas, de los alérgenos y de la comida que sirves. LUMEN se queda el {{foodCommission}} % de los platos y el precio del envío, y cada pedido se puede cobrar {{claimHours}} horas después de entregarse. Una incidencia por parte de un pedido de hasta {{autoRefund}} € se puede devolver al momento sin preguntarte; las demás tienes {{reviewHours}} horas para contestarlas y, si no, decide LUMEN. Los restaurantes salen por orden: primero los abiertos y, entre ellos, los que llevan más tiempo; quien busca puede ordenarlos por nota, precio o rapidez, y nadie paga por salir antes. Si retiramos el local o restringimos tu cuenta, deja de salir, te decimos el motivo y puedes reclamar."
+            "text": "Respondes de lo que publicas, de los alérgenos y de la comida que sirves. Tienes que darnos la razón social, el NIF, un correo de contacto y el número del registro sanitario, y quien pide los ve antes de pagar. LUMEN se queda el {{foodCommission}} % de los platos y el precio del envío, y cada pedido se puede cobrar {{claimHours}} horas después de entregarse. Una incidencia por parte de un pedido de hasta {{autoRefund}} € se puede devolver al momento sin preguntarte; las demás tienes {{reviewHours}} horas para contestarlas y, si no, decide LUMEN. Los restaurantes salen por orden: primero los abiertos y, entre ellos, los que llevan más tiempo; quien busca puede ordenarlos por nota, precio o rapidez, y nadie paga por salir antes. Si retiramos el local o restringimos tu cuenta, deja de salir, te decimos el motivo y puedes reclamar."
           },
           {
             "pillar": "tienda",
@@ -2598,7 +2600,7 @@
           {
             "pillar": "tienda",
             "heading": "Tienda: si vendes",
-            "text": "Respondes de lo que publicas, de que sea tuyo, legal y como lo describes, y de aceptar las devoluciones que manda la ley. LUMEN se queda el {{shopCommission}} % del precio de los productos y un {{adCommission}} % más si la compra llega desde un anuncio; el envío es todo tuyo. Cobras cuando acaba el plazo de devolución. Si no contestas a tiempo una reclamación o una devolución, podemos devolver el dinero a quien compró. «Para ti» ordena los productos por lo que cada persona ha comprado y guardado, por ventas y por novedad, y nadie paga por salir antes; los anuncios van marcados. Si retiramos un producto o tu tienda, dejan de salir y cancelamos lo que no hayas enviado; si restringimos tu cuenta, dejas de vender. En los dos casos te decimos el motivo y puedes reclamar."
+            "text": "Respondes de lo que publicas, de que sea tuyo, legal y como lo describes, y de aceptar las devoluciones que manda la ley. Tienes que darnos tu nombre o razón social, el NIF y un correo de contacto, y quien compra los ve antes de pagar. LUMEN se queda el {{shopCommission}} % del precio de los productos y un {{adCommission}} % más si la compra llega desde un anuncio; el envío es todo tuyo. Cobras cuando acaba el plazo de devolución. Si no contestas a tiempo una reclamación o una devolución, podemos devolver el dinero a quien compró. «Para ti» ordena los productos por lo que cada persona ha comprado y guardado, por ventas y por novedad, y nadie paga por salir antes; los anuncios van marcados. Si retiramos un producto o tu tienda, dejan de salir y cancelamos lo que no hayas enviado; si restringimos tu cuenta, dejas de vender. En los dos casos te decimos el motivo y puedes reclamar."
           },
           {
             "heading": "Cambios",
@@ -2631,7 +2633,7 @@
           {
             "pillar": "comida",
             "heading": "En Comida",
-            "text": "Tus direcciones, pedidos, reservas y reseñas; también tus incidencias, listas, esperas y los sitios que recomiendas, que ven con tu nombre quienes te siguen. Si escribes una alergia en una nota, es un dato de salud y solo se usa para servirte. El restaurante ve los platos, tus notas y lo que cuentes en una incidencia, pero no tu nombre ni tu dirección. El equipo de LUMEN ve tu usuario si tiene que decidir una incidencia."
+            "text": "Tus direcciones, pedidos, reservas y reseñas; también tus incidencias, listas, esperas y los sitios que recomiendas, que ven con tu nombre quienes te siguen. Si escribes una alergia en una nota, es un dato de salud y solo se usa para servirte. El restaurante ve los platos, tus notas y lo que cuentes en una incidencia, pero no tu nombre ni tu dirección. El equipo de LUMEN ve tu usuario si tiene que decidir una incidencia. Si tienes un restaurante, cualquiera puede ver su razón social, NIF, correo de contacto y registro sanitario. Si reservas y no vas, el local puede apuntarlo en esa reserva."
           },
           {
             "pillar": "trabajo",
@@ -2641,7 +2643,7 @@
           {
             "pillar": "tienda",
             "heading": "En la Tienda",
-            "text": "Tus compras, ventas, opiniones, productos guardados y tu dirección de envío. Quien te vende ve tu nombre y tu dirección mientras tiene que enviártelo, y lo que cuentes al reclamar o devolver. Si vendes, quien te devuelve algo ve tu dirección de devoluciones. Las opiniones salen sin tu nombre. Si hay un desacuerdo, el equipo de LUMEN lee lo que dice cada parte y ve vuestros usuarios. «Para ti» usa lo que has comprado y guardado. Si abres el producto de un anuncio, lo apuntamos y, si lo compras en los {{adDays}} días siguientes, sirve para cobrar la comisión a la tienda. La tienda ve en esa venta que vino de un anuncio, y en el anuncio solo recuentos."
+            "text": "Tus compras, ventas, opiniones, productos guardados y tu dirección de envío. Quien te vende ve tu nombre y tu dirección mientras tiene que enviártelo, y lo que cuentes al reclamar o devolver. Si vendes, quien te devuelve algo ve tu dirección de devoluciones. Las opiniones salen sin tu nombre. Si tienes una tienda, cualquiera puede ver el nombre o razón social, el NIF y el correo de contacto de quien vende. Las fotos que mandes al reclamar solo las ven la tienda y el equipo de LUMEN. Si hay un desacuerdo, el equipo de LUMEN lee lo que dice cada parte y ve vuestros usuarios. «Para ti» usa lo que has comprado y guardado. Si abres el producto de un anuncio, lo apuntamos y, si lo compras en los {{adDays}} días siguientes, sirve para cobrar la comisión a la tienda. La tienda ve en esa venta que vino de un anuncio, y en el anuncio solo recuentos."
           },
           {
             "heading": "Para qué",
@@ -2653,7 +2655,7 @@
           },
           {
             "heading": "Cuánto los guardamos",
-            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Las pruebas de una denuncia, como los mensajes adjuntos o las fotos denunciadas, se guardan aunque se borre lo denunciado o la cuenta: hasta 30 días después de decidirla, o seis meses si acaba en una sanción. Solo las ve el equipo de moderación. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. Si usaste el mes gratis de Plus o una invitación, guardamos un año la misma huella para no darlos dos veces. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución se borran 90 días después de cerrarse el pedido."
+            "text": "Mientras tengas la cuenta. Al borrarla se elimina casi todo; los movimientos de dinero, los pedidos, las ventas, los contratos y las decisiones de moderación quedan sin tus datos de contacto, aunque los conceptos que escribiste en pagos y el nombre de tu negocio pueden seguir ahí. El nombre y el correo de quien avisa de contenido ilegal se borran a los seis meses de decidir. Las pruebas de una denuncia, como los mensajes adjuntos o las fotos denunciadas, se guardan aunque se borre lo denunciado o la cuenta: hasta 30 días después de decidirla, o seis meses si acaba en una sanción. Solo las ve el equipo de moderación. Lo que escribes a soporte sin entrar en tu cuenta se borra 90 días después de resolverlo, o a los seis meses si queda sin respuesta; puedes pedirnos que lo borremos antes. De una cuenta cerrada por incumplir las normas guardamos un año una huella de su contacto, que no permite leerlo, para que no se abra otra con él. Si usaste el mes gratis de Plus o una invitación, guardamos un año la misma huella para no darlos dos veces. En Citas, si hubo una denuncia, un bloqueo, un match deshecho o la retirada de tu perfil, guardamos un año, cifrado, con quién y las huellas de los contactos, para que siga valiendo si alguien vuelve con otra cuenta. En Comida, la dirección y las notas de cada pedido o reserva se borran a los 30 días, y lo que escribes en una incidencia, 90 días después de decidirla; si la incidencia sigue abierta, se espera a que se decida. Al borrar la cuenta se borran también tus reservas. En la Tienda, la dirección y lo que se cuenta en una reclamación o una devolución, con sus fotos, se borran 90 días después de cerrarse el pedido."
           },
           {
             "heading": "Tus derechos",
@@ -3549,7 +3551,7 @@
     "deleteReview": "Borrar mi reseña",
     "deleteReviewText": "Se borra con la respuesta del restaurante, si la tiene. Puedes escribir otra cuando quieras.",
     "writeReview": "Escribir reseña",
-    "reviewsOnlyCustomers": "Solo escribe quien ha recibido un pedido o tenía una reserva que no se canceló. No comprobamos si fue.",
+    "reviewsOnlyCustomers": "Solo escribe quien ha recibido un pedido o tenía una reserva que no se canceló. Si el restaurante dice que no fue, no puede.",
     "noReviews": "Todavía no hay reseñas",
     "noReviewsText": "Aparecerán cuando sus clientes escriban la primera.",
     "reserveTable": "Reservar mesa",
@@ -3756,7 +3758,13 @@
         "devuelta": "LUMEN decidió devolverlo",
         "denegada": "LUMEN decidió no devolverlo"
       },
-      "tableOf": "mesa {{n}} de {{total}}"
+      "tableOf": "mesa {{n}} de {{total}}",
+      "pastTables": "Mesas de las últimas horas",
+      "pastTablesText": "Si alguien no vino, dilo: no podrá escribir una reseña de esa visita. Puedes corregirlo durante un día.",
+      "noShow": "No vino",
+      "came": "Sí vino",
+      "noShowLabel": "No vino: {{table}}",
+      "cameLabel": "Sí vino: {{table}}"
     },
     "settle": {
       "title": "Cobros",
@@ -3986,7 +3994,11 @@
     "tooMany_other": "Este restaurante solo tiene {{count}} plazas.",
     "noMenu": "Este restaurante aún no tiene platos a la venta.",
     "keepAddress": "Guardar esta dirección",
-    "keepAddressText": "Se guarda al pagar en «Mis direcciones»."
+    "keepAddressText": "Se guarda al pagar en «Mis direcciones».",
+    "bigTableTitle": "Una mesa grande",
+    "bigTableText": "Desde {{count}} personas pedimos la identidad verificada. Se hace una vez y son unos minutos.",
+    "bigTable": "Para una mesa tan grande hace falta la identidad verificada.",
+    "noShow": "El restaurante dice que no fuisteis. Si fuisteis, díselo: puede corregirlo durante un día."
   },
   "trabajo": {
     "search": "Buscar empleo",
@@ -4928,7 +4940,8 @@
         "units": "Falta decir cuántas tienes.",
         "optionName": "Falta el nombre de alguna opción.",
         "shopName": "Falta el nombre de la tienda.",
-        "returnAddress": "Falta la dirección completa para devoluciones."
+        "returnAddress": "Falta la dirección completa para devoluciones.",
+        "business": "Completa quién vende: razón social, NIF y correo."
       },
       "explain": "Explicar mi versión",
       "onHoliday": "De vacaciones",
@@ -5108,7 +5121,11 @@
       "otro": "Otro motivo"
     },
     "publishReview": "Publicar opinión",
-    "needsAccount": "Para pagar necesitas una cuenta de Banco. Se abre en unos minutos y aquí te espera la compra."
+    "needsAccount": "Para pagar necesitas una cuenta de Banco. Se abre en unos minutos y aquí te espera la compra.",
+    "claimPhotos": "Fotos (opcional)",
+    "claimPhotosText": "Hasta {{count}}. Las ven la tienda y, si hace falta, LUMEN.",
+    "photosSent": "Fotos de la reclamación",
+    "claimPhotoOf": "Foto {{n}} de la reclamación"
   },
   "contacts": {
     "title": "Correo y teléfono",
@@ -5150,5 +5167,22 @@
     "decline": "Si no los aceptas",
     "signOut": "Al volver a entrar te los enseñaremos otra vez.",
     "read": "Antes de aceptar"
+  },
+  "business": {
+    "title": "Quién vende",
+    "intro": "La ley pide decirlo: lo ve quien compra antes de pagar.",
+    "legalName": "Razón social, o tu nombre y apellidos",
+    "legalNameError": "Escríbelo como sale en tus facturas.",
+    "taxId": "NIF",
+    "taxIdError": "Ese NIF no es correcto. Revisa los números y la letra.",
+    "email": "Correo para tus clientes",
+    "emailError": "Escribe un correo válido.",
+    "healthRegistry": "Número de registro sanitario",
+    "healthRegistryHelp": "El que te dio Sanidad al abrir, por ejemplo 26.001234/L.",
+    "healthRegistryError": "Escribe el número completo.",
+    "soldBy": "Vende {{name}}, con NIF {{taxId}}. Contacto: {{email}}.",
+    "registry": "Registro sanitario {{number}}.",
+    "unknown": "Este negocio todavía no ha dado su razón social ni su NIF.",
+    "failed": "No se ha podido cargar quién vende."
   }
 }

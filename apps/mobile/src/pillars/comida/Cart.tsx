@@ -34,6 +34,7 @@ import { QuantityStepper } from '@/shell/QuantityStepper';
 import { haptic } from '@/shell/haptics';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { SoldBy } from '@/shell/SoldBy';
 import { comidaApi } from './api';
 import {
   clearCart,
@@ -384,6 +385,7 @@ export default function Cart() {
         ) : null}
         <KeyValue label={t('comida.total')} value={euros(priced.totalCents)} last strong />
       </View>
+      <SoldBy id={restaurant.id} load={comidaApi.seller} />
       <FoodTerms />
       {group || restaurant.mine ? null : (
         <Button
