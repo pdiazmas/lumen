@@ -21,7 +21,8 @@ tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
 
 En la web se chatea como en el móvil, con el mismo cifrado (D-288); llamadas todavía no, y los avisos con
 la app cerrada son los de `/avisos/` (D-287). La sesión sigue abierta al cerrar el navegador, salvo que al
-entrar se diga que no (D-289).
+entrar se diga que no (D-289). El móvil no hace falta, pero sirve de llave: deja entrar a un navegador
+leyendo su código y aprueba los dos pasos y los cambios delicados (D-290).
 
 ## Gratis: Render y Neon
 
