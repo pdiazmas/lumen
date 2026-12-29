@@ -94,6 +94,7 @@ describe('Ayuda y soporte (TRV-08, TRV-15)', () => {
   });
 
   test('abrir un caso manda tema, asunto y texto y lleva a su chat', async () => {
+    compileWith();
     const calls = mockServer({
       '/v1/support/cases': [[], open],
       [`/v1/support/cases/${CASE}`]: [thread, thread],
@@ -262,6 +263,13 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Hablar con soporte' }));
     await waitFor(() => expect(screen).toHavePathname('/recuperar/soporte'));
+  });
+
+  test('la protección de menores se lee sin entrar y lleva al aviso (CUM-02)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/proteccion-menores' });
+    expect(await screen.findByText('Tolerancia cero')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Contenido ilegal' }));
+    await waitFor(() => expect(screen).toHavePathname('/legal/aviso'));
   });
 
   test('las condiciones de Comida llevan sus cifras (R5A-08)', async () => {

@@ -33,6 +33,9 @@ interface Cart {
 type SavedCart = { accountId: string; lines: [string, number, number][] };
 const savedCart = secureValue<SavedCart>('lumen.tienda.carrito');
 
+/** El envío mientras se paga con tarjeta: en el navegador se sale de LUMEN y hay que volver a tenerlo. */
+const leftShipping = secureValue<Shipping>('lumen.tienda.envio');
+
 const NO_SHIPPING: Shipping = { recipient: '', street: '', postcode: '', city: '' };
 const EMPTY: Cart = { lines: [], shipping: NO_SHIPPING };
 
@@ -49,8 +52,19 @@ const quietly = (work: Promise<unknown>) => work.catch(() => undefined);
 export function resetShopCart() {
   useShopCart.setState(EMPTY);
   void quietly(savedCart.clear());
+  void quietly(leftShipping.clear());
 }
 onSignOut(resetShopCart);
+
+/** Guarda el envío solo mientras dura la visita a la página de pago. */
+export async function keepingShipping(visit: () => Promise<void>): Promise<void> {
+  await quietly(leftShipping.save(useShopCart.getState().shipping));
+  try {
+    await visit();
+  } finally {
+    void quietly(leftShipping.clear());
+  }
+}
 
 let restoredFor: string | undefined;
 /** Recupera el carrito de esta cuenta al abrir la app; lo que ya se haya añadido antes manda. */
@@ -58,7 +72,10 @@ export async function restoreShopCart() {
   const id = accountId();
   if (!id || restoredFor === id) return;
   restoredFor = id;
-  const cart = await savedCart.load().catch(() => null);
+  const [cart, left] = await Promise.all([
+    savedCart.load().catch(() => null),
+    leftShipping.load().catch(() => null),
+  ]);
   if (accountId() !== id) return;
   useShopCart.setState((now) => ({
     lines:
@@ -69,7 +86,9 @@ export async function restoreShopCart() {
             quantity,
             seenCents,
           })),
+    shipping: left ?? now.shipping,
   }));
+  if (left) void quietly(leftShipping.clear());
 }
 void restoreShopCart();
 useSession.subscribe((now, before) => {

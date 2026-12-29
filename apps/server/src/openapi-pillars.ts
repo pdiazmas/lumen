@@ -1,6 +1,9 @@
 import {
   SentApplicationSchema,
+  CardSessionCreateSchema,
   CartItemsSchema,
+  PayoutSetupCreateSchema,
+  ProviderPageSchema,
   CartQuerySchema,
   ProductActiveSchema,
   ProductInputSchema,
@@ -855,6 +858,20 @@ export const TIENDA_ROUTES = routes([
     'Precio y existencias de ahora de lo que hay en el carrito',
     CartQuerySchema,
     CartItemsSchema,
+  ],
+  [
+    'post',
+    '/v1/tienda/card-sessions',
+    'Autorizar la tarjeta para una compra, en la edición sin Banco',
+    CardSessionCreateSchema,
+    ProviderPageSchema,
+  ],
+  [
+    'post',
+    '/v1/tienda/seller/payout-setup',
+    'Dar los datos de cobro, en la edición sin Banco',
+    PayoutSetupCreateSchema,
+    ProviderPageSchema,
   ],
   [
     'post',

@@ -1,3 +1,4 @@
+import { FlagService } from '@lumen/flags';
 import {
   APP_CONTRACT,
   APP_CONTRACT_HEADER,
@@ -41,7 +42,8 @@ const FIRST_APP_ORDER = [
 ];
 
 describe('rutas de la Tienda (TIE)', () => {
-  const { start, http, user, verify, staffAuth, tiendaClock } = citasAppHarness();
+  const { start, http, user, verify, staffAuth, tiendaClock, cards, sent, service } =
+    citasAppHarness();
   type Person = Awaited<ReturnType<typeof user>>;
 
   /** La app de hoy manda su contrato; la primera que se repartió, no. */
@@ -77,6 +79,20 @@ describe('rutas de la Tienda (TIE)', () => {
       .send(await picture)
       .expect(status);
 
+  /** Un producto a la venta, tal como lo ve quien compra. */
+  const publish = async (laia: Person) => {
+    const photo = await upload(laia, '/v1/tienda/seller/media/photo');
+    await post(laia, '/v1/tienda/seller/products', {
+      name: 'Taza',
+      description: 'Hecha a mano',
+      category: 'hogar',
+      priceCents: 2_000,
+      photoIds: [photo.body.id],
+      variants: [{ name: '', stock: 3 }],
+    }).expect(204);
+    const [{ id }] = (await get(laia, '/v1/tienda/products')).products;
+    return get(laia, `/v1/tienda/products/${id}`);
+  };
   /** Laia con su tienda abierta y una taza a la venta. */
   const seller = async (extras = {}) => {
     await start('', { tienda: true, social: true, ...extras });
@@ -89,18 +105,7 @@ describe('rutas de la Tienda (TIE)', () => {
     for (const business of [undefined, { ...SHOP_BUSINESS, taxId: '12345678A' }])
       await put(laia, '/v1/tienda/seller/shop', { ...SHOP, business }).expect(400);
     const shop = (await put(laia, '/v1/tienda/seller/shop', SHOP).expect(200)).body;
-    const photo = await upload(laia, '/v1/tienda/seller/media/photo');
-    await post(laia, '/v1/tienda/seller/products', {
-      name: 'Taza',
-      description: 'Hecha a mano',
-      category: 'hogar',
-      priceCents: 2_000,
-      photoIds: [photo.body.id],
-      variants: [{ name: '', stock: 3 }],
-    }).expect(204);
-    const [{ id }] = (await get(laia, '/v1/tienda/products')).products;
-    const product = await get(laia, `/v1/tienda/products/${id}`);
-    return { laia, shop, product };
+    return { laia, shop, product: await publish(laia) };
   };
   const purchase = (variantId: string, extra = {}) => ({
     lines: [{ variantId, quantity: 1, ...extra }],
@@ -380,5 +385,70 @@ describe('rutas de la Tienda (TIE)', () => {
       })
       .expect((res) => expect(res.status).toBeLessThan(300));
     await http().get(`/v1/tienda/products/${product.id}`).set(marta.auth).expect(404);
+  });
+
+  test('sin Banco se paga con tarjeta y quien vende da sus datos de cobro (D-297)', async () => {
+    await start('social,tienda', { tienda: true });
+    const laia = await user('laiagiro');
+    const back = { path: '/tienda/vender', app: true };
+    const setup = '/v1/tienda/seller/payout-setup';
+    await post(laia, setup, { back }).expect(403);
+    await verify(laia.auth);
+    expect((await get(laia, '/v1/tienda/seller')).needs).toBe('cuenta');
+    await post(laia, setup, { back: { path: '//otro.example', app: true } }).expect(400);
+    // Sin correo no se le puede abrir la cuenta de cobro.
+    await post(laia, setup, { back }).expect(404);
+    const contact = { channel: 'email', destination: 'laia@lumen.example' };
+    const started = await post(laia, '/v1/account/contacts', { contact }).expect(200);
+    await post(laia, '/v1/account/contacts/verify', {
+      challengeId: started.body.challengeId,
+      code: sent().at(-1)!.vars.code,
+    }).expect(204);
+    await post(laia, setup, { back }).expect(200);
+    expect((await get(laia, '/v1/tienda/seller')).needs).toBeNull();
+    await put(laia, '/v1/tienda/seller/shop', SHOP).expect(200);
+    const [variant] = (await publish(laia)).variants;
+
+    const marta = await user('martasoler');
+    const order = purchase(variant.id);
+    const unpaid = await post(marta, '/v1/tienda/purchases', order).expect(402);
+    expect(unpaid.body.error.code).toBe('CARD_DECLINED');
+    const session = {
+      amountCents: 2_400,
+      idempotencyKey: order.idempotencyKey,
+      back: { path: '/tienda/carrito', app: false },
+    };
+    cards().outcome = 'abierta';
+    const page = await post(marta, '/v1/tienda/card-sessions', session).expect(200);
+    expect(page.body.url).toContain('/tienda/carrito');
+    await post(marta, '/v1/tienda/purchases', order).expect(402);
+    cards().pay();
+    const paid = await post(marta, '/v1/tienda/purchases', order).expect(201);
+    await post(marta, `/v1/tienda/orders/${paid.body.orders[0].id}/cancellation`).expect(200);
+    expect([...cards().refunds.values()]).toEqual([2_400]);
+  });
+
+  test('de la página del proveedor solo se vuelve a pantallas de LUMEN', async () => {
+    await start('social,tienda', { tienda: true });
+    const to = (path: string) =>
+      http()
+        .get(`/v1/tienda/provider-return?to=${encodeURIComponent(path)}`)
+        .expect(302);
+    expect((await to('/tienda/carrito')).headers.location).toBe('lumen://tienda/carrito');
+    expect((await to('//otro.example')).headers.location).toBe('lumen://inicio');
+  });
+
+  test('con Banco en pausa no se compra, y sin él en la edición da igual (D-297)', async () => {
+    const { laia, product } = await seller();
+    service(FlagService).pause(['banco']);
+    const res = await post(laia, '/v1/tienda/purchases', purchase(product.variants[0].id));
+    expect(res.body.error.code).toBe('PILLAR_DISABLED');
+    await get(laia, '/v1/tienda/orders');
+  });
+
+  test('con Banco no hay cobros con tarjeta', async () => {
+    const { laia } = await seller();
+    const back = { path: '/tienda/vender', app: true };
+    await post(laia, '/v1/tienda/seller/payout-setup', { back }).expect(404);
   });
 });

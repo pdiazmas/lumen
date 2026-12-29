@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CentsSchema, IdempotencyKeySchema } from './banco';
 import { BusinessInputSchema, BusinessSchema } from './business';
 import { CLAIM_ANSWER_MAX, claimHistory } from './comida';
+import type { Pillar } from './pillars';
 import {
   IdSchema,
   IsoDateTimeSchema,
@@ -248,6 +249,41 @@ export const PurchaseCreateSchema = z
     path: ['lines'],
   });
 export type PurchaseCreate = z.infer<typeof PurchaseCreateSchema>;
+
+/**
+ * Sin Banco, la Tienda cobra con tarjeta en la página de un proveedor autorizado (D-297): el dinero de
+ * quien vende no pasa por LUMEN.
+ */
+export const paysByCard = (pillars: readonly Pillar[]): boolean => !pillars.includes('banco');
+
+/** De la página del proveedor se vuelve a una pantalla de LUMEN, en la app o en el navegador. */
+export const ProviderReturnSchema = z
+  .object({
+    path: z
+      .string()
+      .max(200)
+      .regex(/^\/[a-z][\w\-/?=&]*$/i),
+    app: z.boolean(),
+  })
+  .strict();
+export type ProviderReturn = z.infer<typeof ProviderReturnSchema>;
+
+/** Antes de comprar: la tarjeta se autoriza por lo mismo y con la misma clave que llevará la compra. */
+export const CardSessionCreateSchema = z
+  .object({
+    amountCents: CentsSchema,
+    idempotencyKey: IdempotencyKeySchema,
+    back: ProviderReturnSchema,
+  })
+  .strict();
+export type CardSessionCreate = z.infer<typeof CardSessionCreateSchema>;
+/** La página del proveedor; nula si no hay nada que hacer en ella: ya está autorizado o es simulado. */
+export const ProviderPageSchema = z.object({ url: z.url().nullable() }).strict();
+export type ProviderPage = z.infer<typeof ProviderPageSchema>;
+
+/** La página donde quien vende dice quién es y en qué cuenta cobra. */
+export const PayoutSetupCreateSchema = z.object({ back: ProviderReturnSchema }).strict();
+export type PayoutSetupCreate = z.infer<typeof PayoutSetupCreateSchema>;
 
 /* ---------- Pedidos ---------- */
 
@@ -551,7 +587,7 @@ export const SellerOrderPageSchema = z
   .strict();
 export type SellerOrderPage = z.infer<typeof SellerOrderPageSchema>;
 
-/** Lo que falta para poder vender: identidad verificada (NUC-06) y cuenta de Banco donde cobrar. */
+/** Lo que falta para poder vender: identidad verificada (NUC-06) y dónde cobrar: cuenta de Banco o, sin él, datos de cobro. */
 export const SELLER_NEEDS = ['identidad', 'cuenta'] as const;
 export const SellerNeedSchema = z.enum(SELLER_NEEDS);
 export type SellerNeed = z.infer<typeof SellerNeedSchema>;

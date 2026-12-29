@@ -1,6 +1,6 @@
 # Probar LUMEN en tu iPhone, gratis
 
-Guía para probar la versión de prueba (Social y Citas) en tu iPhone sin pagar nada: ni cuenta de
+Guía para probar la versión de prueba (Social y Tienda) en tu iPhone sin pagar nada: ni cuenta de
 desarrollador de Apple, ni tiendas, ni servidores en la nube. El servidor corre en tu Mac y el iPhone
 se conecta a él por la wifi de casa. Todos los datos son de prueba.
 
@@ -9,10 +9,10 @@ Para usar la app sin el Mac encendido, el servidor va en una máquina propia en 
 
 Hay dos formas, y puedes usar las dos:
 
-| Forma                        | Qué ves                                                                                    | Qué necesitas                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
-| **A. Expo Go**               | Todas las pantallas de Social y Citas, perfiles, publicaciones, historias, reels y ajustes | La app gratuita Expo Go            |
-| **B. Instalación con Xcode** | Lo anterior y además chat cifrado, llamadas y notas de voz transcritas                     | Mac con Xcode y tu Apple ID normal |
+| Forma                        | Qué ves                                                                                     | Qué necesitas                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------- |
+| **A. Expo Go**               | Todas las pantallas de Social y Tienda, perfiles, publicaciones, historias, reels y ajustes | La app gratuita Expo Go            |
+| **B. Instalación con Xcode** | Lo anterior y además chat cifrado, llamadas y notas de voz transcritas                      | Mac con Xcode y tu Apple ID normal |
 
 En Expo Go el chat sale con un aviso: el cifrado usa el núcleo nativo `lumen-crypto`, que Expo Go no
 lleva (D-29, D-125). Compilar la app necesita Rust (rustup); el resto lo instala el propio script. Para compilar solo el servidor no hace falta Rust: `LUMEN_CRYPTO_WASM=skip pnpm build`. Para probarlo usa la forma B.
@@ -44,10 +44,10 @@ lleva (D-29, D-125). Compilar la app necesita Rust (rustup); el resto lo instala
 4. Busca la IP de tu Mac en la wifi: menú Apple → Ajustes del Sistema → Wi-Fi → Detalles. Será algo
    como `192.168.1.40`. En esta guía la llamamos `IP_DEL_MAC`.
 
-5. En `.env`, cambia estas líneas para que el iPhone pueda llegar al Mac y solo haya Social y Citas:
+5. En `.env`, cambia estas líneas para que el iPhone pueda llegar al Mac y solo haya Social y Tienda:
 
    ```sh
-   LUMEN_PILLARS=social,citas
+   LUMEN_PILLARS=social,tienda
    LAN_BIND=0.0.0.0
    LIVEKIT_URL=ws://IP_DEL_MAC:7880
    ```

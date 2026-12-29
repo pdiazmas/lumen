@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { LumenError, type Pillar } from '@lumen/contracts';
 import { FlagService } from '@lumen/flags';
-import { NEEDED_PILLAR, PILLAR, WHILE_PAUSED } from './decorators';
+import { NEEDED_PILLAR, PAUSED_WITH, PILLAR, WHILE_PAUSED } from './decorators';
 
 /**
  * Rechaza las rutas de un pilar apagado como si no existieran (404), antes incluso de autenticar,
@@ -24,6 +24,8 @@ export class PillarGuard implements CanActivate {
         ]),
       )
       .filter((pillar) => pillar !== undefined);
+    const partner = this.reflector.get<Pillar | undefined>(PAUSED_WITH, ctx.getHandler());
+    if (partner && this.flags.isCompiled(partner)) pillars.push(partner);
     if (pillars.length === 0) return true;
     const req = ctx.switchToHttp().getRequest<{ headers: Record<string, string | undefined> }>();
     const city = req.headers['x-lumen-city'];

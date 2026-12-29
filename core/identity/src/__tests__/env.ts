@@ -5,10 +5,10 @@ import { DEVICE, PHONE, setupIdentity, signUp } from '../testing';
 export type IdentityEnv = Awaited<ReturnType<typeof setupIdentity>>;
 
 /** Identidad nueva y vacía para cada prueba del archivo. */
-export function freshIdentity(): IdentityEnv {
+export function freshIdentity(change?: Parameters<typeof setupIdentity>[0]): IdentityEnv {
   const env = {} as IdentityEnv;
   beforeEach(async () => {
-    Object.assign(env, await setupIdentity());
+    Object.assign(env, await setupIdentity(change));
   });
   afterEach(() => env.close());
   return env;

@@ -1,6 +1,7 @@
 import { colors } from '@lumen/ui';
+import { router } from 'expo-router';
 import { compileWith } from '@/testing/pillars';
-import { fireEvent, renderRouter, screen } from '@/testing/render';
+import { act, fireEvent, renderRouter, screen } from '@/testing/render';
 import { parseCompiledPillars } from '@/pillars/registry';
 import { usePreferences } from '@/state/preferences';
 import { flat, routes, signedIn, signedOut } from '@/testing/router';
@@ -62,11 +63,19 @@ describe('Esqueleto de la app (TRV-01)', () => {
     expect(tabs()).toEqual(['Inicio', 'Social', 'Comida', 'Tienda']);
   });
 
-  test('con LUMEN_PILLARS=social,citas la barra solo muestra los activos', async () => {
-    compileWith('social,citas');
+  test('con LUMEN_PILLARS=social,tienda la barra solo muestra los activos', async () => {
+    compileWith('social,tienda');
     await renderRouter(routes(), { initialUrl: '/inicio' });
     const tabs = screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel);
-    expect(tabs).toEqual(['Inicio', 'Social', 'Citas']);
+    expect(tabs).toEqual(['Inicio', 'Social', 'Tienda']);
+  });
+
+  test('la edición pública no nombra lo que no lleva', async () => {
+    compileWith('social,tienda');
+    await renderRouter(routes(), { initialUrl: '/buscar' });
+    expect(screen.getByText('Encuentra personas y productos')).toBeTruthy();
+    await act(() => router.push('/ajustes'));
+    expect(screen.getByText('Qué ve de ti cada modo: Social')).toBeTruthy();
   });
 
   test('tema claro y cambio de idioma desde Idioma y apariencia', async () => {

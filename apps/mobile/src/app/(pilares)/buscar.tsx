@@ -12,6 +12,7 @@ import { compiledPillars, isCompiled } from '@/pillars/registry';
 import TiendaSearchResults from '@/pillars/tienda/SearchResults';
 import TrabajoSearchResults from '@/pillars/trabajo/SearchResults';
 import { BackButton } from '@/shell/BackButton';
+import { joinList } from '@/shell/joinList';
 import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -55,7 +56,11 @@ function PillarResults({ query, people }: { query: string; people: SearchCount }
     true,
   );
   if (tooShort(query)) {
-    return <EmptyState icon="buscar" title={t('center.searchHint')} />;
+    const finds = joinList(
+      blocks.map(({ block }) => t(`center.finds.${block}`)),
+      t,
+    );
+    return <EmptyState icon="buscar" title={t('center.searchHint', { finds })} />;
   }
   return (
     <>

@@ -1,6 +1,7 @@
+import type { Type } from '@nestjs/common';
 import { citasSchema, type Citas } from '@lumen/citas';
 import type { Identity } from '@lumen/identity';
-import type { StaffRole } from '@lumen/contracts';
+import { parsePillarList, paysByCard, type StaffRole } from '@lumen/contracts';
 import type { Staff } from '@lumen/staff';
 import { createTestCitas } from '@lumen/citas/testing';
 import { setupIdentity } from '@lumen/identity/testing';
@@ -12,6 +13,7 @@ import type { Social } from '@lumen/social';
 import { createTestSocial } from '@lumen/social/testing';
 import { closeTestSupport, createTestSupport } from '@lumen/support/testing';
 import { createTestComida } from '@lumen/comida/testing';
+import { FakeCardProcessor } from '@lumen/tienda';
 import { createTestTienda } from '@lumen/tienda/testing';
 import { createTestTrabajo } from '@lumen/trabajo/testing';
 import { createTestWallet } from '@lumen/wallet/testing';
@@ -20,7 +22,7 @@ import request from 'supertest';
 import { walletIdentityPort } from '../banco/bootstrap';
 import { comidaPeople } from '../comida/bootstrap';
 import { merchantPort } from '../http/ports';
-import { tiendaPorts } from '../tienda/bootstrap';
+import { cardMoney, tiendaPorts, walletMoney } from '../tienda/bootstrap';
 import { trabajoIdentityPort, trabajoWalletPort } from '../trabajo/bootstrap';
 import { citasIdentityPort } from '../citas/bootstrap';
 import { accountMeasures, withProfile } from '../moderation/bootstrap';
@@ -49,6 +51,7 @@ interface CitasApp {
   walletEnv?: Awaited<ReturnType<typeof createTestWallet>>;
   comidaEnv?: Awaited<ReturnType<typeof createTestComida>>;
   tiendaEnv?: Awaited<ReturnType<typeof createTestTienda>>;
+  cards: FakeCardProcessor;
   trabajoEnv?: Awaited<ReturnType<typeof createTestTrabajo>>;
 }
 
@@ -115,9 +118,17 @@ export function citasAppHarness() {
         banco || comida || tienda || trabajo
           ? await createTestWallet(walletIdentityPort(identity))
           : undefined;
+      const cards = new FakeCardProcessor();
       const tiendaEnv =
         tienda && walletEnv
-          ? await createTestTienda(tiendaPorts(identity, walletEnv.wallet))
+          ? await createTestTienda((db, clock) =>
+              tiendaPorts(
+                identity,
+                paysByCard(parsePillarList(pillars))
+                  ? cardMoney(db, cards, clock)
+                  : walletMoney(walletEnv.wallet),
+              ),
+            )
           : undefined;
       const trabajoEnv = trabajo
         ? await createTestTrabajo(
@@ -187,6 +198,7 @@ export function citasAppHarness() {
         walletEnv,
         comidaEnv,
         tiendaEnv,
+        cards,
         trabajoEnv,
       };
     },
@@ -199,6 +211,8 @@ export function citasAppHarness() {
     clock: () => current().identityEnv.clock,
     /** Reloj de Comida, para que un pedido llegue. */
     comidaClock: () => current().comidaEnv!.clock,
+    /** El proveedor de tarjetas simulado de la Tienda sin Banco. */
+    cards: () => current().cards,
     tiendaClock: () => current().tiendaEnv!.clock,
     /** El proveedor de verificación simulado: se elige qué contesta. */
     verifier: () => current().identityEnv.verifier,
@@ -232,7 +246,7 @@ export function citasAppHarness() {
     },
     http: () => request(current().app.getHttpServer()),
     /** Un servicio del servidor arrancado, para preparar lo que no tiene ruta (moderación). */
-    service: <T>(token: string | symbol) => current().app.get<T>(token),
+    service: <T>(token: Type<T> | string | symbol) => current().app.get<T>(token),
     /** Arranca el servidor en un puerto libre y da su dirección (pruebas de carga con fetch). */
     listen: async () => {
       const { app } = current();

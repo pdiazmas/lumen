@@ -193,6 +193,19 @@ describe('Componentes del sistema de diseño (19) y accesibilidad (NFR-13)', () 
     expect(close).toHaveBeenCalledTimes(1);
   });
 
+  test('con un solo modo no hay nada que elegir ni nota que leer', async () => {
+    await wrap(
+      <ModeSwitcher
+        active="social"
+        onChange={() => undefined}
+        modes={[{ key: 'social', label: 'Social' }]}
+        note="Cada modo tiene su perfil"
+      />,
+    );
+    expect(screen.queryByText('Social')).toBeNull();
+    expect(screen.queryByText('Cada modo tiene su perfil')).toBeNull();
+  });
+
   test('ModeSwitcher y Chip anuncian la selección', async () => {
     const onChange = jest.fn();
     await wrap(

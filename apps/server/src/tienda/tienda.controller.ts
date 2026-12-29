@@ -53,14 +53,13 @@ import { MEDIA_CACHE, sendMedia } from '../http/media';
 import {
   CurrentPrincipal,
   IdParam,
-  NeedsPillar,
   PillarRoute,
   ZodBody,
   ZodQuery,
   perHour,
   type Principal,
 } from '../http/pillar';
-import { AllowClosed, WhilePaused } from '../security/decorators';
+import { AllowClosed, WhilePaused, PausedWith } from '../security/decorators';
 import { FileUpload } from '../security/throttling';
 import { ReportForwarder, reportFrom } from '../moderation/forwarder';
 import { SOCIAL } from '../social/tokens';
@@ -245,7 +244,7 @@ export class TiendaController {
 
   @LaterFields(...LATER_ORDER_FIELDS, 'returnText')
   @Post('purchases')
-  @NeedsPillar('banco')
+  @PausedWith('banco')
   @Throttle(PURCHASE_THROTTLE)
   async purchase(
     @CurrentPrincipal() me: Principal,

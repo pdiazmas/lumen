@@ -233,3 +233,41 @@ describe('variables vacías o mal escritas', () => {
     expect(unknownVariables(env)).toEqual(wrong);
   });
 });
+
+describe('cobros con tarjeta de la Tienda (D-297)', () => {
+  const load = (
+    NODE_ENV: string,
+    STRIPE_SECRET_KEY: string,
+    PUBLIC_URL = 'https://lumen.example',
+  ) =>
+    loadConfig({
+      ...identity,
+      NODE_ENV,
+      STRIPE_SECRET_KEY,
+      PUBLIC_URL,
+      DEV_OUTBOX_KEY: 'clave-de-prueba-del-buzon-1234',
+    }).stripe;
+
+  test('la clave real solo vale en producción, y la de pruebas fuera de ella', () => {
+    expect(load('preview', 'sk_test_abc')).toEqual({
+      secretKey: 'sk_test_abc',
+      publicUrl: 'https://lumen.example',
+    });
+    expect(load('production', 'rk_live_abc')).toBeDefined();
+    expect(() => load('preview', 'sk_live_abc')).toThrow('STRIPE_SECRET_KEY');
+    expect(() => load('production', 'sk_test_abc')).toThrow('STRIPE_SECRET_KEY');
+    expect(() => load('development', 'sk_test_abc', '')).toThrow('PUBLIC_URL');
+  });
+});
+
+test('la cuenta de revisión de las tiendas va entera o no va (D-298)', () => {
+  const load = (extra: Record<string, string>) =>
+    loadConfig({ ...identity, NODE_ENV: 'development', ...extra }).identity?.reviewer;
+  expect(load({})).toBeUndefined();
+  expect(load({ REVIEW_EMAIL: 'Revision@lumen.example', REVIEW_CODE: '135790' })).toEqual({
+    email: 'revision@lumen.example',
+    code: '135790',
+  });
+  expect(() => load({ REVIEW_EMAIL: 'revision@lumen.example' })).toThrow('REVIEW_CODE');
+  expect(() => load({ REVIEW_EMAIL: 'revision@lumen.example', REVIEW_CODE: '12' })).toThrow();
+});

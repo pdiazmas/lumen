@@ -1,17 +1,17 @@
 # Ramas
 
-| Rama    | Qué lleva                                           | Para qué                                                                            |
-| ------- | --------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `beta`  | App completa: todos los pilares                     | Probar lo nuevo. Las ramas de trabajo entran aquí. La sirve el servidor online.     |
-| `alpha` | App completa: todos los pilares                     | La app entera y estable. Recibe de `beta` lo que ya ha pasado sus pruebas.          |
-| `test`  | Versión pública: Social y Citas, los demás apagados | Ensayar lo que se va a publicar. Pau lo prueba antes en su móvil.                   |
-| `main`  | Versión pública: Social y Citas, los demás apagados | La definitiva, lista para distribuir. Solo cambia con la aprobación expresa de Pau. |
+| Rama    | Qué lleva                                            | Para qué                                                                            |
+| ------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `beta`  | App completa: todos los pilares                      | Probar lo nuevo. Las ramas de trabajo entran aquí. La sirve el servidor online.     |
+| `alpha` | App completa: todos los pilares                      | La app entera y estable. Recibe de `beta` lo que ya ha pasado sus pruebas.          |
+| `test`  | Versión pública: Social y Tienda, los demás apagados | Ensayar lo que se va a publicar. Pau lo prueba antes en su móvil.                   |
+| `main`  | Versión pública: Social y Tienda, los demás apagados | La definitiva, lista para distribuir. Solo cambia con la aprobación expresa de Pau. |
 
 Son las únicas ramas fijas. El código es el mismo en las cuatro; lo que cambia es la edición.
 
 ## Edición de cada rama
 
-`packages/contracts/src/edition.json` dice qué pilares lleva la rama: `all` en `beta` y `alpha`, `social,citas` en `test` y `main`. La app y el servidor la usan sin configurar nada; `LUMEN_PILLARS` la cambia en una prueba. `pnpm edition:check` falla en el CI si un PR lleva a una rama la edición de otra.
+`packages/contracts/src/edition.json` dice qué pilares lleva la rama: `all` en `beta` y `alpha`, `social,tienda` en `test` y `main`. La app y el servidor la usan sin configurar nada; `LUMEN_PILLARS` la cambia en una prueba. `pnpm edition:check` falla en el CI si un PR lleva a una rama la edición de otra.
 
 `alpha` y `test` son las únicas vecinas con ediciones distintas. Como el archivo solo se cambió en `test`, al fusionar `alpha` en `test` Git conserva la de `test`.
 
@@ -19,7 +19,7 @@ En la edición pública:
 
 - **App:** Metro sustituye el código de los pilares apagados por `src/pillars/disabled.tsx`. `pnpm pillars:verify` exporta iOS y web y falla si queda código de otro pilar o si se pasa del presupuesto de tamaño (NFR-17). Los textos que nombran pilares salen de la lista compilada.
 - **Servidor:** las rutas de los demás pilares responden 404 antes de autenticar y no se pueden encender desde el cliente (`@lumen/flags`). Lo prueban `security.test.ts` y los recorridos de `e2e/journeys`.
-- **CI:** en los PR hacia `alpha`, `test` o `main`, y al empujar a ellas, las pruebas corren otra vez con `LUMEN_PILLARS=social,citas`. Una prueba de la app que necesita otros pilares lo dice con `compileWith()` (`src/testing/pillars.ts`).
+- **CI:** en los PR hacia `alpha`, `test` o `main`, y al empujar a ellas, las pruebas corren otra vez con `LUMEN_PILLARS=social,tienda`. Una prueba de la app que necesita otros pilares lo dice con `compileWith()` (`src/testing/pillars.ts`).
 
 ## Cómo sube un cambio
 
