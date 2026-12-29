@@ -67,6 +67,8 @@ export const EnvSchema = z.object({
   CITAS_MASTER_KEY: z.base64().optional(),
   /** Moderación del Núcleo (TRV-07, CUM-02), con su propia base de datos. Necesita la identidad. */
   MODERATION_DATABASE_URL: databaseUrl.optional(),
+  /** Mirar solo si hay desnudos en las fotos y los vídeos publicados: pide unos 150 MB de memoria a ratos. */
+  MEDIA_SCREENING: z.enum(['true', 'false']).default('true'),
   /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
   STAFF_DATABASE_URL: databaseUrl.optional(),
   SUPPORT_DATABASE_URL: databaseUrl.optional(),
@@ -169,7 +171,7 @@ export interface AppConfig {
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
-  moderation?: { databaseUrl: string };
+  moderation?: { databaseUrl: string; screenMedia: boolean };
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
   ledger?: { databaseUrl: string; limits: SpendingLimits; exteriorWaitDays?: number };
@@ -426,7 +428,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
-    moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
+    moderation: e.MODERATION_DATABASE_URL
+      ? { databaseUrl: e.MODERATION_DATABASE_URL, screenMedia: e.MEDIA_SCREENING === 'true' }
+      : undefined,
     staff,
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,

@@ -14,3 +14,4 @@ core/services/*/drizzle/meta/
 apps/admin/next-env.d.ts
 packages/crypto/rust/target/
 packages/crypto/wasm/
+packages/media/model/model.json

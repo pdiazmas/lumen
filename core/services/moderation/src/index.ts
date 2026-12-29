@@ -2,6 +2,7 @@ import { CaseService } from './cases';
 import type { ModerationContext } from './context';
 import { DecisionService } from './decisions';
 import { IntakeService } from './intake';
+import { MediaScreening } from './media-screening';
 import { MineService } from './mine';
 import { ReplyService } from './replies';
 import { RetentionService } from './retention';
@@ -19,8 +20,10 @@ export function createModeration(ctx: ModerationContext) {
   const cases = new CaseService(ctx);
   const mine = new MineService(ctx);
   const replies = new ReplyService(ctx);
+  const intake = new IntakeService(ctx, replies);
   return {
-    intake: new IntakeService(ctx, replies),
+    intake,
+    media: new MediaScreening(ctx, intake),
     cases,
     decisions: new DecisionService(ctx, cases, replies),
     mine,
