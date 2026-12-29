@@ -6,7 +6,7 @@ import type { MessagingRuntime } from '@/messaging/runtime';
 import { HELD_MAX, HELD_PER_SENDER, type Preferences } from '@/messaging/store';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { TEST_ACCOUNT } from '@/testing/router';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 const M = TEST_ACCOUNT.id;
 const id = (n: number) => `01900000-0000-7000-8000-${String(n).padStart(12, '0')}`;

@@ -8,9 +8,9 @@ import { decryptStream, encryptStream, generateKey, uuidv7 } from '@lumen/crypto
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { fromBase64, toBase64, type MessagingApi } from '@lumen/messaging/client';
 import { ApiError } from '@/api/client';
-import type { AttachmentFiles } from '@/messaging/attachments';
+import type { AttachmentFiles } from '@/messaging/attachmentFormat';
 import { MessagingRuntime, type RuntimeDeps } from '@/messaging/runtime';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Tres personas para las pruebas de chats y grupos. */
 export const TRIO: PublicProfile[] = ['Marta', 'Laia', 'Jordi'].map((displayName, i) => ({

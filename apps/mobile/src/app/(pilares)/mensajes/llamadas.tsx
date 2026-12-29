@@ -16,9 +16,9 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { useAction } from '@/api/useAction';
-import { useCall } from '@/calls/useCall';
+import type { CallManager } from '@/calls/manager';
+import { CallsGate } from '@/features/calls/CallsGate';
 import { useStartCall } from '@/features/calls/useStartCall';
-import { MessagingGate } from '@/features/messaging/MessagingGate';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -149,14 +149,19 @@ function LinkSheet({
   );
 }
 
-function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
+interface CallsListProps {
+  mode: ModeKey;
+  accountId: string;
+  calls: CallManager;
+}
+
+function CallsList({ mode, accountId, calls }: CallsListProps) {
   const today = useToday();
   const { t } = useTranslation();
-  const { calls } = useCall();
   const history =
     useMessagingData(useCallback((r: MessagingRuntime) => r.callHistory(mode), [mode])) ?? [];
   const [link, setLink] = useState<string | null>(null);
-  const create = useAction(async () => setLink((await calls!.createLink(mode)) ?? null));
+  const create = useAction(async () => setLink((await calls.createLink(mode)) ?? null));
   return (
     <>
       <View style={{ flexDirection: 'row', gap: space[2] }}>
@@ -177,7 +182,7 @@ function CallsList({ mode, accountId }: { mode: ModeKey; accountId: string }) {
               label={t('calls.createLink')}
               variant="secondary"
               block
-              onPress={calls && !create.busy ? () => void create.run() : undefined}
+              onPress={!create.busy ? () => void create.run() : undefined}
             />
           </View>
         )}
@@ -214,9 +219,9 @@ export default function Llamadas() {
   const { mode } = useChatParams();
   return (
     <Screen header={<ScreenHeader title={t('calls.calls')} leading={<BackButton />} />}>
-      <MessagingGate>
-        {(runtime) => <CallsList mode={mode} accountId={runtime.accountId} />}
-      </MessagingGate>
+      <CallsGate>
+        {(runtime, calls) => <CallsList mode={mode} accountId={runtime.accountId} calls={calls} />}
+      </CallsGate>
     </Screen>
   );
 }

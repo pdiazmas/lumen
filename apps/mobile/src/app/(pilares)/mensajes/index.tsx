@@ -15,6 +15,7 @@ import { router, useIsFocused } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useCall } from '@/calls/useCall';
 import { useBodyText } from '@/features/messaging/bodyText';
 import { BackupNotice } from '@/features/messaging/BackupNotice';
 import { chatTitle, ConversationRow } from '@/features/messaging/ConversationRow';
@@ -180,6 +181,7 @@ function Inbox({ runtime, mode }: { runtime: MessagingRuntime; mode: ModeKey }) 
 export default function Mensajes() {
   const { t } = useTranslation();
   const [mode, setMode] = useState<ModeKey>('social');
+  const { calls } = useCall();
   return (
     <Screen
       header={
@@ -189,13 +191,15 @@ export default function Mensajes() {
           leading={<BackButton />}
           actions={
             <>
-              <IconButton
-                icon="telefono"
-                label={t('calls.calls')}
-                onPress={() =>
-                  router.push({ pathname: '/mensajes/llamadas', params: { modo: mode } })
-                }
-              />
+              {calls ? (
+                <IconButton
+                  icon="telefono"
+                  label={t('calls.calls')}
+                  onPress={() =>
+                    router.push({ pathname: '/mensajes/llamadas', params: { modo: mode } })
+                  }
+                />
+              ) : null}
               <IconButton
                 icon="anadir"
                 label={t('messages.newChat')}

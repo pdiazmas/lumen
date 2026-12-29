@@ -1,8 +1,9 @@
 import type { Account, NotificationPrefs, SessionTokens } from '@lumen/contracts';
 import { secureValue } from './secureValue';
 
+export const SESSION_KEY = 'lumen.session';
 /** Tokens de la sesión abierta en este dispositivo. */
-export const tokenStorage = secureValue<SessionTokens>('lumen.session');
+export const tokenStorage = secureValue<SessionTokens>(SESSION_KEY);
 
 /** La cuenta de la sesión abierta, para abrir la app sin conexión. Se borra al cerrar sesión. */
 export const accountStorage = secureValue<Account>('lumen.account');

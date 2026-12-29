@@ -1,4 +1,4 @@
-import { EmptyState, Text } from '@lumen/ui';
+import { Button, EmptyState, Text } from '@lumen/ui';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -7,8 +7,8 @@ import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 /**
- * Muestra el chat solo cuando el cifrado está listo. En el navegador aún no hay núcleo
- * criptográfico: se explica en lugar de ofrecer un chat sin cifrar (D-29).
+ * Muestra el chat solo cuando el cifrado está listo. Donde no puede haberlo se explica, en lugar de
+ * ofrecer un chat sin cifrar (D-288).
  */
 export function MessagingGate({
   children,
@@ -16,7 +16,7 @@ export function MessagingGate({
   children: (runtime: MessagingRuntime) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { status, runtime } = useMessaging();
+  const { status, runtime, takeOver } = useMessaging();
   if (runtime) return children(runtime);
   if (status === 'unavailable')
     return (
@@ -24,6 +24,15 @@ export function MessagingGate({
         icon="candado"
         title={t('messages.unavailable')}
         text={t('messages.unavailableText')}
+      />
+    );
+  if (status === 'elsewhere')
+    return (
+      <EmptyState
+        icon="chat"
+        title={t('messages.elsewhere')}
+        text={t('messages.elsewhereText')}
+        action={<Button label={t('messages.useHere')} small onPress={() => takeOver?.()} />}
       />
     );
   if (status === 'outdated')

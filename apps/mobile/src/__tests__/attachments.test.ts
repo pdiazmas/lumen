@@ -1,4 +1,4 @@
-import { cacheName, downloadError } from '@/messaging/attachments';
+import { cacheName, downloadError } from '@/messaging/attachmentFormat';
 
 describe('Adjuntos descifrados en la caché (MSG-04)', () => {
   test('llevan un nombre legible y extensión según su tipo para que iOS los abra', () => {

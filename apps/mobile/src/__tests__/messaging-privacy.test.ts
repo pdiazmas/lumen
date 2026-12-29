@@ -3,7 +3,7 @@ import { uuidv7 } from '@lumen/crypto';
 import type { MessagingClient } from '@lumen/messaging/client';
 import type { MessagingRuntime, ModeRules } from '@/messaging/runtime';
 import { FakeMessagingServer } from '@/testing/messaging';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Privacidad del chat (auditoría, ronda 2): cada modo por separado y lo que se manda sin querer. */
 const id = (n: number) => `01900000-0000-7000-8000-00000000000${n}`;

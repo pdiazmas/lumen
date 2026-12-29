@@ -5,6 +5,7 @@ import { completeSignIn } from '@/api/completeSignIn';
 import { authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
 import { useAction } from '@/api/useAction';
+import { RememberBrowser } from '@/features/access/RememberBrowser';
 import { BackButton } from '@/shell/BackButton';
 import { HeroScreen } from '@/shell/HeroScreen';
 
@@ -51,6 +52,7 @@ export default function Entrar() {
         {t('auth.welcomeBack')}
       </Text>
       <Text tone="inkMuted">{t(supported ? 'auth.signInPasskey' : 'auth.codeHelp')}</Text>
+      <RememberBrowser />
       <StatusText variant="bodySm" message={error} />
     </HeroScreen>
   );

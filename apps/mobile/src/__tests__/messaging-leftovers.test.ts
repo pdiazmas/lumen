@@ -2,7 +2,7 @@ import type { ChatBody, ChatContent, ModeKey } from '@lumen/contracts';
 import type { MessagingClient } from '@lumen/messaging/client';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { FakeMessagingServer, TRIO } from '@/testing/messaging';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Lo que tiene que desaparecer del móvil aunque no se vea en ninguna pantalla (auditoría, ronda 6). */
 const [MARTA, LAIA, JORDI] = TRIO.map((p) => p.accountId) as [string, string, string];
