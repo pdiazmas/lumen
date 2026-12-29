@@ -60,6 +60,11 @@ export function noticeText(notice: Notice, t: TFunction, { euros, date }: Format
         title: t('center.notice.session', { device: notice.detail ?? '' }),
         subtitle: t('center.notice.sessionSub'),
       };
+    case 'seguridad.approval':
+      return {
+        title: t('center.notice.approval', { device: notice.detail ?? '' }),
+        subtitle: t('center.notice.approvalSub'),
+      };
     case 'seguridad.decision':
       return { title: t('center.notice.decision'), subtitle: t('center.notice.decisionSub') };
     case 'seguridad.measure':
@@ -295,6 +300,8 @@ export function noticeTarget(notice: Notice): Href {
     case 'seguridad.session':
       // Sin referencia ya está cerrada: lo que toca mirar es la contraseña y las passkeys.
       return notice.ref ? '/seguridad/sesiones' : '/seguridad';
+    case 'seguridad.approval':
+      return '/seguridad/aprobar';
     case 'seguridad.decision':
     case 'seguridad.measure':
     case 'seguridad.appeal':

@@ -141,14 +141,26 @@ export async function request<T extends z.ZodType = z.ZodVoid>(
   return answer === NO_BODY ? (undefined as z.infer<T>) : readAnswer(schema!, answer);
 }
 
-/** Bytes en bruto (copia cifrada): ni se interpretan ni se validan aquí, ya van cifrados. */
+/** Lo que tarda como mucho un archivo grande con mala cobertura (unos 100 KB por segundo). */
+const bodySize = (body: Uint8Array | Blob) => (body instanceof Blob ? body.size : body.length);
+const transferMs = (bytes: number) => Math.max(UPLOAD_TIMEOUT_MS, bytes / 100);
+
+/**
+ * Bytes en bruto (copia cifrada, adjuntos en la web): ni se interpretan ni se validan aquí, ya van
+ * cifrados. Más de `maxBytes` no se llega a bajar.
+ */
 export async function requestBytes(
   path: string,
-  { method = 'GET', body, token }: { method?: 'GET' | 'PUT'; body?: Uint8Array; token: string },
+  {
+    method = 'GET',
+    body,
+    token,
+    maxBytes = Infinity,
+  }: { method?: 'GET' | 'PUT'; body?: Uint8Array | Blob; token: string; maxBytes?: number },
 ): Promise<Uint8Array> {
   return timedFetch(
     `${API_URL}${path}`,
-    UPLOAD_TIMEOUT_MS,
+    transferMs(body ? bodySize(body) : Number.isFinite(maxBytes) ? maxBytes : 0),
     {
       method,
       headers: {
@@ -157,7 +169,11 @@ export async function requestBytes(
       },
       body: body as BodyInit | undefined,
     },
-    async (response) => new Uint8Array(await response.arrayBuffer()),
+    async (response) => {
+      if (Number(response.headers?.get('Content-Length')) > maxBytes)
+        throw new ApiError('PAYLOAD_TOO_LARGE', 'Llega más de lo anunciado');
+      return new Uint8Array(await response.arrayBuffer());
+    },
   );
 }
 

@@ -23,6 +23,13 @@ const USED_REFRESH_TTL_SECONDS = 7 * 24 * 3600;
 export const REFRESH_RETRY_SECONDS = 60;
 const VOIDED_AT = new Date(0);
 
+/**
+ * Marca de una sesión abierta desde el móvil (D-290): quien tiene ese móvil desbloqueado no ha
+ * probado que lea el correo ni que sepa la contraseña. Para lo delicado, la primera vez hace falta
+ * un código; después ya puede confirmarse desde el móvil.
+ */
+export const UNPROVEN_AT = new Date(0);
+
 export interface Principal {
   accountId: string;
   sessionId: string;
@@ -59,11 +66,12 @@ export class SessionService {
     accountId: string,
     device: DeviceInfo,
     proof?: (tx: IdentityTx) => Promise<boolean>,
+    confirmedAt: Date | null = null,
   ): Promise<SessionTokens> {
     return this.ctx.db.transaction(async (tx) => {
       await lockAccount(tx, accountId);
       if (proof && !(await proof(tx))) throw new LumenError('CHALLENGE_EXPIRED');
-      return this.insert(this.newId(), accountId, device, tx);
+      return this.insert(this.newId(), accountId, device, tx, confirmedAt);
     });
   }
 
@@ -95,6 +103,7 @@ export class SessionService {
     accountId: string,
     device: DeviceInfo,
     db: Pick<IdentityContext['db'], 'insert'>,
+    confirmedAt: Date | null = null,
   ): Promise<SessionTokens> {
     const now = this.ctx.clock.now();
     await db.insert(sessions).values({
@@ -104,6 +113,7 @@ export class SessionService {
       platform: device.platform,
       createdAt: now,
       lastSeenAt: now,
+      confirmedAt,
     });
     return this.issueTokens(id, now, db);
   }

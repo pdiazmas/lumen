@@ -10,6 +10,22 @@ export interface SharedFile {
   content: string | Uint8Array<ArrayBuffer>;
 }
 
+/** Entrega un archivo que ya está en el dispositivo: descarga en la web, hoja de compartir en el móvil. */
+export async function shareUri(
+  uri: string,
+  { name, mime, title }: { name: string; mime: string; title: string },
+): Promise<void> {
+  if (Platform.OS === 'web') download(uri, name);
+  else await Sharing.shareAsync(uri, { mimeType: mime, dialogTitle: title });
+}
+
+function download(url: string, name: string): void {
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  link.click();
+}
+
 /**
  * Entrega un archivo hecho en la app: descarga en la web y hoja de compartir en el móvil. El
  * archivo solo pasa por la caché el tiempo de entregarlo, porque suele llevar datos personales.
@@ -28,10 +44,7 @@ export async function shareFile({ name, mimeType, uti, content }: SharedFile): P
     return;
   }
   const url = URL.createObjectURL(new Blob([content], { type: mimeType }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = name;
-  link.click();
+  download(url, name);
   URL.revokeObjectURL(url);
 }
 

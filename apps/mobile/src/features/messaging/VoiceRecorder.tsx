@@ -6,12 +6,12 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio';
-import { File } from 'expo-file-system';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Linking, View } from 'react-native';
 import { useCall } from '@/calls/useCall';
 import { useMessaging } from '@/messaging/state';
+import { discard, portableAudio } from '@/messaging/localFile';
 import type { OutgoingFile } from '@/messaging/runtime';
 import { ProgressBar } from '@/shell/ProgressBar';
 import { clock } from '@/shell/clock';
@@ -25,11 +25,6 @@ const START_TIMEOUT_MS = 4000;
 async function releaseMicrophone() {
   if (useMessaging.getState().calls?.call) return;
   await setAudioModeAsync({ allowsRecording: false });
-}
-
-function deleteFile(uri: string) {
-  const file = new File(uri);
-  if (file.exists) file.delete();
 }
 
 interface VoiceRecorderProps {
@@ -73,7 +68,7 @@ export function VoiceRecorder({
       // Salir del chat grabando: el móvil vuelve a sonar por el altavoz y el audio no se queda.
       if (!unfinished.current) return;
       void releaseMicrophone().catch(() => undefined);
-      deleteFile(unfinished.current);
+      discard(unfinished.current);
     };
   }, [recorder, maxMs]);
 
@@ -107,14 +102,19 @@ export function VoiceRecorder({
     unfinished.current = null;
     onCancel();
     stop()
-      .then((uri) => uri && deleteFile(uri))
+      .then((uri) => uri && discard(uri))
       .catch(() => undefined);
   }
 
   async function send() {
     unfinished.current = null;
     const uri = await stop();
-    if (uri) onSend({ uri, type: 'voice', mime: 'audio/mp4', durationMs: Math.max(1, recorded) });
+    if (!uri) return;
+    onSend({
+      ...(await portableAudio(uri)),
+      type: 'voice',
+      durationMs: Math.max(1, Math.round(recorded)),
+    });
   }
 
   const state = denied

@@ -1,16 +1,21 @@
 import { decrypt, encrypt, packSealed, unpackSealed } from '@lumen/crypto';
 import { utf8Decode, utf8Encode } from '@lumen/messaging/client';
 import * as SecureStore from 'expo-secure-store';
+import { ApiError } from '@/api/client';
 import { backupApi } from '@/messaging/api';
 import {
+  adoptBackup,
   backupIfDue,
   backupNotice,
   backupNow,
   checkBackup,
+  ForeignBackupError,
   loadBackupSettings,
+  newLinkKey,
   NewerBackupError,
   removeBackup,
   restoreBackup,
+  shareBackup,
 } from '@/messaging/backup';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { FakeMessagingServer, TRIO } from '@/testing/messaging';
@@ -167,4 +172,40 @@ test('que otro móvil renueve la copia no la hace de este, aunque compartan mens
   await inTwoDays(back);
   expect(uploads).toBe(1);
   expect(await inside()).toHaveLength(3);
+});
+
+test('el móvil pasa los chats al navegador que deja entrar, que los recupera al arrancar (D-290)', async () => {
+  const linkKey = await newLinkKey();
+  await laia.sendText(MARTA, 'social', 'cuatro');
+  await marta.sync();
+  const sealed = await shareBackup(marta, linkKey);
+  const { key } = await loadBackupSettings(MARTA);
+  expect(sealed).not.toContain(key);
+
+  // En el navegador no hay nada de esa cuenta, y sin la clave del QR no se abre.
+  await SecureStore.deleteItemAsync(KEYCHAIN);
+  await expect(adoptBackup(MARTA, sealed, await newLinkKey())).rejects.toThrow();
+  await adoptBackup(MARTA, sealed, linkKey);
+  const browser = await server.runtime(MARTA, TRIO);
+  await backupIfDue(browser);
+  expect((await browser.history()).messages).toHaveLength(4);
+  expect(await loadBackupSettings(MARTA)).toMatchObject({ key, restore: false });
+});
+
+test('sin conexión se vuelve a intentar; una copia que ya no se abre se deja', async () => {
+  const linkKey = await newLinkKey();
+  await adoptBackup(MARTA, await shareBackup(marta, linkKey), linkKey);
+  const browser = await server.runtime(MARTA, TRIO);
+  jest.mocked(backupApi.info).mockRejectedValueOnce(new ApiError('NETWORK', ''));
+  await expect(backupIfDue(browser)).rejects.toThrow();
+  expect((await loadBackupSettings(MARTA)).restore).toBe(true);
+  stored = null;
+  await backupIfDue(browser);
+  expect((await loadBackupSettings(MARTA)).restore).toBe(false);
+});
+
+test('la copia de otro móvil no se pisa para pasar los chats', async () => {
+  const other = await server.runtime(MARTA, TRIO);
+  await expect(shareBackup(other, await newLinkKey())).rejects.toThrow(ForeignBackupError);
+  expect(uploads).toBe(1);
 });

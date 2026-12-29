@@ -2,6 +2,7 @@ import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or } from 'drizzle
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
+  approvals,
   closedContacts,
   otpChallenges,
   pendingLogins,
@@ -55,6 +56,7 @@ export class RetentionService {
     await db
       .delete(otpChallenges)
       .where(lt(otpChallenges.expiresAt, before(IDENTITY_RETENTION_DAYS.otp)));
+    await db.delete(approvals).where(lt(approvals.expiresAt, now));
     await db.delete(pendingLogins).where(lt(pendingLogins.expiresAt, now));
     await db.delete(webauthnChallenges).where(lt(webauthnChallenges.expiresAt, now));
     await db

@@ -1,11 +1,17 @@
 import {
+  ApprovalClaimRequestSchema,
+  LinkStartRequestSchema,
   OtpStartRequestSchema,
   OtpVerifyRequestSchema,
   PasskeyLoginRequestSchema,
   RefreshRequestSchema,
+  SecondFactorApprovalRequestSchema,
   SecondFactorLoginRequestSchema,
   type AccessMethods,
+  type ApprovalClaim,
+  type ApprovalStart,
   type AuthResult,
+  type LinkStart,
   type OtpStartResponse,
   type SessionTokens,
 } from '@lumen/contracts';
@@ -30,6 +36,9 @@ export const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000, getTracker: by
  * compartida) caben muchas, y un 429 aquí dejaría a todas sin sesión. Sigue contando por IP.
  */
 const REFRESH_THROTTLE = { default: { limit: 120, ttl: 60_000, getTracker: byIp } };
+
+/** El navegador pregunta cada pocos segundos si el móvil ya ha contestado. */
+const CLAIM_THROTTLE = { default: { limit: 90, ttl: 60_000, getTracker: byIp } };
 
 /** Rutas públicas de acceso: todas son necesarias antes de tener sesión. */
 @Public()
@@ -65,6 +74,34 @@ export class AuthController {
     @ZodBody(SecondFactorLoginRequestSchema) body: z.infer<typeof SecondFactorLoginRequestSchema>,
   ): Promise<AuthResult> {
     return this.identity.access.completeSecondFactor(body.pendingId, body.password);
+  }
+
+  /** Entrar con el móvil (D-290): el código que se enseña para que la app lo lea. */
+  @Post('link')
+  @HttpCode(200)
+  link(
+    @ZodBody(LinkStartRequestSchema) body: z.infer<typeof LinkStartRequestSchema>,
+  ): Promise<LinkStart> {
+    return this.identity.approvals.askToEnter(body.deviceName);
+  }
+
+  @Post('second-factor/approval')
+  @HttpCode(200)
+  askSecondFactor(
+    @ZodBody(SecondFactorApprovalRequestSchema)
+    body: z.infer<typeof SecondFactorApprovalRequestSchema>,
+  ): Promise<ApprovalStart> {
+    return this.identity.approvals.askSecondFactor(body.pendingId);
+  }
+
+  /** Sirve para todo lo que se aprueba desde el móvil: quien lo pidió tiene el `requestId`. */
+  @Post('approval')
+  @Throttle(CLAIM_THROTTLE)
+  @HttpCode(200)
+  claimApproval(
+    @ZodBody(ApprovalClaimRequestSchema) body: z.infer<typeof ApprovalClaimRequestSchema>,
+  ): Promise<ApprovalClaim> {
+    return this.identity.access.claimApproval(body.requestId);
   }
 
   @Post('passkey/options')

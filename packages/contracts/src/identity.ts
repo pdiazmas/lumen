@@ -199,6 +199,69 @@ export const SecondFactorLoginRequestSchema = z
   .object({ pendingId: z.string().min(16).max(64), password: z.string().min(1).max(128) })
   .strict();
 
+/**
+ * El móvil como autenticador (D-290): lo que un navegador pide y se aprueba desde la app. `requestId`
+ * es secreto y solo lo tiene quien lo pidió; `number`, lo que hay que escribir en el móvil para que
+ * nadie apruebe a ciegas una petición que no es suya.
+ */
+const REQUEST_ID = z.string().min(16).max(64);
+export const APPROVAL_KINDS = ['login', 'second_factor', 'confirm'] as const;
+const ApprovalKindSchema = z.enum(APPROVAL_KINDS);
+export type ApprovalKind = z.infer<typeof ApprovalKindSchema>;
+/** Diez letras y números sin los que se confunden: lo que se escribe a mano si no se puede escanear. */
+export const LINK_CODE_LENGTH = 10;
+const LinkCodeSchema = z.string().regex(/^[2-9A-HJKMNP-Z]{10}$/);
+/** La clave de la copia de los chats, cifrada en el móvil con otra que el servidor no ve. */
+const SealedChatsSchema = z.string().min(1).max(500);
+
+export const LinkStartRequestSchema = z.object({ deviceName: DeviceNameSchema }).strict();
+export const LinkStartSchema = z
+  .object({ requestId: REQUEST_ID, code: LinkCodeSchema, expiresAt: IsoDateTimeSchema })
+  .strict();
+export type LinkStart = z.infer<typeof LinkStartSchema>;
+export const SecondFactorApprovalRequestSchema = z.object({ pendingId: REQUEST_ID }).strict();
+export const ApprovalStartSchema = z
+  .object({
+    requestId: REQUEST_ID,
+    number: z.number().int().min(10).max(99),
+    expiresAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type ApprovalStart = z.infer<typeof ApprovalStartSchema>;
+
+export const ApprovalClaimRequestSchema = z.object({ requestId: REQUEST_ID }).strict();
+/** `result`: la sesión, si lo que se pedía era entrar. */
+export const ApprovalClaimSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('waiting') }).strict(),
+  z.object({ status: z.literal('denied') }).strict(),
+  z
+    .object({
+      status: z.literal('approved'),
+      result: AuthResultSchema.nullable(),
+      chats: SealedChatsSchema.nullable(),
+    })
+    .strict(),
+]);
+export type ApprovalClaim = z.infer<typeof ApprovalClaimSchema>;
+
+/** Lo que ve el móvil de una petición antes de decidir. */
+export const ApprovalSchema = z
+  .object({
+    id: IdSchema,
+    kind: ApprovalKindSchema,
+    deviceName: z.string(),
+    createdAt: IsoDateTimeSchema,
+    expiresAt: IsoDateTimeSchema,
+  })
+  .strict();
+export type Approval = z.infer<typeof ApprovalSchema>;
+export const LinkFindRequestSchema = z.object({ code: LinkCodeSchema }).strict();
+export const LinkApproveRequestSchema = LinkFindRequestSchema.extend({
+  chats: SealedChatsSchema.optional(),
+}).strict();
+export type LinkApproveRequest = z.infer<typeof LinkApproveRequestSchema>;
+export const ApproveRequestSchema = z.object({ number: ApprovalStartSchema.shape.number }).strict();
+
 export const RefreshRequestSchema = z
   .object({ refreshToken: z.string().min(16).max(128) })
   .strict();

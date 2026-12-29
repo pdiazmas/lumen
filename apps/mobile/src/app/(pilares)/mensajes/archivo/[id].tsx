@@ -1,5 +1,4 @@
 import { Button, IconButton, StatusText, Text } from '@lumen/ui';
-import * as Sharing from 'expo-sharing';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAction } from '@/api/useAction';
@@ -9,8 +8,10 @@ import { MessageRoute } from '@/features/messaging/MessageRoute';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { hasBody, isViewOnce, type StoredMessage, type WithBody } from '@/messaging/store';
+import { cacheName } from '@/messaging/attachmentFormat';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { shareUri } from '@/shell/shareFile';
 import { useFormatDate } from '@/shell/useFormatDate';
 
 type Media = WithBody<'attachment'>;
@@ -42,7 +43,7 @@ function Viewer({ runtime, message }: { runtime: MessagingRuntime; message: Medi
   const video = attachment.type === 'video';
   const title = t(video ? 'messages.video' : 'messages.photo');
   const share = useAction(async () => {
-    if (uri) await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: title });
+    if (uri) await shareUri(uri, { name: cacheName(attachment), mime: attachment.mime, title });
   });
   return (
     <Screen

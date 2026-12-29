@@ -8,7 +8,7 @@ import {
   type StoredMessage,
   HELD_PER_SENDER,
 } from '@/messaging/store';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /**
  * La base local sobre SQLite de verdad: lo que solo se ve con transacciones reales (ROB-01, 02, 09).

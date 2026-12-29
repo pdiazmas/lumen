@@ -24,9 +24,7 @@ import {
 } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
 
-/** En el navegador no hay chat (D-278): ahí el interruptor de los mensajes no haría nada. */
-const isShown = (topic: NotificationTopic) =>
-  topic === 'messages' ? Platform.OS !== 'web' : isCompiled(topic);
+const isShown = (topic: NotificationTopic) => topic === 'messages' || isCompiled(topic);
 
 /** El permiso de notificaciones del teléfono, también si se cambia en sus ajustes y se vuelve. */
 function useNotificationPermission() {

@@ -13,6 +13,7 @@ import { isUntrusted, NotSentError, sendErrorKey } from '@/messaging/sendFailure
 import { useChangedIdentity, usePeerNotice } from '@/messaging/state';
 import type { StoredMessage } from '@/messaging/store';
 import { takeChatDraft } from '@/shell/chatDraft';
+import { onEnter } from '@/shell/webKeyboard';
 import { useBodyText } from './bodyText';
 import type { ChatScope } from './ChatSettingsScreen';
 import { OffensiveWarning } from './OffensiveWarning';
@@ -324,6 +325,7 @@ export function Composer({
             onChangeText={setText}
             maxLength={MAX_TEXT_LENGTH}
             multiline
+            onKeyPress={onEnter(() => void send())}
             editable={!blocked}
           />
         </View>

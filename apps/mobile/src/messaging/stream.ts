@@ -2,6 +2,8 @@ import { parseResponse, StreamServerMessageSchema } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
 
 const STREAM_PATH = '/v1/messaging/stream';
+/** En la web la API está en el mismo sitio que la página, y no todos los navegadores admiten rutas sueltas. */
+const streamUrl = () => (API_URL || window.location.origin).replace(/^http/, 'ws') + STREAM_PATH;
 const RETRY_MS = [1_000, 2_000, 5_000, 15_000, 30_000];
 /** Lo que se espera el saludo del servidor antes de dar la conexión por colgada. */
 const READY_WAIT_MS = 5_000;
@@ -64,7 +66,7 @@ export function connectStream(
     const token = getToken();
     if (closed || asleep || !token) return;
     let greeted = false;
-    const current = new WebSocket(API_URL.replace(/^http/, 'ws') + STREAM_PATH);
+    const current = new WebSocket(streamUrl());
     socket = current;
     current.onopen = () => current.send(JSON.stringify({ type: 'auth', accessToken: token }));
     current.onmessage = (event) => {
