@@ -13,8 +13,8 @@ const STEPS = ['step1', 'step2', 'step3'] as const;
 
 /**
  * Avisos con la app cerrada sin la cuenta de desarrollador de Apple (NUC-16, D-287): los recibe una
- * web añadida a la pantalla de inicio, que se une a esta sesión con un código. Si el servidor no los
- * ofrece, no se enseña nada.
+ * web añadida a la pantalla de inicio, que se une a esta sesión con un código que ya lleva puesto. Si
+ * el servidor no los ofrece, no se enseña nada.
  */
 export function AwayNotices() {
   const { t } = useTranslation();
@@ -70,6 +70,17 @@ export function AwayNotices() {
               <Text key={step}>{`${i + 1}. ${t(`safety.away.${step}`)}`}</Text>
             ))}
           </View>
+          <Button
+            label={t('safety.away.open')}
+            variant="solid"
+            block
+            onPress={() =>
+              void Linking.openURL(`${API_URL}/avisos/#codigo=${offer.code}`).catch(() =>
+                setFailed(true),
+              )
+            }
+          />
+          <Text tone="inkMuted">{t('safety.away.code')}</Text>
           <Text
             variant="titleLg"
             selectable
@@ -79,12 +90,6 @@ export function AwayNotices() {
             {offer.code}
           </Text>
           <CopyButton label={t('safety.away.copy')} text={offer.code} />
-          <Button
-            label={t('safety.away.open')}
-            variant="solid"
-            block
-            onPress={() => void Linking.openURL(`${API_URL}/avisos/`).catch(() => setFailed(true))}
-          />
         </Sheet>
       ) : null}
     </ListSection>
