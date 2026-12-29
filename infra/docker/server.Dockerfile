@@ -1,13 +1,15 @@
-# Imagen del servidor de LUMEN. Construcción en dos etapas, usuario sin privilegios y sistema de archivos de solo lectura.
+# Imagen del servidor de LUMEN, que también sirve la app para el navegador. Construcción en dos etapas, usuario sin privilegios y sistema de archivos de solo lectura.
 FROM node:24-alpine AS build
 WORKDIR /repo
 RUN corepack enable
 # El servidor no usa el motor de mensajería del móvil: no hace falta Rust para compilar la imagen.
 ENV LUMEN_CRYPTO_WASM=skip
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@lumen/server..." \
- && pnpm --filter "@lumen/server..." build \
+RUN pnpm install --frozen-lockfile --filter "@lumen/server..." --filter "@lumen/mobile..." \
+ && pnpm --filter "@lumen/server..." --filter "@lumen/mobile^..." build \
  && pnpm --filter @lumen/server --prod deploy --legacy /out
+# Sin dirección, la web llama al mismo sitio que la sirve.
+RUN EXPO_PUBLIC_API_URL= CI=1 EXPO_NO_TELEMETRY=1 pnpm --filter @lumen/mobile export:web --output-dir /web
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
@@ -19,6 +21,8 @@ RUN apk upgrade --no-cache \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=build --chown=node:node /out /app
+COPY --from=build --chown=node:node /web /app/web
+ENV WEB_DIR=/app/web
 # El código ya compilado va en la imagen: al despertar, el servidor tarda unos segundos menos.
 ENV NODE_COMPILE_CACHE=/app/.cache
 RUN install -d -o node -g node .cache

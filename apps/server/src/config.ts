@@ -45,6 +45,8 @@ export const EnvSchema = z.object({
    * final de `X-Forwarded-For`. De menos, todos comparten límites; de más, cualquiera se inventa la suya.
    */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
+  /** Carpeta con la app compilada para el navegador. Vacío = el servidor solo es la API. */
+  WEB_DIR: z.string().optional(),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
   /** Con todas las bases en el mismo PostgreSQL, de aquí sale la de cada módulo. */
@@ -143,6 +145,8 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   bodyLimit: string;
   corsOrigins: string[];
+  /** La app para el navegador, si se sirve desde aquí. */
+  webDir?: string;
   /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
   trustedProxies: number;
   videoMaxWidth: number;
@@ -399,6 +403,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
+    webDir: e.WEB_DIR,
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
     databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,
