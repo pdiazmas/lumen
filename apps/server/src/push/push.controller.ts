@@ -32,8 +32,9 @@ export class PushController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PushTokenSchema) body: PushToken,
   ): Promise<void> {
-    // Sin avisos configurados no serviría de nada: no se guarda.
-    if (this.gate.apns) await this.identity.pushTokens.register(me, body);
+    // La app ha de saber que por Apple no le llegaría nada: entonces los recoge ella (D-293).
+    if (!this.gate.apns) throw new LumenError('NOT_FOUND');
+    await this.identity.pushTokens.register(me, body);
   }
 
   /** Pública: la llave con la que el navegador reconoce los avisos de este servidor. */

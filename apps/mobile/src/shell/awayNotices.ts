@@ -1,10 +1,11 @@
-import { LocaleSchema } from '@lumen/contracts';
+import { LocaleSchema, type Locale } from '@lumen/contracts';
 import * as Notifications from 'expo-notifications';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Platform } from 'react-native';
 import { API_URL } from '@/api/client';
 import { safetyApi } from '@/api/safety';
+import { unlessGone } from '@/api/unlessGone';
 import { useSession } from '@/state/session';
 import { noticeCollector } from '../../modules/lumen-notices';
 import { i18n } from './i18n';
@@ -14,16 +15,36 @@ let starting: Promise<void> | null = null;
 /** La dirección ya dicha al servidor en esta apertura. */
 let told: string | null = null;
 
-/** Con la cuenta de desarrollador, Apple avisa al iPhone; sin ella no le da dirección. */
-const appleAddress = () =>
-  Notifications.getDevicePushTokenAsync().then(
+/** Lo que se espera a Apple: puede no contestar, ni siquiera que no. */
+const APPLE_ANSWERS_WITHIN = 10_000;
+
+/** La dirección de este iPhone en Apple. Sin la cuenta de desarrollador no suele darla. */
+async function appleAddress(): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), APPLE_ANSWERS_WITHIN);
+  });
+  const address = Notifications.getDevicePushTokenAsync().then(
     ({ data }) => String(data).toLowerCase(),
     () => null,
   );
+  return Promise.race([address, late]).finally(() => clearTimeout(timer));
+}
+
+/** Si los avisos le llegan por Apple: hace falta su dirección y que el servidor pueda usarla. */
+async function reachedByApple(language: Locale): Promise<boolean> {
+  const token = await appleAddress();
+  if (!token) return false;
+  if (`${token}:${language}` === told) return true;
+  const sent = safetyApi.setPushToken({ token, language }).then(() => true);
+  if (!(await unlessGone(sent))) return false;
+  told = `${token}:${language}`;
+  return true;
+}
 
 /**
  * Pone en marcha los avisos con la app cerrada en este iPhone (NUC-16). No pide permiso: solo si ya
- * está dado. Si Apple no le da dirección, abre un buzón que el propio iPhone consulta (D-293).
+ * está dado. Si por Apple no le llegan, abre un buzón que el propio iPhone consulta (D-293).
  */
 export function startAwayNotices(): Promise<void> {
   starting ??= start().finally(() => {
@@ -37,15 +58,8 @@ async function start(): Promise<void> {
   if (Platform.OS !== 'ios' || !account) return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   const language = LocaleSchema.catch('es').parse(i18n.language);
-  const token = await appleAddress();
   const collector = noticeCollector();
-  if (token) {
-    if (`${token}:${language}` === told) return;
-    await safetyApi.setPushToken({ token, language });
-    told = `${token}:${language}`;
-    collector?.close();
-    return;
-  }
+  if (await reachedByApple(language)) return collector?.close();
   const owner = `${account}:${language}`;
   if (!collector || collector.owner() === owner) return;
   const { key } = await safetyApi.openNoticeMailbox({ language });

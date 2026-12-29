@@ -59,6 +59,12 @@ describe('avisos con la app cerrada, recogidos por el iPhone (NUC-16, D-293)', (
     await ask('otra', 404);
   });
 
+  test('sin la cuenta de Apple, su dirección no se admite y la app lo sabe', async () => {
+    const laia = await signUpUser(app, env, 'laiapuig');
+    const address = { token: 'ab'.repeat(32), language: 'es' };
+    await http().put('/v1/push-token').set(laia.auth).send(address).expect(404);
+  });
+
   test('sin sesión no se consigue una llave, y sin llave no se pregunta', async () => {
     await http().post('/v1/notice-mailbox').send({ language: 'es' }).expect(401);
     await http().get('/v1/notice-mailbox').query({ after: '2026-12-29T12:00:00.000Z' }).expect(404);

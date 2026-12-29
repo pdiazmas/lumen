@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn } from '@/testing/router';
-import { stopAwayNotices } from '@/shell/awayNotices';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { startAwayNotices, stopAwayNotices } from '@/shell/awayNotices';
 import { noticeCollector } from '../../modules/lumen-notices';
 
 const permission = jest.mocked(Notifications.getPermissionsAsync);
@@ -27,7 +27,7 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     stopAwayNotices();
     jest.mocked(noticeCollector).mockReturnValue(null);
     permission.mockResolvedValue({ granted: true } as never);
-    address.mockClear();
+    address.mockReset().mockRejectedValue(new Error('aps-environment'));
     return signedIn();
   });
   const sent = (calls: { path: string; body?: unknown }[], path: string) =>
@@ -68,6 +68,29 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     ]);
     stopAwayNotices();
     expect(collector.owner()).toBeNull();
+  });
+
+  test('con dirección pero un servidor sin Apple, también abre su buzón', async () => {
+    address.mockResolvedValue({ type: 'ios', data: DATA });
+    const collector = iphone();
+    mockServer({
+      '/v1/push-token': [serverFailure(404, 'NOT_FOUND')],
+      '/v1/notice-mailbox': [{ key: KEY }],
+    });
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await waitFor(() => expect(collector.open).toHaveBeenCalled());
+  });
+
+  test('si Apple no contesta, no se queda esperando', async () => {
+    jest.useFakeTimers();
+    address.mockReturnValue(new Promise(() => undefined));
+    const collector = iphone();
+    mockServer({ '/v1/notice-mailbox': [{ key: KEY }] });
+    const started = startAwayNotices();
+    await jest.advanceTimersByTimeAsync(10_000);
+    await started;
+    expect(collector.open).toHaveBeenCalled();
+    jest.useRealTimers();
   });
 
   test('el permiso se pide desde los ajustes de la app', async () => {
