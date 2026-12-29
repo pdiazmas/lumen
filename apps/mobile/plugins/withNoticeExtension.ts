@@ -104,7 +104,7 @@ const withCore: ConfigPlugin = (config) =>
     const block = `
 target '${NAME}' do
   platform :ios, '${IOS_VERSION}'
-  pod 'LumenCrypto/Core', :path => '../modules/lumen-crypto/ios'
+  pod 'LumenCryptoCore', :path => '../modules/lumen-crypto/ios'
 end
 `;
     if (!edited.modResults.contents.includes(block)) edited.modResults.contents += block;

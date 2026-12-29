@@ -1,4 +1,4 @@
-import LumenCrypto
+import LumenCryptoCore
 import UserNotifications
 
 /// iOS la arranca con cada aviso de un mensaje, con la app cerrada. Cambia el texto genérico por quién
