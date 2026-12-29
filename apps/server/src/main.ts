@@ -2,6 +2,9 @@ import { FlagService } from '@lumen/flags';
 import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
 import { loadConfig, unknownVariables, type AppConfig } from './config';
+import { CENTER_SOURCES, centerFor, type PillarSource } from './center/center.controller';
+import { ApnsSender } from './push/apns';
+import { PushNotices } from './push/push-notices';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
@@ -31,6 +34,8 @@ import { Logger } from '@nestjs/common';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
 const TASKS_EVERY_MS = 3_600_000;
+/** Lo que puede tardar en sonar un aviso que no es un mensaje. */
+const PUSH_EVERY_MS = 5 * 60_000;
 /** Lo más que puede tardar en llegar una petición entera. */
 const UPLOAD_MAX_MS = 3_600_000;
 /**
@@ -120,6 +125,20 @@ async function main() {
     await followPauses(flags, staff);
     await rememberOutcomes(messageOutcomes, staff);
   }
+  const push =
+    identity && config.apns
+      ? new PushNotices(identity, new ApnsSender(config.apns), async (target) =>
+          (
+            await centerFor(
+              identity,
+              app.get<PillarSource[]>(CENTER_SOURCES),
+              flags,
+              target.accountId,
+            )
+          ).notices(target),
+        )
+      : undefined;
+  if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
@@ -143,6 +162,15 @@ async function main() {
       setTimeout(cutHalfSent, HALF_SENT_GRACE_MS).unref();
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
+  }
+  if (push) {
+    const sweep = () =>
+      push
+        .sweep()
+        .catch((error: unknown) =>
+          logger.warn({ error: safeError(error) }, 'No han salido todos los avisos push'),
+        );
+    setInterval(() => void sweep(), PUSH_EVERY_MS).unref();
   }
   // Las pruebas de una denuncia duran lo que su caso, y eso solo lo sabe la moderación.
   const holding: EvidenceHold = async (refs) =>

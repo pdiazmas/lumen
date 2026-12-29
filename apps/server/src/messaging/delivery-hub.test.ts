@@ -46,6 +46,18 @@ const connectDevice = async () => {
 };
 
 describe('Canal de avisos', () => {
+  test('solo se avisa al móvil del que no está conectado, y si lo merece (NUC-16)', async () => {
+    const away: string[] = [];
+    hub.onAway = (sessionId) => away.push(sessionId);
+    hub.notify('a', 1);
+    hub.notify('a', 1, 's');
+    expect(away).toEqual(['s']);
+    const socket = await connectDevice();
+    hub.notify('a', 1, 's');
+    await once(socket, 'message');
+    expect(away).toEqual(['s']);
+  });
+
   test('el cuarto canal de un móvil cierra el más antiguo, y los avisos siguen llegando (SEG-98)', async () => {
     const first = await connectDevice();
     const closed = once(first, 'close');

@@ -7394,6 +7394,154 @@
         }
       }
     },
+    "/v1/push-token": {
+      "put": {
+        "summary": "Recibir avisos en este iPhone con la app cerrada",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64,200}$"
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "es",
+                      "ca",
+                      "en"
+                    ]
+                  }
+                },
+                "required": [
+                  "token",
+                  "language"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "RECOVERY_CLOSED",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/freeze": {
       "post": {
         "summary": "Bloqueo de emergencia",
@@ -11018,6 +11166,12 @@
                     },
                     "minItems": 1,
                     "maxItems": 20
+                  },
+                  "alert": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [

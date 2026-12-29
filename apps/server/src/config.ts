@@ -131,6 +131,13 @@ export const EnvSchema = z.object({
   SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
+  /** Avisos con la app cerrada en iPhone: llave .p8 de Apple (tal cual o en base64) y sus datos. */
+  APNS_KEY: pasted.optional(),
+  APNS_KEY_ID: credential.optional(),
+  APNS_TEAM_ID: credential.optional(),
+  APNS_TOPIC: credential.optional(),
+  /** Solo para una app instalada desde Xcode; la de TestFlight y la tienda usan la de verdad. */
+  APNS_SANDBOX: z.enum(['true', 'false']).optional(),
   /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
   DIDIT_API_KEY: credential.optional(),
   DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
@@ -142,6 +149,8 @@ export const EnvSchema = z.object({
 
 export interface AppConfig {
   env: 'development' | 'test' | 'preview' | 'production';
+  /** Avisos en iPhone con la app cerrada; sin él no salen. */
+  apns?: ApnsConfig;
   /** Buzón simulado de códigos: abierto en desarrollo, con clave en `preview`, inexistente en el resto. */
   devOutbox?: { key?: string };
   port: number;
@@ -224,6 +233,15 @@ export interface S3Config {
   secretAccessKey: string;
 }
 
+export interface ApnsConfig {
+  /** En PEM. */
+  key: string;
+  keyId: string;
+  teamId: string;
+  topic: string;
+  sandbox: boolean;
+}
+
 export interface DiditConfig {
   apiKey: string;
   workflowId: string;
@@ -262,6 +280,19 @@ function s3Config(e: EnvValues): S3Config | undefined {
     bucket: e.S3_BUCKET,
     accessKeyId: e.S3_ACCESS_KEY,
     secretAccessKey: e.S3_SECRET_KEY,
+  };
+}
+
+function apnsConfig(e: EnvValues): ApnsConfig | undefined {
+  const names = ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_TOPIC'] as const;
+  if (!complete(e, 'los avisos en iPhone', ...names)) return undefined;
+  const { APNS_KEY: key } = e;
+  return {
+    key: key.includes('PRIVATE KEY') ? key : Buffer.from(key, 'base64').toString('utf8'),
+    keyId: e.APNS_KEY_ID,
+    teamId: e.APNS_TEAM_ID,
+    topic: e.APNS_TOPIC,
+    sandbox: e.APNS_SANDBOX === 'true',
   };
 }
 
@@ -472,6 +503,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
         }
       : undefined,
     email: emailConfig(e),
+    apns: apnsConfig(e),
     sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,

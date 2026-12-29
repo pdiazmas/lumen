@@ -2657,7 +2657,7 @@
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. If you allow notifications, Apple receives your phone’s address and a generic text that does not say what the notification is about or who it is from. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
           },
           {
             "heading": "How long we keep it",

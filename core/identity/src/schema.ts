@@ -1,4 +1,5 @@
 import {
+  type Locale,
   type NotificationPrefs,
   LOCATION_SHARING,
   MESSAGE_PERMISSIONS,
@@ -349,6 +350,16 @@ export const notificationPrefs = identity.table('notification_prefs', {
   /** Última vez que abrió el centro de avisos (TRV-04). */
   seenAt: ts('seen_at'),
   updatedAt: ts('updated_at').notNull(),
+});
+
+/** Dirección de Apple del móvil de una sesión, para avisarle con la app cerrada (NUC-16). */
+export const pushTokens = identity.table('push_tokens', {
+  sessionId: uuid('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  language: text('language').$type<Locale>().notNull(),
+  noticedAt: ts('noticed_at').notNull(),
 });
 
 /** Recuperaciones de cuenta (NUC-14). El identificador que tiene el usuario solo se guarda como huella. */

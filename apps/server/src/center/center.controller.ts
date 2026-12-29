@@ -28,6 +28,33 @@ export interface PillarSource {
 }
 export const CENTER_SOURCES = Symbol('CENTER_SOURCES');
 
+const logger = new Logger('center');
+
+/**
+ * El centro de una cuenta, con los pilares encendidos para ella. Sin la edad verificada, Banco, Citas
+ * y Trabajo tampoco asoman en Inicio ni en los avisos (NUC-06): el guard de sus rutas no cubre lo
+ * que el Núcleo compone con sus datos.
+ */
+export async function centerFor(
+  { notificationPrefs, directory }: Identity,
+  sources: PillarSource[],
+  flags: FlagService,
+  accountId: string,
+  city?: string,
+) {
+  const [profile] = await directory.profiles([accountId]);
+  const allowed = (pillar: Pillar) =>
+    flags.isPillarEnabled(pillar, city ? { city } : {}) &&
+    (profile?.verified === true || !ADULT_PILLARS.has(pillar));
+  return createCenter({
+    sources: sources.filter((s) => s.pillar === null || allowed(s.pillar)).map((s) => s.source),
+    seen: notificationPrefs,
+    topics: async (id) => (await notificationPrefs.get(id)).topics,
+    onFailure: (topic, error) =>
+      logger.warn({ topic, error: error instanceof Error ? error.name : 'unknown' }),
+  });
+}
+
 const READ_THROTTLE = perHour(1200);
 
 /**
@@ -36,34 +63,14 @@ const READ_THROTTLE = perHour(1200);
  */
 @Controller('v1')
 export class CenterController {
-  private readonly logger = new Logger('center');
-
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
     @Inject(CENTER_SOURCES) private readonly sources: PillarSource[],
     private readonly flags: FlagService,
   ) {}
 
-  /**
-   * Sin la edad verificada, Banco, Citas y Trabajo tampoco asoman en Inicio ni en los avisos
-   * (NUC-06): el guard de sus rutas no cubre lo que el Núcleo compone con sus datos.
-   */
-  private async center(city: string | undefined, accountId: string) {
-    const context = city ? { city } : {};
-    const { notificationPrefs } = this.identity;
-    const [profile] = await this.identity.directory.profiles([accountId]);
-    const allowed = (pillar: Pillar) =>
-      this.flags.isPillarEnabled(pillar, context) &&
-      (profile?.verified === true || !ADULT_PILLARS.has(pillar));
-    return createCenter({
-      sources: this.sources
-        .filter((s) => s.pillar === null || allowed(s.pillar))
-        .map((s) => s.source),
-      seen: notificationPrefs,
-      topics: async (accountId) => (await notificationPrefs.get(accountId)).topics,
-      onFailure: (topic, error) =>
-        this.logger.warn({ topic, error: error instanceof Error ? error.name : 'unknown' }),
-    });
+  private center(city: string | undefined, accountId: string) {
+    return centerFor(this.identity, this.sources, this.flags, accountId, city);
   }
 
   @Get('home')

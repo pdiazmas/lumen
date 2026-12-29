@@ -34,6 +34,7 @@ export const IDENTITY_COPY: CopyCoverage = {
     otp_challenges: 'códigos de un solo uso, que se borran en un día',
     pending_logins: 'entradas a medias, que caducan en minutos',
     webauthn_challenges: 'retos al azar de las passkeys, que caducan en minutos',
+    push_tokens: 'dirección técnica del móvil en Apple, que no dice nada de la persona',
     session_tokens: 'huellas de las llaves de cada sesión: no dicen nada y no deben salir',
     closed_contacts: 'huellas de contactos de cuentas que ya no existen',
     used_perks: 'huellas de contactos de cuentas que ya no existen',

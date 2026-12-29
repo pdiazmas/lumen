@@ -2657,7 +2657,7 @@
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Si permites las notificaciones, Apple recibe la dirección de tu móvil y un texto genérico, sin decir de qué ni de quién es el aviso. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
           },
           {
             "heading": "Cuánto los guardamos",

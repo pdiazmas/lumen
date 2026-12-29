@@ -7,6 +7,7 @@ import {
   RecoveryStatusSchema,
   type Locale,
   type NotificationPrefs,
+  type PushToken,
   type UnfreezeRequest,
 } from '@lumen/contracts';
 import { authedRequest } from '@/state/session';
@@ -29,6 +30,7 @@ export const safetyApi = {
       body,
       schema: NotificationPrefsSchema,
     }),
+  setPushToken: (body: PushToken) => authedRequest('/v1/push-token', { method: 'PUT', body }),
   freeze: () => authedRequest('/v1/account/freeze', { method: 'POST' }),
   unfreeze: (body: UnfreezeRequest) =>
     authedRequest('/v1/account/unfreeze', { method: 'POST', body }),

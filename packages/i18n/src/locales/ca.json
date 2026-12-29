@@ -2657,7 +2657,7 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Si permets les notificacions, Apple rep l’adreça del teu mòbil i un text genèric, sense dir de què ni de qui és l’avís. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
           },
           {
             "heading": "Quant de temps les desem",

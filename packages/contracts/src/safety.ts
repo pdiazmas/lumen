@@ -49,6 +49,12 @@ export const NotificationPrefsSchema = z
     lockScreenContent: z.boolean(),
   })
   .strict();
+/** El móvil que quiere avisos con la app cerrada. De momento, solo iPhone. */
+export const PushTokenSchema = z
+  .object({ token: z.string().regex(/^[0-9a-f]{64,200}$/), language: LocaleSchema })
+  .strict();
+export type PushToken = z.infer<typeof PushTokenSchema>;
+
 export type NotificationPrefs = z.infer<typeof NotificationPrefsSchema>;
 export const NOTIFICATION_DEFAULTS: NotificationPrefs = {
   topics: Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, true])) as Record<
