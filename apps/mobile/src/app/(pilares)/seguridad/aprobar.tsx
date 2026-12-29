@@ -6,7 +6,7 @@ import { Platform } from 'react-native';
 import { approvalsApi } from '@/api/approvals';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { LinkBrowser } from '@/features/access/LinkBrowser';
-import { PendingApproval } from '@/features/access/PendingApproval';
+import { PendingApproval, type Decision } from '@/features/access/PendingApproval';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -17,7 +17,7 @@ const POLL_MS = 4_000;
 function Approvals() {
   const { t } = useTranslation();
   const { data, failed, reload } = useFocusedResource(approvalsApi.pending);
-  const [done, setDone] = useState<'linked' | 'approved' | 'rejected' | null>(null);
+  const [done, setDone] = useState<'linked' | Decision | null>(null);
   useFocusEffect(
     useCallback(() => {
       const timer = setInterval(() => void reload(), POLL_MS);
@@ -31,13 +31,16 @@ function Approvals() {
       onRefresh={reload}
       header={<ScreenHeader title={t('approve.title')} leading={<BackButton />} />}
     >
-      <StatusText tone="inkMuted" message={done && t(`approve.done.${done}`)} />
+      <StatusText
+        tone={done === 'wrongNumber' ? 'danger' : 'inkMuted'}
+        message={done && t(`approve.done.${done}`)}
+      />
       {data?.map((approval) => (
         <PendingApproval
           key={approval.id}
           approval={approval}
-          onDecided={(approved) => {
-            setDone(approved ? 'approved' : 'rejected');
+          onDecided={(as) => {
+            setDone(as);
             void reload();
           }}
         />

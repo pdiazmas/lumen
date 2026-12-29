@@ -354,7 +354,6 @@
     "number": "Número del navegador",
     "approve": "Aprova",
     "notMe": "No he estat jo",
-    "wrongNumber": "Aquest no és el número. La petició queda rebutjada: demana’n una altra al navegador.",
     "gone": "Aquesta petició ja no val. Demana’n una altra al navegador.",
     "kind": {
       "login": "Entrar a «{{device}}»",
@@ -362,6 +361,7 @@
       "confirm": "Confirmar un canvi des de «{{device}}»"
     },
     "done": {
+      "wrongNumber": "Aquest no és el número. La petició queda rebutjada: demana’n una altra al navegador.",
       "linked": "Fet: aquest navegador ja és dins.",
       "approved": "Aprovat.",
       "rejected": "Rebutjat. Si no havies demanat res, canvia la teva contrasenya de dos passos i mira les teves sessions."
@@ -1075,7 +1075,7 @@
     "pendingBackup": "Tens una còpia dels teus xats",
     "pendingBackupText": "Encara no l’has recuperat en aquest dispositiu. Fins que la recuperis o la substitueixis no se’n farà cap de nova.",
     "seeBackup": "Mostra la còpia",
-    "restoreHere": "Aquest mòbil en desa el codi: no cal escriure’l.",
+    "restoreHere": "El seu codi està desat aquí: no cal escriure’l.",
     "restoreNewer": "La còpia es va fer amb una versió més nova de LUMEN. Actualitza l’app i torna-ho a provar.",
     "restoreSkipped_one": "Falta {{count}} element que aquesta versió no entén. Actualitza l’app i recupera la còpia una altra vegada.",
     "restoreSkipped_other": "Falten {{count}} elements que aquesta versió no entén. Actualitza l’app i recupera la còpia una altra vegada.",

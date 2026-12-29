@@ -144,9 +144,11 @@ export function useMessagingLifecycle() {
   const expelled = useSession((s) => s.expelled);
   /** Se han dejado los chats de una sesión que cerró el servidor. */
   const kept = useRef(false);
+  const last = useRef<string>(undefined);
 
   useEffect(() => {
     if (!accountId) return;
+    last.current = accountId;
     return acquire(accountId);
   }, [accountId]);
 
@@ -161,6 +163,8 @@ export function useMessagingLifecycle() {
     if (expelled) return;
     void import('./localStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
     void import('./attachments').then(({ wipeAttachmentFiles }) => wipeAttachmentFiles());
+    const mine = last.current;
+    if (mine) void import('./backup').then(({ forgetBackupKey }) => forgetBackupKey(mine));
   }, [signedOut, expelled]);
 }
 
