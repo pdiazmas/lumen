@@ -9,7 +9,7 @@ const URL = '/ajustes/notificaciones';
 describe('avisos con la app cerrada, por la web (NUC-16, D-287)', () => {
   beforeEach(signedIn);
 
-  test('da un código y abre la página donde se pega', async () => {
+  test('abre la página con el código ya puesto (D-292)', async () => {
     const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     mockServer({
       [LINK]: [
@@ -21,7 +21,7 @@ describe('avisos con la app cerrada, por la web (NUC-16, D-287)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Activar' }));
     expect(await screen.findByText('ABCD2345')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Abrir la página' }));
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/avisos\/$/));
+    expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/avisos\/#codigo=ABCD2345$/));
     open.mockRestore();
   });
 

@@ -6,10 +6,9 @@ const TEXTS = {
   es: {
     title: 'Avisos de LUMEN',
     install: 'Para que el iPhone te avise, añade antes esta página a la pantalla de inicio:',
-    install1: 'Toca el botón de compartir del navegador.',
+    install1: 'Toca el botón de compartir. En los iPhone más nuevos está en el menú «···».',
     install2: 'Elige «Añadir a pantalla de inicio».',
-    install3:
-      'Abre «Avisos» desde la pantalla de inicio y pega el código que has copiado en LUMEN.',
+    install3: 'Vuelve a la pantalla de inicio y abre «Avisos».',
     unsupported:
       'Este navegador no puede recibir avisos. En un iPhone hace falta iOS 16.4 o posterior.',
     code: 'Código de LUMEN',
@@ -27,9 +26,9 @@ const TEXTS = {
   ca: {
     title: 'Avisos de LUMEN',
     install: 'Perquè l’iPhone t’avisi, afegeix abans aquesta pàgina a la pantalla d’inici:',
-    install1: 'Toca el botó de compartir del navegador.',
+    install1: 'Toca el botó de compartir. Als iPhone més nous és al menú «···».',
     install2: 'Tria «Afegir a la pantalla d’inici».',
-    install3: 'Obre «Avisos» des de la pantalla d’inici i enganxa el codi que has copiat a LUMEN.',
+    install3: 'Torna a la pantalla d’inici i obre «Avisos».',
     unsupported: 'Aquest navegador no pot rebre avisos. En un iPhone cal iOS 16.4 o posterior.',
     code: 'Codi de LUMEN',
     where: 'És a LUMEN, a Configuració, Notificacions. Val mitja hora.',
@@ -47,9 +46,9 @@ const TEXTS = {
   en: {
     title: 'LUMEN notifications',
     install: 'For your iPhone to notify you, first add this page to the Home Screen:',
-    install1: 'Tap the browser’s share button.',
+    install1: 'Tap the share button. On newer iPhones it is in the “···” menu.',
     install2: 'Choose “Add to Home Screen”.',
-    install3: 'Open “Avisos” from the Home Screen and paste the code you copied in LUMEN.',
+    install3: 'Go back to the Home Screen and open “Avisos”.',
     unsupported:
       'This browser cannot receive notifications. On an iPhone you need iOS 16.4 or later.',
     code: 'LUMEN code',
@@ -88,6 +87,12 @@ function show(id) {
   for (const section of ['install', 'unsupported', 'link', 'linked'])
     el(section).hidden = section !== id;
 }
+
+/**
+ * La app abre la página con el código puesto. El manifiesto no fija dirección de inicio, así que el
+ * icono guarda esta con su código. Va tras la almohadilla: no llega al servidor.
+ */
+const offered = () => new URLSearchParams(location.hash.slice(1)).get('codigo') ?? '';
 
 /** Un aviso tocado deja aquí la pantalla que hay que abrir en la app. */
 function openApp() {
@@ -152,11 +157,16 @@ async function start() {
   if (!canPush) return show('unsupported');
   const registration = await navigator.serviceWorker.register('sw.js');
   const subscribed = await registration.pushManager.getSubscription();
+  el('code').value = offered();
   show(subscribed && localStorage.getItem('linked') ? 'linked' : 'link');
   openApp();
 }
 
 el('link').addEventListener('submit', (event) => void link(event));
-el('again').addEventListener('click', () => show('link'));
+el('again').addEventListener('click', () => {
+  // El del icono ya se ha gastado.
+  el('code').value = '';
+  show('link');
+});
 addEventListener('hashchange', openApp);
 start().catch(() => show('unsupported'));
