@@ -47,6 +47,10 @@ export const EnvSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** Carpeta con la app compilada para el navegador. Vacío = el servidor solo es la API. */
   WEB_DIR: z.string().optional(),
+  /** Dirección pública del servidor: con ella y `WEB_DIR`, los avisos por la web (D-287). */
+  PUBLIC_URL: z.url({ protocol: /^https$/ }).optional(),
+  /** La pone Render sola. */
+  RENDER_EXTERNAL_URL: z.string().optional(),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
   /** Con todas las bases en el mismo PostgreSQL, de aquí sale la de cada módulo. */
@@ -163,6 +167,8 @@ export interface AppConfig {
   corsOrigins: string[];
   /** La app para el navegador, si se sirve desde aquí. */
   webDir?: string;
+  /** Dirección pública del servidor. */
+  publicUrl?: string;
   /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
   trustedProxies: number;
   videoMaxWidth: number;
@@ -424,7 +430,7 @@ const withoutEmpty = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
 
 const OURS =
-  /^(BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
+  /^(APNS|BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
 
 /** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
 export const unknownVariables = (env: Env = process.env): string[] =>
@@ -464,6 +470,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
     webDir: e.WEB_DIR,
+    publicUrl: e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL,
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
     databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,

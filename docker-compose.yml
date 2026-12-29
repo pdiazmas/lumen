@@ -108,6 +108,7 @@ services:
       APNS_KEY_ID:
       APNS_TEAM_ID:
       APNS_TOPIC:
+      PUBLIC_URL:
       APNS_SANDBOX:
       DIDIT_API_KEY:
       DIDIT_WORKFLOW_ID:

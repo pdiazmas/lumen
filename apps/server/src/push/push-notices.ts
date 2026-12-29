@@ -7,10 +7,22 @@ import type { Push, PushSender } from './apns';
 /** Una conversación seguida no hace sonar el móvil a cada mensaje. */
 const MESSAGE_EVERY_MS = 60_000;
 
-const TEXTS: Record<Locale, { message: string; notices: string }> = {
-  es: { message: 'Tienes mensajes nuevos', notices: 'Tienes avisos nuevos' },
-  ca: { message: 'Tens missatges nous', notices: 'Tens avisos nous' },
-  en: { message: 'You have new messages', notices: 'You have new notifications' },
+const TEXTS: Record<Locale, { message: string; notices: string; welcome: string }> = {
+  es: {
+    message: 'Tienes mensajes nuevos',
+    notices: 'Tienes avisos nuevos',
+    welcome: 'Listo: los avisos llegarán aquí',
+  },
+  ca: {
+    message: 'Tens missatges nous',
+    notices: 'Tens avisos nous',
+    welcome: 'Fet: els avisos arribaran aquí',
+  },
+  en: {
+    message: 'You have new messages',
+    notices: 'You have new notifications',
+    welcome: 'Done: notifications will arrive here',
+  },
 };
 
 const hourInMadrid = new Intl.DateTimeFormat('es', {
@@ -37,6 +49,11 @@ export class PushNotices {
     private readonly noticesOf: (target: PushTarget) => Promise<Notices>,
     private readonly now: () => Date = () => new Date(),
   ) {}
+
+  /** El primero, al unir la web de avisos: así se ve en el momento si llegan. */
+  welcome(target: PushTarget): Promise<void> {
+    return this.send(target, 'welcome', '/notificaciones');
+  }
 
   /** Ha llegado un mensaje a un móvil que no está conectado. Nunca falla: el mensaje ya está. */
   async message(sessionId: string): Promise<void> {
@@ -88,9 +105,9 @@ export class PushNotices {
     await this.identity.pushTokens.noticed(target.sessionId, new Date(newest));
   }
 
-  private async send(target: PushTarget, kind: 'message' | 'notices', href: string) {
+  private async send(target: PushTarget, kind: keyof (typeof TEXTS)[Locale], href: string) {
     const push: Push = { title: 'LUMEN', body: TEXTS[target.language][kind], href, group: kind };
-    if ((await this.sender.send(target.token, push)) === 'gone')
+    if ((await this.sender.send(target, push)) === 'gone')
       await this.identity.pushTokens.forget(target.sessionId);
   }
 }

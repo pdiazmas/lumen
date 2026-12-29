@@ -16,6 +16,8 @@ describe('la app para el navegador', () => {
     mkdirSync(join(dir, '_expo'));
     writeFileSync(join(dir, 'index.html'), '<div id="root"></div>');
     writeFileSync(join(dir, '_expo', 'entry-abc.js'), 'void 0');
+    mkdirSync(join(dir, 'avisos'));
+    writeFileSync(join(dir, 'avisos', 'index.html'), '<h1>avisos</h1>');
     app = await createApp({
       config: loadConfig({ NODE_ENV: 'test', LOG_LEVEL: 'silent', WEB_DIR: dir }),
     });
@@ -34,6 +36,12 @@ describe('la app para el navegador', () => {
       expect(page.headers['content-security-policy']).toContain("script-src 'self'");
       expect(page.headers['permissions-policy']).toContain('camera=(self)');
     }
+  });
+
+  test('la web de avisos es una página aparte, no una pantalla de la app (D-287)', async () => {
+    const page = await get('/avisos/').expect(200).expect('Content-Type', /html/);
+    expect(page.text).toBe('<h1>avisos</h1>');
+    await get('/avisos').expect(302).expect('Location', '/avisos/');
   });
 
   test('lo que lleva huella se guarda un año, y si falta es un 404 y no la app', async () => {

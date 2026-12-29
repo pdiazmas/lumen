@@ -1,6 +1,8 @@
-import { createPrivateKey, sign } from 'node:crypto';
+import { createPrivateKey } from 'node:crypto';
 import { connect } from 'node:http2';
+import type { PushTarget } from '@lumen/identity';
 import type { ApnsConfig } from '../config';
+import { signedToken } from './signed-token';
 
 const TIMEOUT_MS = 10_000;
 /** Apple rechaza una llave de más de una hora y que se hagan demasiadas. */
@@ -16,13 +18,12 @@ export interface Push {
   /** Los que lo comparten se sustituyen: en la pantalla solo queda el último. */
   group: string;
 }
-/** `gone`: ese móvil ya no tiene la app. */
+/** `gone`: ese móvil ya no los recibe. */
 export type PushResult = 'sent' | 'gone';
+export type PushAddress = Pick<PushTarget, 'token' | 'webKeys'>;
 export interface PushSender {
-  send(token: string, push: Push): Promise<PushResult>;
+  send(to: PushAddress, push: Push): Promise<PushResult>;
 }
-
-const encoded = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 /**
  * Avisos a iPhone directamente con Apple, sin otra empresa en medio. El texto es siempre genérico:
@@ -39,7 +40,7 @@ export class ApnsSender implements PushSender {
     this.key = createPrivateKey(config.key);
   }
 
-  async send(token: string, { title, body, href, group }: Push): Promise<PushResult> {
+  async send({ token }: PushAddress, { title, body, href, group }: Push): Promise<PushResult> {
     const { status, reason } = await this.post(token, group, {
       aps: { alert: { title, body }, sound: 'default', 'thread-id': group },
       // Donde `expo-notifications` busca los datos de un aviso de fuera.
@@ -55,12 +56,8 @@ export class ApnsSender implements PushSender {
     const now = Date.now();
     if (!this.pass || now - this.pass.at > KEY_LASTS_MS) {
       const { keyId, teamId } = this.config;
-      const content = `${encoded({ alg: 'ES256', kid: keyId })}.${encoded({ iss: teamId, iat: Math.floor(now / 1000) })}`;
-      const signature = sign('sha256', Buffer.from(content), {
-        key: this.key,
-        dsaEncoding: 'ieee-p1363',
-      });
-      this.pass = { value: `${content}.${signature.toString('base64url')}`, at: now };
+      const claims = { iss: teamId, iat: Math.floor(now / 1000) };
+      this.pass = { value: signedToken({ kid: keyId }, claims, this.key), at: now };
     }
     return this.pass.value;
   }

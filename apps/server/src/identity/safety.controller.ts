@@ -2,18 +2,15 @@ import {
   BlockRequestSchema,
   IdSchema,
   NotificationPrefsSchema,
-  PushTokenSchema,
   UnfreezeRequestSchema,
   type BlockedAccount,
   type BlockRequest,
   type NotificationPrefs,
   type PendingRecovery,
-  type PushToken,
   type UnfreezeRequest,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
 import { Controller, Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
-import { APP_CONFIG, type AppConfig } from '../config';
 import { LaterFields } from '../http/later-fields';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { AllowClosed, AllowFrozen, RecentlyConfirmed } from '../security/decorators';
@@ -25,7 +22,6 @@ import { BLOCK_LISTENERS, IDENTITY, type BlockListener } from './tokens';
 export class SafetyController {
   constructor(
     @Inject(IDENTITY) private readonly identity: Identity,
-    @Inject(APP_CONFIG) private readonly config: AppConfig,
     @Inject(BLOCK_LISTENERS) private readonly blockListeners: BlockListener[],
   ) {}
 
@@ -63,16 +59,6 @@ export class SafetyController {
     @ZodBody(NotificationPrefsSchema) body: NotificationPrefs,
   ): Promise<NotificationPrefs> {
     return this.identity.notificationPrefs.set(me.accountId, body);
-  }
-
-  @Put('push-token')
-  @HttpCode(204)
-  async setPushToken(
-    @CurrentPrincipal() me: Principal,
-    @ZodBody(PushTokenSchema) body: PushToken,
-  ): Promise<void> {
-    // Sin avisos configurados no serviría de nada: no se guarda.
-    if (this.config.apns) await this.identity.pushTokens.register(me, body);
   }
 
   @Post('account/freeze')

@@ -94,6 +94,11 @@ export default tseslint.config(
   },
   ...pillarBoundaries,
   {
+    // La web de avisos va tal cual al navegador.
+    files: ['apps/mobile/public/**/*.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.serviceworker } },
+  },
+  {
     files: ['**/scripts/**/*.{js,mjs}', '*.mjs', '**/*.config.js', '**/metro.config.js'],
     rules: { 'no-console': 'off' },
   },

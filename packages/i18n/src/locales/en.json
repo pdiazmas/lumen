@@ -558,6 +558,7 @@
     "byPillar": "By pillar",
     "general": "General",
     "topic": {
+      "messages": "Messages",
       "social": "Social",
       "banco": "Bank",
       "trabajo": "Work",
@@ -566,6 +567,7 @@
       "tienda": "Shop"
     },
     "topicSub": {
+      "messages": "That you have new messages, when the app is closed",
       "social": "Likes, comments, followers",
       "banco": "Every charge and deposit. Recommended.",
       "trabajo": "Applications and contracts",
@@ -574,7 +576,7 @@
       "tienda": "Shipping, returns and your sales. If something you bought is recalled, we always tell you."
     },
     "quietHours": "Do not disturb from 23:00 to 8:00",
-    "quietHoursSub": "No in-app alerts during those hours. Security alerts always come through.",
+    "quietHoursSub": "No notifications during those hours. Security alerts always come through.",
     "recoverTitle": "Recover your account",
     "recoverIntro": "Choose how you want to prove it’s you.",
     "recoverIdentity": "Verify my identity",
@@ -624,7 +626,23 @@
     "leaveDatingText": "If you pay for a Dating plan, it won’t renew and you’ll lose its benefits now.",
     "recoverNotTold": "We couldn’t let the account’s contacts know, and recovery can’t start without that. Try again in a few minutes.",
     "proofPasskey": "Use your passkey.",
-    "proofPassword": "Enter your two-step verification password."
+    "proofPassword": "Enter your two-step verification password.",
+    "away": {
+      "title": "With the app closed",
+      "row": "Notifications on this phone",
+      "off": "They don’t arrive right now. It takes two minutes to turn them on.",
+      "on": "On. They only say there is something new, never what or from whom.",
+      "turnOn": "Turn on",
+      "turnOff": "Remove",
+      "sheet": "Turn on notifications",
+      "intro": "Notifications arrive through a page you add to the iPhone’s Home Screen.",
+      "step1": "Copy this code. It lasts half an hour.",
+      "step2": "Open the page, tap share and choose “Add to Home Screen”.",
+      "step3": "Open “Avisos” from the Home Screen, paste the code and allow notifications.",
+      "copy": "Copy the code",
+      "open": "Open the page",
+      "failed": "That didn’t work. Check your connection and try again."
+    }
   },
   "messages": {
     "title": "Messages",
@@ -2657,7 +2675,7 @@
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. If you allow notifications, Apple receives your phone’s address and a generic text that does not say what the notification is about or who it is from. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. If you turn on notifications with the app closed, they are delivered by Apple or your browser’s maker, which receives your phone’s address and, at most, a generic text that does not say what the notification is about or who it is from. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
           },
           {
             "heading": "How long we keep it",

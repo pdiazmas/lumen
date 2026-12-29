@@ -3,7 +3,7 @@ import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
 import { loadConfig, unknownVariables, type AppConfig } from './config';
 import { CENTER_SOURCES, centerFor, type PillarSource } from './center/center.controller';
-import { ApnsSender } from './push/apns';
+import { PushGate } from './push/push-gate';
 import { PushNotices } from './push/push-notices';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
@@ -58,6 +58,7 @@ const summary = (config: AppConfig) => ({
   s3: Boolean(config.s3),
   calls: Boolean(config.livekit),
   push: Boolean(config.apns),
+  webPush: Boolean(config.webDir && config.publicUrl),
   metrics: Boolean(config.metrics),
   dualControl: config.staff?.dualControl ?? false,
   confirmSensitive: config.confirmSensitive,
@@ -126,9 +127,10 @@ async function main() {
     await followPauses(flags, staff);
     await rememberOutcomes(messageOutcomes, staff);
   }
+  const gate = identity && app.get(PushGate);
   const push =
-    identity && config.apns
-      ? new PushNotices(identity, new ApnsSender(config.apns), async (target) =>
+    identity && gate?.open
+      ? new PushNotices(identity, gate, async (target) =>
           (
             await centerFor(
               identity,
@@ -139,6 +141,7 @@ async function main() {
           ).notices(target),
         )
       : undefined;
+  if (gate) gate.notices = push;
   if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que

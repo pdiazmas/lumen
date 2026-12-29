@@ -17,6 +17,7 @@ function setup(prefs: Partial<NotificationPrefs> = {}) {
       sessionId: 's1',
       accountId: 'marta',
       token: 'ab',
+      webKeys: null,
       language: 'ca' as const,
       noticedAt: new Date('2026-12-29T10:00:00.000Z'),
     },
@@ -69,7 +70,7 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
     await push.sweep();
     expect(send.mock.calls).toEqual([
       [
-        'ab',
+        expect.objectContaining({ token: 'ab' }),
         { title: 'LUMEN', body: 'Tens avisos nous', href: '/notificaciones', group: 'notices' },
       ],
     ]);

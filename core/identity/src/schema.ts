@@ -1,6 +1,7 @@
 import {
   type Locale,
   type NotificationPrefs,
+  type WebPushSubscription,
   LOCATION_SHARING,
   MESSAGE_PERMISSIONS,
   MODES,
@@ -358,8 +359,19 @@ export const pushTokens = identity.table('push_tokens', {
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
+  /** Claves del navegador, si los avisos van por la web (D-287); sin ellas, es un iPhone con la app. */
+  webKeys: jsonb('web_keys').$type<WebPushSubscription['keys']>(),
   language: text('language').$type<Locale>().notNull(),
   noticedAt: ts('noticed_at').notNull(),
+});
+
+/** Códigos para unir la web de avisos a la sesión de un móvil: uno por sesión y de un solo uso. */
+export const pushLinks = identity.table('push_links', {
+  sessionId: uuid('session_id')
+    .primaryKey()
+    .references(() => sessions.id, { onDelete: 'cascade' }),
+  digest: text('digest').notNull().unique(),
+  expiresAt: ts('expires_at').notNull(),
 });
 
 /** Recuperaciones de cuenta (NUC-14). El identificador que tiene el usuario solo se guarda como huella. */

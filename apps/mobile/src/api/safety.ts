@@ -3,6 +3,8 @@ import {
   BlockedAccountsResponseSchema,
   NotificationPrefsSchema,
   PendingRecoverySchema,
+  PushLinkCodeSchema,
+  PushLinkSchema,
   RecoveryStartResponseSchema,
   RecoveryStatusSchema,
   type Locale,
@@ -30,6 +32,11 @@ export const safetyApi = {
       body,
       schema: NotificationPrefsSchema,
     }),
+  pushLink: () => authedRequest('/v1/push-link', { schema: PushLinkSchema }),
+  /** Código para la web de avisos (D-287). */
+  offerPushLink: () =>
+    authedRequest('/v1/push-link', { method: 'POST', schema: PushLinkCodeSchema }),
+  removePushLink: () => authedRequest('/v1/push-link', { method: 'DELETE' }),
   setPushToken: (body: PushToken) => authedRequest('/v1/push-token', { method: 'PUT', body }),
   freeze: () => authedRequest('/v1/account/freeze', { method: 'POST' }),
   unfreeze: (body: UnfreezeRequest) =>

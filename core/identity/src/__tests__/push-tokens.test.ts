@@ -28,4 +28,18 @@ describe('a qué móviles se avisa con la app cerrada (NUC-16)', () => {
     await pushTokens.register(marta.me, { token, language: 'es' });
     expect(await pushTokens.targets()).toHaveLength(1);
   });
+  test('un código de la web caduca a la media hora, y el nuevo anula el anterior', async () => {
+    const { pushTokens } = env.identity;
+    const { me } = await principal('+34600000003');
+    const keys = { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) };
+    const subscription = { endpoint: 'https://web.push.apple.com/abc', keys };
+    const claim = (code: string) => pushTokens.claim({ code, subscription, language: 'es' });
+    const first = await pushTokens.offer(me);
+    const second = await pushTokens.offer(me);
+    await expect(claim(first.code)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    env.clock.advance(31 * 60);
+    await expect(claim(second.code)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    const { code } = await pushTokens.offer(me);
+    expect(await claim(code)).toMatchObject({ sessionId: me.sessionId, webKeys: keys });
+  });
 });

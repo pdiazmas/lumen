@@ -1,0 +1,80 @@
+:root {
+  color-scheme: dark;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.45;
+}
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+}
+main {
+  max-width: 26rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 2rem) 1.25rem 2rem;
+}
+[hidden] {
+  display: none !important;
+}
+img {
+  border-radius: 16px;
+}
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.2;
+}
+li {
+  margin-bottom: 0.5rem;
+}
+label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.8rem;
+  border: 1px solid #8e8e93;
+  border-radius: 12px;
+  background: #1c1c1e;
+  color: inherit;
+  font:
+    600 1.4rem ui-monospace,
+    monospace;
+  letter-spacing: 0.15em;
+  text-align: center;
+  text-transform: uppercase;
+}
+button,
+.button {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 1rem;
+  padding: 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.plain {
+  background: none;
+  color: #fff;
+}
+.quiet {
+  color: #aeaeb2;
+  font-size: 0.9rem;
+}
+:focus-visible {
+  outline: 3px solid #0a84ff;
+  outline-offset: 2px;
+}

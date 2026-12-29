@@ -1,5 +1,5 @@
 {
-  "id": "c01f53ce-c077-40e6-9a3c-01ffb4b20638",
+  "id": "748fa66b-62c4-48d0-a402-21f402b2b11c",
   "prevId": "d8892618-8ada-47ae-8479-a5c392fec3b7",
   "version": "7",
   "dialect": "postgresql",
@@ -987,6 +987,60 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "identity.push_links": {
+      "name": "push_links",
+      "schema": "identity",
+      "columns": {
+        "session_id": {
+          "name": "session_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "digest": {
+          "name": "digest",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "push_links_session_id_sessions_id_fk": {
+          "name": "push_links_session_id_sessions_id_fk",
+          "tableFrom": "push_links",
+          "tableTo": "sessions",
+          "schemaTo": "identity",
+          "columnsFrom": [
+            "session_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "push_links_digest_unique": {
+          "name": "push_links_digest_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "digest"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "identity.push_tokens": {
       "name": "push_tokens",
       "schema": "identity",
@@ -1002,6 +1056,12 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "web_keys": {
+          "name": "web_keys",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         },
         "language": {
           "name": "language",
