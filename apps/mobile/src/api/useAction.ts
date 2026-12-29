@@ -46,6 +46,7 @@ const MESSAGE_KEYS: ErrorMessages = {
   NETWORK: 'errors.offline',
   VALIDATION_FAILED: 'errors.invalidData',
   PILLAR_DISABLED: 'errors.paused',
+  RECOVERY_CLOSED: 'safety.recoverClosed',
   APP_OUTDATED: 'errors.outdated',
 };
 

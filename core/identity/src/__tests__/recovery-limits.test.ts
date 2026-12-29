@@ -16,6 +16,22 @@ async function verified(username: string, phone: string) {
 const forbidden = { code: 'FORBIDDEN' };
 
 describe('recuperación de la cuenta: casos que no deben entrar (NUC-14)', () => {
+  test('con la verificación simulada en internet, nadie entra: ni empezando ni con una ya lista', async () => {
+    await verified('martasoler', '+34600000001');
+    const { recovery, ctx } = env.identity;
+    const { recoveryId } = await recovery.start('martasoler');
+    await recovery.verify(recoveryId);
+    env.clock.advance(RECOVERY_WAIT_SECONDS);
+    ctx.recoveryOpen = false;
+    const closed = { code: 'RECOVERY_CLOSED' };
+    await expect(recovery.finish(recoveryId, DEVICE)).rejects.toMatchObject(closed);
+    await expect(recovery.verify(recoveryId)).rejects.toMatchObject(closed);
+    expect((await recovery.status(recoveryId)).status).toBe('rejected');
+    // La misma respuesta exista o no la cuenta.
+    for (const username of ['martasoler', 'nadie'])
+      await expect(recovery.start(username)).rejects.toMatchObject(closed);
+  });
+
   test('la espera es de 24 horas: un segundo antes todavía no', async () => {
     expect(RECOVERY_WAIT_SECONDS).toBe(24 * 3600);
     await verified('martasoler', '+34600000001');

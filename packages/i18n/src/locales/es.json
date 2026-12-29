@@ -621,6 +621,7 @@
     "recoverSame": "Comprobado ahora mismo: sigue igual.",
     "leaveDating": "Dejar mi plan de Citas",
     "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
+    "recoverClosed": "En esta versión de prueba no se puede recuperar la cuenta con el documento. Escribe a soporte.",
     "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos.",
     "proofPasskey": "Usa tu passkey.",
     "proofPassword": "Escribe la contraseña de la verificación en dos pasos."

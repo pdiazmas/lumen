@@ -59,6 +59,7 @@ export class RecoveryService {
   ) {}
 
   async start(username: string): Promise<{ recoveryId: string; sessionId: string }> {
+    this.assertOpen();
     const recoveryId = randomToken(32);
     const name = username.toLowerCase();
     // El @usuario de antes también vale: puede haberlo cambiado quien robó la cuenta.
@@ -83,8 +84,14 @@ export class RecoveryService {
     return { recoveryId, sessionId };
   }
 
+  /** También corta las que ya estaban en marcha. No depende de la cuenta: no dice si existe. */
+  private assertOpen() {
+    if (!this.ctx.recoveryOpen) throw new LumenError('RECOVERY_CLOSED');
+  }
+
   /** Comprueba el selfie y el documento. Si se aprueba, empieza la espera y se avisa al dueño. */
   async verify(recoveryId: string, language?: Locale): Promise<RecoveryStatus> {
+    this.assertOpen();
     const row = await this.find(recoveryId);
     if (row?.status !== 'verifying') return this.status(recoveryId);
     const review = await this.review(row);
@@ -133,7 +140,7 @@ export class RecoveryService {
 
   /** Mientras la mira una persona del equipo, es una espera que aún no tiene fecha. */
   async status(recoveryId: string): Promise<RecoveryStatus> {
-    const row = await this.find(recoveryId);
+    const row = this.ctx.recoveryOpen ? await this.find(recoveryId) : undefined;
     if (!row || row.status === 'rejected') return REJECTED;
     if (row.status === 'verifying') {
       const review = await this.review(row);
@@ -170,6 +177,7 @@ export class RecoveryService {
    * la moderación, la sesión es la limitada: leer el motivo, reclamar y llevarse sus datos.
    */
   async finish(recoveryId: string, device: DeviceInfo): Promise<AuthResult> {
+    this.assertOpen();
     const found = await this.find(recoveryId);
     if (!found) throw new LumenError('FORBIDDEN');
     const { accountId } = found;
