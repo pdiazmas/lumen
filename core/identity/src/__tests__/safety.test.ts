@@ -38,7 +38,7 @@ describe('bloqueo global (NUC-19)', () => {
 });
 
 describe('avisos (NUC-16)', () => {
-  test('por defecto todo avisa y dice de quién es, donde el móvil lo puede descifrar (D-295)', async () => {
+  test('por defecto todo avisa y dice de quién es, donde el móvil lo puede descifrar (D-298)', async () => {
     const marta = (await signUp(env)).account.id;
     const prefs = await env.identity.notificationPrefs.get(marta);
     expect(prefs.lockScreenContent).toBe(true);

@@ -73,7 +73,7 @@ export async function startEncryptedMessaging(
   started = true;
   // Lo caducado con la app cerrada no se llega a ver (PRI-20).
   await runtime.purgeExpired().catch(() => undefined);
-  // Al dejar la app, los avisos se quedan con lo que hace falta para decir quién escribe (D-295).
+  // Al dejar la app, los avisos se quedan con lo que hace falta para decir quién escribe (D-298).
   const leaveVault = () => void leaveNoticeVault(runtime, store).catch(() => undefined);
   leaveVault();
   const fallback = setTimeout(() => {

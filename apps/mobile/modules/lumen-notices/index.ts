@@ -8,7 +8,7 @@ interface NoticeCollector {
   checkedAt(): number | null;
   open(url: string, key: string, owner: string): void;
   close(): void;
-  /** Si los avisos de Apple pueden decir quién escribe y qué: solo con la cuenta de Apple (D-295). */
+  /** Si los avisos de Apple pueden decir quién escribe y qué: solo con la cuenta de Apple (D-298). */
   canPreview(): boolean;
   /** La clave de este móvil para lo que enseñan esos avisos. */
   previewKey(): string;

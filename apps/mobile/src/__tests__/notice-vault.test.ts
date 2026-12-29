@@ -7,7 +7,7 @@ import { noticeVault } from '@/messaging/noticeVault';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { L, M, net, phone, PROFILES, restart, settle } from '@/testing/phones';
 
-/** La app cerrada: el aviso se abre con la copia que dejó, como en la extensión del iPhone (D-295). */
+/** La app cerrada: el aviso se abre con la copia que dejó, como en la extensión del iPhone (D-298). */
 let store: MemoryMessagingStore;
 let marta: MessagingRuntime, laia: MessagingRuntime;
 let key: Uint8Array;

@@ -29,7 +29,7 @@ const isShown = (topic: NotificationTopic) => topic === 'messages' || isCompiled
 
 /**
  * Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al
- * momento. Quién escribe y qué solo se pregunta donde el móvil puede descifrarlo (D-295); los demás
+ * momento. Quién escribe y qué solo se pregunta donde el móvil puede descifrarlo (D-298); los demás
  * avisos son siempre genéricos.
  */
 export default function Notificaciones() {

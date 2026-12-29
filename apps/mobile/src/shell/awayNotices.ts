@@ -36,7 +36,7 @@ async function appleAddress(): Promise<string | null> {
   return Promise.race([address, late]).finally(() => clearTimeout(timer));
 }
 
-/** Si los avisos de Apple dicen quién escribe y qué: la app lo sabe hacer y la persona lo quiere (D-295). */
+/** Si los avisos de Apple dicen quién escribe y qué: la app lo sabe hacer y la persona lo quiere (D-298). */
 export const noticesSayWho = () =>
   useNotificationPrefs.getState().prefs?.lockScreenContent === true &&
   noticeCollector()?.canPreview() === true;

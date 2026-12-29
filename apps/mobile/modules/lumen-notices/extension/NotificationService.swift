@@ -2,7 +2,7 @@ import LumenCryptoCore
 import UserNotifications
 
 /// iOS la arranca con cada aviso de un mensaje, con la app cerrada. Cambia el texto genérico por quién
-/// escribe y qué, descifrado aquí (D-295). Lo que no se puede abrir se queda como venía.
+/// escribe y qué, descifrado aquí (D-298). Lo que no se puede abrir se queda como venía.
 final class NotificationService: UNNotificationServiceExtension {
   override func didReceive(
     _ request: UNNotificationRequest,

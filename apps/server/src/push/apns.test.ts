@@ -60,7 +60,7 @@ describe('avisos a iPhone con Apple (NUC-16)', () => {
     expect(verify('sha256', signed, key, Buffer.from(signature!, 'base64url'))).toBe(true);
   });
 
-  test('lo que solo puede abrir el móvil va aparte y cada mensaje es un aviso (D-295)', async () => {
+  test('lo que solo puede abrir el móvil va aparte y cada mensaje es un aviso (D-298)', async () => {
     answer = { status: 200 };
     await sender.send({ token }, { ...push, sealed: 'c29icmU=', silent: true });
     const { headers, body } = received.at(-1)!;

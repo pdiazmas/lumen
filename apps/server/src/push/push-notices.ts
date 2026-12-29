@@ -40,7 +40,7 @@ const SEAL_CONTEXT = 'lumen-notice';
 
 /**
  * El sobre, tal como lo cifró quien escribe, cerrado otra vez para ese móvil: así Apple tampoco ve de
- * quién es. El servidor no puede leer el mensaje (D-295).
+ * quién es. El servidor no puede leer el mensaje (D-298).
  */
 function sealFor(previewKey: string, envelope: AwayMessage['envelope']): string {
   const { senderId: from, senderDeviceId: device, type, body } = envelope;
@@ -53,7 +53,7 @@ type PushIdentity = Pick<Identity, 'pushTokens' | 'notificationPrefs' | 'directo
 
 /**
  * Avisos con la app cerrada (NUC-16, TRV-04): dicen que hay algo, nunca qué ni de quién. Eso solo lo
- * puede añadir el móvil, descifrándolo (D-295).
+ * puede añadir el móvil, descifrándolo (D-298).
  */
 export class PushNotices {
   private readonly logger = new Logger('Avisos push');

@@ -30,7 +30,7 @@ describe('a qué móviles se avisa con la app cerrada (NUC-16)', () => {
     expect(await pushTokens.targets()).toHaveLength(1);
   });
 
-  test('la clave de lo que enseña el aviso se guarda cifrada y se va al cambiar de vía (D-295)', async () => {
+  test('la clave de lo que enseña el aviso se guarda cifrada y se va al cambiar de vía (D-298)', async () => {
     const { pushTokens } = env.identity;
     const { me } = await principal('+34600000004');
     const previewKey = Buffer.alloc(32, 5).toString('base64');
