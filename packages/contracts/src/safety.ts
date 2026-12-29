@@ -45,7 +45,7 @@ export const NotificationPrefsSchema = z
     }),
     /** No molestar de 23:00 a 8:00. Los avisos de seguridad llegan siempre. */
     quietHours: z.boolean(),
-    /** Mostrar el contenido del aviso con el móvil bloqueado. Desactivado por privacidad. */
+    /** Que los avisos digan quién escribe y qué, donde el móvil puede descifrarlos (D-295). */
     lockScreenContent: z.boolean(),
   })
   .strict();
@@ -84,7 +84,15 @@ export const PushKeySchema = z.object({ key: z.string() }).strict();
 
 /** El móvil que quiere avisos con la app cerrada, con la cuenta de desarrollador de Apple. */
 export const PushTokenSchema = z
-  .object({ token: z.string().regex(/^[0-9a-f]{64,200}$/), language: LocaleSchema })
+  .object({
+    token: z.string().regex(/^[0-9a-f]{64,200}$/),
+    language: LocaleSchema,
+    /**
+     * La clave que ha hecho este móvil para que sus avisos digan quién escribe y qué (D-295). Con ella
+     * va cerrado el mensaje, que ya llega cifrado de extremo a extremo. Sin ella, son genéricos.
+     */
+    previewKey: z.base64().length(44).optional(),
+  })
   .strict();
 export type PushToken = z.infer<typeof PushTokenSchema>;
 
@@ -117,7 +125,7 @@ export const NOTIFICATION_DEFAULTS: NotificationPrefs = {
     boolean
   >,
   quietHours: false,
-  lockScreenContent: false,
+  lockScreenContent: true,
 };
 
 /** Reactivar una cuenta congelada: selfie nuevo y además passkey o contraseña de dos pasos (NUC-25). */

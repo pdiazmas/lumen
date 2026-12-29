@@ -10,6 +10,7 @@ import {
   type DeliveryNotifier,
   type IdentityPort,
   type MessagingDb,
+  type AwayMessage,
 } from './index';
 import * as schema from './schema';
 
@@ -52,11 +53,11 @@ export class FakeCallMedia implements CallMedia {
 
 export class RecordingNotifier implements DeliveryNotifier {
   readonly calls: string[] = [];
-  /** Las sesiones a las que se avisaría con la app cerrada. */
-  readonly alerts: string[] = [];
-  notify(accountId: string, deviceId: number, sessionId?: string) {
+  /** Lo que se avisaría con la app cerrada. */
+  readonly alerts: AwayMessage[] = [];
+  notify(accountId: string, deviceId: number, away?: AwayMessage) {
     this.calls.push(`${accountId}.${deviceId}`);
-    if (sessionId) this.alerts.push(sessionId);
+    if (away) this.alerts.push(away);
   }
 }
 

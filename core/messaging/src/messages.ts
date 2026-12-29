@@ -90,8 +90,16 @@ export class MessageService {
       );
     });
     const sessionOf = new Map(targets.map((d) => [d.deviceId, d.sessionId]));
-    for (const { deviceId } of req.envelopes)
-      this.ctx.notifier.notify(req.recipientId, deviceId, req.alert && sessionOf.get(deviceId));
+    const { accountId: senderId, deviceId: senderDeviceId } = sender;
+    for (const { deviceId, type, body } of req.envelopes) {
+      const sessionId = req.alert ? sessionOf.get(deviceId) : undefined;
+      const envelope = { senderId, senderDeviceId, type, body };
+      this.ctx.notifier.notify(
+        req.recipientId,
+        deviceId,
+        sessionId ? { sessionId, envelope } : undefined,
+      );
+    }
     return now;
   }
 

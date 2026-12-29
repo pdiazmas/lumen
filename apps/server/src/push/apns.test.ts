@@ -60,6 +60,26 @@ describe('avisos a iPhone con Apple (NUC-16)', () => {
     expect(verify('sha256', signed, key, Buffer.from(signature!, 'base64url'))).toBe(true);
   });
 
+  test('lo que solo puede abrir el móvil va aparte y cada mensaje es un aviso (D-295)', async () => {
+    answer = { status: 200 };
+    await sender.send({ token }, { ...push, sealed: 'c29icmU=', silent: true });
+    const { headers, body } = received.at(-1)!;
+    expect(headers).not.toHaveProperty('apns-collapse-id');
+    expect(body).toEqual({
+      aps: { alert: { title: 'LUMEN', body: push.body }, 'thread-id': 'g', 'mutable-content': 1 },
+      body: { href: '/notificaciones' },
+      sealed: 'c29icmU=',
+    });
+  });
+
+  test('un mensaje que no cabe en un aviso de Apple avisa sin decir de quién es', async () => {
+    answer = { status: 200 };
+    await sender.send({ token }, { ...push, sealed: 'x'.repeat(4096) });
+    const { headers, body } = received.at(-1)!;
+    expect(headers).toMatchObject({ 'apns-collapse-id': 'g' });
+    expect(body).not.toHaveProperty('sealed');
+  });
+
   test.each([
     { status: 410, reason: 'Unregistered' },
     { status: 400, reason: 'BadDeviceToken' },

@@ -38,10 +38,10 @@ describe('bloqueo global (NUC-19)', () => {
 });
 
 describe('avisos (NUC-16)', () => {
-  test('por defecto todo avisa y el contenido no se ve con el móvil bloqueado', async () => {
+  test('por defecto todo avisa y dice de quién es, donde el móvil lo puede descifrar (D-295)', async () => {
     const marta = (await signUp(env)).account.id;
     const prefs = await env.identity.notificationPrefs.get(marta);
-    expect(prefs.lockScreenContent).toBe(false);
+    expect(prefs.lockScreenContent).toBe(true);
     await env.identity.notificationPrefs.set(marta, { ...prefs, quietHours: true });
     expect((await env.identity.notificationPrefs.get(marta)).quietHours).toBe(true);
   });

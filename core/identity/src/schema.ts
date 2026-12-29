@@ -367,6 +367,8 @@ export const pushTokens = identity.table('push_tokens', {
     .default('apple'),
   /** Claves del navegador, si los avisos van por la web. */
   webKeys: jsonb('web_keys').$type<WebPushSubscription['keys']>(),
+  /** Cifrada: con la que se cierra lo que enseña el aviso en un iPhone (D-295). */
+  previewKey: text('preview_key'),
   language: text('language').$type<Locale>().notNull(),
   noticedAt: ts('noticed_at').notNull(),
   /** El último aviso para un móvil que los recoge él: genérico, como todos. */

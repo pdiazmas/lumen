@@ -1,4 +1,4 @@
-import { LumenError, MAX_DEVICES, type ChatContent } from '@lumen/contracts';
+import { LumenError, MAX_DEVICES, type ChatContent, type IncomingEnvelope } from '@lumen/contracts';
 import { createNodeOlmEngine } from '@lumen/crypto/olm';
 import { initCrypto, uuidv7 } from '@lumen/crypto';
 import { Readable } from 'node:stream';
@@ -81,7 +81,11 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     );
     expect(env.notifier.calls).toEqual([`${jordi.accountId}.${jordi.deviceId}`]);
     // Un texto merece avisar a quien tiene la app cerrada (NUC-16).
-    expect(env.notifier.alerts).toEqual([jordi.caller.sessionId]);
+    // Lleva el sobre, para que el móvil diga quién es sin abrir la app (D-295).
+    const [{ senderId, senderDeviceId, type, body }] = pending.envelopes as [IncomingEnvelope];
+    expect(env.notifier.alerts).toEqual([
+      { sessionId: jordi.caller.sessionId, envelope: { senderId, senderDeviceId, type, body } },
+    ]);
 
     expect(await receive(jordi)).toEqual(['¿Cenamos el viernes?']);
     expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(0);

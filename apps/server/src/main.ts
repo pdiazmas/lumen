@@ -149,7 +149,7 @@ async function main() {
         .catch((error: unknown) =>
           logger.warn({ error: safeError(error) }, 'No ha salido el aviso de algo por aprobar'),
         );
-  if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
+  if (push && hub) hub.onAway = (message) => void push.message(message);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.

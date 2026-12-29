@@ -1,5 +1,6 @@
 import type { ExpoConfig } from 'expo/config';
 import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
+import { withNoticeExtension } from './plugins/withNoticeExtension.ts';
 
 const CAMERA_TEXT =
   'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
@@ -116,4 +117,7 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true, reactCompiler: true },
 };
 
-export default withoutTaskAffinity(config);
+/** El equipo de la cuenta de desarrollador de Apple. Sin él, la app se firma gratis y sin sus avisos. */
+const team = process.env.LUMEN_APPLE_TEAM;
+
+export default withoutTaskAffinity(team ? withNoticeExtension(config, team) : config);

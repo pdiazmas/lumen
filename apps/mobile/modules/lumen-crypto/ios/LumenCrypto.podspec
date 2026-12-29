@@ -20,7 +20,15 @@ Pod::Spec.new do |s|
   s.swift_version  = '5.9'
   s.source         = { git: 'https://github.com/pdiazmas/lumen.git' }
   s.static_framework = true
-  s.dependency 'ExpoModulesCore'
-  s.vendored_frameworks = 'LumenCryptoFFI.xcframework'
-  s.source_files = ['*.swift', 'generated/*.swift']
+
+  # La extensión de avisos (D-295) usa solo el núcleo: no carga React Native ni Expo.
+  s.subspec 'Core' do |core|
+    core.vendored_frameworks = 'LumenCryptoFFI.xcframework'
+    core.source_files = 'generated/*.swift'
+  end
+  s.subspec 'Module' do |mod|
+    mod.dependency 'LumenCrypto/Core'
+    mod.dependency 'ExpoModulesCore'
+    mod.source_files = '*.swift'
+  end
 end

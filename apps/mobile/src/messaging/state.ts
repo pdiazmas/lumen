@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
-import { MODES, type ModeKey } from '@lumen/contracts';
+import type { ModeKey } from '@lumen/contracts';
 import type { CallManager } from '@/calls/manager';
 import { retryWait } from '@/api/useRetryWhile';
 import { useSession } from '@/state/session';
 import { cryptoEngine } from './engine';
 import type { MessagingRuntime, PeerNotice } from './runtime';
 import { NewerSchemaError } from './schemaVersion';
+import { COUNTED_MODES } from './store';
 
 /**
  * unavailable: sin núcleo de cifrado (Expo Go, un navegador muy antiguo): no hay chat (D-288).
@@ -226,9 +227,6 @@ export function usePeerNotice(kind: PeerNotice, peerId: string): boolean {
   );
   return useMessagingData(read) ?? false;
 }
-
-/** Los modos cuyos chats cuentan fuera de Mensajes: los de Citas no se asoman a otras pantallas. */
-const COUNTED_MODES = MODES.filter((mode) => mode !== 'dating');
 
 const unreadIn = (modes: ModeKey[]) => async (runtime: MessagingRuntime) => {
   const lists = await Promise.all(modes.map((mode) => runtime.conversations(mode)));

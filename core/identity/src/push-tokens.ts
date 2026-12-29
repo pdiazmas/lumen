@@ -12,10 +12,11 @@ import { randomBytes } from 'node:crypto';
 import { and, eq, isNull, ne, type SQL } from 'drizzle-orm';
 import type { IdentityContext } from './context';
 import { pushTokens, sessions } from './schema';
-import { digestOf } from './sealing';
+import { digestOf, seal, unseal } from './sealing';
 import type { Principal } from './sessions';
 
 const KEY_BYTES = 32;
+const PREVIEW_KEY = 'push-preview';
 
 type Waiting = NonNullable<WaitingNotice['notice']>;
 
@@ -26,6 +27,8 @@ export interface PushTarget {
   /** La dirección del iPhone en Apple, la del navegador o la huella de la llave de quien los recoge. */
   token: string;
   webKeys: WebPushSubscription['keys'] | null;
+  /** Con la que se cierra lo que enseña el aviso, si ese móvil sabe abrirlo (D-295). */
+  previewKey: string | null;
   language: Locale;
   /** De cuándo es el último aviso que se le mandó. */
   noticedAt: Date;
@@ -35,8 +38,14 @@ export interface PushTarget {
 export class PushTokenService {
   constructor(private readonly ctx: IdentityContext) {}
 
-  register(me: Principal, { token, language }: PushToken): Promise<void> {
-    return this.save({ sessionId: me.sessionId, kind: 'apple', token, language });
+  register(me: Principal, { token, language, previewKey }: PushToken): Promise<void> {
+    return this.save({
+      sessionId: me.sessionId,
+      kind: 'apple',
+      token,
+      language,
+      previewKey: previewKey ? seal(this.ctx.keys, PREVIEW_KEY, previewKey) : null,
+    });
   }
 
   /** Los avisos van al navegador de esta sesión, cifrados con sus claves (D-294). */
@@ -87,7 +96,7 @@ export class PushTokenService {
 
   private async save(row: Omit<typeof pushTokens.$inferInsert, 'noticedAt'>): Promise<void> {
     // Lo de antes no se queda: un móvil que cambia de vía no arrastra claves ni avisos.
-    const { sessionId, ...address } = { webKeys: null, waiting: null, ...row };
+    const { sessionId, ...address } = { webKeys: null, previewKey: null, waiting: null, ...row };
     await this.ctx.db.transaction(async (tx) => {
       // Un móvil que cambia de cuenta deja de recibir los avisos de la anterior.
       await tx
@@ -106,19 +115,24 @@ export class PushTokenService {
   }
 
   private async find(which: SQL | undefined): Promise<PushTarget[]> {
-    return this.ctx.db
+    const rows = await this.ctx.db
       .select({
         sessionId: pushTokens.sessionId,
         accountId: sessions.accountId,
         kind: pushTokens.kind,
         token: pushTokens.token,
         webKeys: pushTokens.webKeys,
+        previewKey: pushTokens.previewKey,
         language: pushTokens.language,
         noticedAt: pushTokens.noticedAt,
       })
       .from(pushTokens)
       .innerJoin(sessions, eq(sessions.id, pushTokens.sessionId))
       .where(and(isNull(sessions.revokedAt), which));
+    return rows.map(({ previewKey, ...row }) => ({
+      ...row,
+      previewKey: previewKey && unseal(this.ctx.keys, PREVIEW_KEY, previewKey),
+    }));
   }
 
   async noticed(sessionId: string, at: Date): Promise<void> {

@@ -1,3 +1,4 @@
+import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
 import * as Notifications from 'expo-notifications';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
@@ -9,15 +10,20 @@ const permission = jest.mocked(Notifications.getPermissionsAsync);
 const address = jest.mocked(Notifications.getDevicePushTokenAsync);
 const DATA = 'AB'.repeat(32);
 const KEY = 'k'.repeat(43);
+const PREVIEW_KEY = `${'p'.repeat(43)}=`;
 
 /** El módulo del iPhone, con lo único que guarda. */
-function iphone() {
+function iphone({ preview = false } = {}) {
   let owner: string | null = null;
   const collector = {
     owner: () => owner,
     checkedAt: () => (owner ? Date.now() - 5 * 60_000 : null),
     open: jest.fn((_url: string, _key: string, next: string) => void (owner = next)),
     close: jest.fn(() => void (owner = null)),
+    canPreview: () => preview,
+    previewKey: () => PREVIEW_KEY,
+    keepVault: jest.fn(async () => undefined),
+    dropVault: jest.fn(),
   };
   jest.mocked(noticeCollector).mockReturnValue(collector);
   return collector;
@@ -42,6 +48,22 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     expect(sent(calls, '/v1/push-token')[0]).toMatchObject({
       body: { token: DATA.toLowerCase(), language: 'es' },
     });
+  });
+
+  test('con la cuenta de Apple, da su clave para que el aviso diga quién escribe, y se puede apagar (D-295)', async () => {
+    address.mockResolvedValue({ type: 'ios', data: DATA });
+    const collector = iphone({ preview: true });
+    const calls = mockServer({ '/v1/notification-preferences': [NOTIFICATION_DEFAULTS] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/notificaciones' });
+    expect(await screen.findByText(/^Te avisamos al momento/)).toBeOnTheScreen();
+    const last = () => sent(calls, '/v1/push-token').at(-1)?.body;
+    await waitFor(() => expect(last()).toMatchObject({ previewKey: PREVIEW_KEY }));
+    collector.dropVault.mockClear();
+    await fireEvent.press(
+      screen.getByRole('switch', { name: 'Mostrar quién escribe y el mensaje' }),
+    );
+    await waitFor(() => expect(last()).not.toHaveProperty('previewKey'));
+    expect(collector.dropVault).toHaveBeenCalled();
   });
 
   test('sin permiso no pide nada', async () => {

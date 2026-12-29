@@ -13,6 +13,7 @@ import { backupIfDue } from './backup';
 import { isPicking } from './media';
 import { openMessagingStore } from './localStore';
 import { withModeSettings } from './modeRules';
+import { leaveNoticeVault } from './noticeVault';
 import { MessagingRuntime } from './runtime';
 import type { OpenOptions } from './store';
 import { connectStream } from './stream';
@@ -72,6 +73,9 @@ export async function startEncryptedMessaging(
   started = true;
   // Lo caducado con la app cerrada no se llega a ver (PRI-20).
   await runtime.purgeExpired().catch(() => undefined);
+  // Al dejar la app, los avisos se quedan con lo que hace falta para decir quién escribe (D-295).
+  const leaveVault = () => void leaveNoticeVault(runtime, store).catch(() => undefined);
+  leaveVault();
   const fallback = setTimeout(() => {
     if (!synced) sync();
   }, FIRST_SYNC_WAIT_MS);
@@ -95,6 +99,7 @@ export async function startEncryptedMessaging(
     }
     // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
     if (state === 'background' && !isPicking()) runtime.hideAgain();
+    if (state === 'background') leaveVault();
     // En una llamada la app sigue viva y ha de enterarse de que el otro cuelga. En el navegador, mirar
     // otra pestaña solo es dejar la app si este recibe avisos (D-294).
     const canBeTold = Platform.OS !== 'web' || browserNoticesOn();
