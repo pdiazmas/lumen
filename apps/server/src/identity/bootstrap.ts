@@ -52,6 +52,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     clock: systemClock,
     sender,
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
+    recoveryOpen: config.identity.recoveryOpen,
     webauthn: config.identity.webauthn,
     billing: new FakeStoreBilling(),
   });

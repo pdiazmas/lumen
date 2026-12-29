@@ -621,6 +621,7 @@
     "recoverSame": "Comprovat ara mateix: continua igual.",
     "leaveDating": "Deixa el meu pla de Cites",
     "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
+    "recoverClosed": "En aquesta versió de prova no es pot recuperar el compte amb el document. Escriu a suport.",
     "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d’aquí a uns minuts.",
     "proofPasskey": "Fes servir la teva passkey.",
     "proofPassword": "Escriu la contrasenya de la verificació en dos passos."

@@ -135,6 +135,15 @@ describe('Recuperar la cuenta (NUC-14)', () => {
     expect(field().props.value).toBe(' @MartaSoler ');
   });
 
+  test('en la versión de prueba dice que está cerrada y a quién escribir', async () => {
+    mockServer({ '/v1/recovery': [serverFailure(409, 'RECOVERY_CLOSED')] });
+    await renderRouter(routes(), { initialUrl: '/recuperar/identidad' });
+    await fireEvent.changeText(screen.getByLabelText('Tu nombre de usuario'), 'martasoler');
+    await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText(/Escribe a soporte/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hacer la foto' })).toBeNull();
+  });
+
   test('«No puedo entrar» lleva a la recuperación con verificación de identidad', async () => {
     const calls = mockServer({
       '/v1/recovery': [{ recoveryId: 'r'.repeat(43), sessionId: 'fake_sesion_123456' }],

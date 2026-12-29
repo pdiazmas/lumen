@@ -157,6 +157,8 @@ export interface AppConfig {
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
+    /** Recuperar la cuenta con el documento: solo en desarrollo mientras la verificación sea simulada. */
+    recoveryOpen: boolean;
   };
   /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
   confirmSensitive: boolean;
@@ -293,6 +295,7 @@ function identityConfig(e: EnvValues): AppConfig['identity'] {
     masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
     webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
     fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+    recoveryOpen: !hosted(e),
   };
 }
 

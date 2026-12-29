@@ -621,6 +621,7 @@
     "recoverSame": "Checked just now: nothing has changed.",
     "leaveDating": "Leave my Dating plan",
     "leaveDatingText": "If you pay for a Dating plan, it won’t renew and you’ll lose its benefits now.",
+    "recoverClosed": "This test version can’t recover an account with an ID document. Contact support.",
     "recoverNotTold": "We couldn’t let the account’s contacts know, and recovery can’t start without that. Try again in a few minutes.",
     "proofPasskey": "Use your passkey.",
     "proofPassword": "Enter your two-step verification password."

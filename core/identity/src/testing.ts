@@ -52,6 +52,7 @@ export async function setupIdentity() {
     clock,
     sender,
     verifier,
+    recoveryOpen: true,
     webauthn: { rpId: 'localhost', rpName: 'LUMEN', origins: ['http://localhost:8081'] },
     billing: new FakeStoreBilling(),
   });

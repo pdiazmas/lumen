@@ -11,6 +11,16 @@ const identity = {
   IDENTITY_MASTER_KEY: key(32),
 };
 
+describe('recuperar la cuenta con el documento (NUC-14)', () => {
+  test('con la verificación simulada, solo en desarrollo: nunca en un servidor de internet', () => {
+    const open = (NODE_ENV: string) =>
+      loadConfig({ ...identity, NODE_ENV, DEV_OUTBOX_KEY: 'clave-de-prueba-del-buzon-1234' })
+        .identity?.recoveryOpen;
+    expect(open('development')).toBe(true);
+    expect(open('preview')).toBe(false);
+  });
+});
+
 describe('clave maestra de Citas (SEC-15, SEC-16)', () => {
   test('Citas no arranca sin su clave ni con una de tamaño incorrecto', () => {
     expect(() => loadConfig(base)).toThrow('Falta CITAS_MASTER_KEY');
