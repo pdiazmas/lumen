@@ -354,7 +354,6 @@
     "number": "Número del navegador",
     "approve": "Aprobar",
     "notMe": "No he sido yo",
-    "wrongNumber": "Ese no es el número. La petición queda rechazada: pide otra en el navegador.",
     "gone": "Esta petición ya no vale. Pide otra en el navegador.",
     "kind": {
       "login": "Entrar en «{{device}}»",
@@ -362,6 +361,7 @@
       "confirm": "Confirmar un cambio desde «{{device}}»"
     },
     "done": {
+      "wrongNumber": "Ese no es el número. La petición queda rechazada: pide otra en el navegador.",
       "linked": "Listo: ese navegador ya está dentro.",
       "approved": "Aprobado.",
       "rejected": "Rechazado. Si no habías pedido nada, cambia tu contraseña de dos pasos y mira tus sesiones."
@@ -1075,7 +1075,7 @@
     "pendingBackup": "Tienes una copia de tus chats",
     "pendingBackupText": "Aún no la has recuperado en este dispositivo. Hasta que la recuperes o la sustituyas no se hará ninguna nueva.",
     "seeBackup": "Ver la copia",
-    "restoreHere": "Este móvil guarda su código: no hace falta escribirlo.",
+    "restoreHere": "Su código está guardado aquí: no hace falta escribirlo.",
     "restoreNewer": "La copia se hizo con una versión más nueva de LUMEN. Actualiza la app y vuelve a intentarlo.",
     "restoreSkipped_one": "Falta {{count}} elemento que esta versión no entiende. Actualiza la app y recupera la copia otra vez.",
     "restoreSkipped_other": "Faltan {{count}} elementos que esta versión no entiende. Actualiza la app y recupera la copia otra vez.",

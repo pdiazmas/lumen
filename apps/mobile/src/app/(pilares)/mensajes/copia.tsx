@@ -146,7 +146,7 @@ function BackupScreen({ runtime }: { runtime: MessagingRuntime }) {
     async () => {
       await accountApi.checkConfirmation();
       setShowCode(true);
-      await markBackupCodeSeen(runtime);
+      await markBackupCodeSeen(runtime, true);
     },
     undefined,
     { reason: t('messages.codeReason') },

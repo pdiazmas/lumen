@@ -24,6 +24,8 @@ interface BackupSettings {
   auto: boolean;
   /** Se ha enseñado el código, o se ha dicho que ahora no: no se vuelve a avisar. */
   codeSeen?: boolean;
+  /** El código está también fuera de aquí: apuntado por la persona, o en el móvil que lo pasó. */
+  codeElsewhere?: boolean;
   /** Ha llegado con la clave de otro móvil: al arrancar se recuperan los chats de su copia (D-290). */
   restore?: boolean;
 }
@@ -144,9 +146,12 @@ export async function removeBackup(runtime: MessagingRuntime): Promise<void> {
 const update = async (accountId: string, change: Partial<BackupSettings>) =>
   settingsOf(accountId).save({ ...(await loadBackupSettings(accountId)), ...change });
 
-/** El aviso de la bandeja lo lee con los cambios de la mensajería. */
-export async function markBackupCodeSeen(runtime: MessagingRuntime): Promise<void> {
-  await update(runtime.accountId, { codeSeen: true });
+/**
+ * El aviso de la bandeja lo lee con los cambios de la mensajería. `shown`: se ha enseñado el código, y
+ * no solo se ha dicho que ahora no.
+ */
+export async function markBackupCodeSeen(runtime: MessagingRuntime, shown = false): Promise<void> {
+  await update(runtime.accountId, { codeSeen: true, ...(shown ? { codeElsewhere: true } : {}) });
   await runtime.noteBackup((await runtime.preferences()).backup);
 }
 
@@ -256,7 +261,7 @@ export async function restoreBackup(
   await runtime.restore(history);
   await update(accountId, {
     restore: false,
-    ...(code === undefined ? {} : { key, codeSeen: true }),
+    ...(code === undefined ? {} : { key, codeSeen: true, codeElsewhere: true }),
   });
   await runtime.noteBackup({ at: info.updatedAt, mine: !skipped, opens: true });
   return { restored: history.messages.length, skipped };
@@ -289,5 +294,21 @@ export async function adoptBackup(
   linkKey: string,
 ): Promise<void> {
   const key = utf8Decode(decrypt(fromHex(linkKey), unpackSealed(sealed), linkContext));
-  await settingsOf(accountId).save({ key, auto: keyLasts(), codeSeen: true, restore: true });
+  await settingsOf(accountId).save({
+    key,
+    auto: keyLasts(),
+    codeSeen: true,
+    codeElsewhere: true,
+    restore: true,
+  });
+}
+
+/**
+ * Al salir en un navegador, la clave de la copia se va con los chats: no hay llavero y el ordenador puede
+ * ser de otro. Si nadie más la tiene se queda, porque sin ella la copia no se abriría nunca (D-291).
+ */
+export async function forgetBackupKey(accountId: string): Promise<void> {
+  if (Platform.OS !== 'web') return;
+  const settings = settingsOf(accountId);
+  if ((await settings.load())?.codeElsewhere) await settings.clear();
 }
