@@ -12,14 +12,15 @@ import {
   SETTLEMENT_COMMISSION_PERCENT,
   SHOP_COMMISSION_PERCENT,
 } from '@lumen/contracts';
-import { SecurityAlert, Text, space } from '@lumen/ui';
-import { Redirect, useLocalSearchParams } from 'expo-router';
+import { Button, SecurityAlert, Text, space } from '@lumen/ui';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { pillarList } from '@/pillars/names';
 import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
+import { useSession } from '@/state/session';
 import { isLegalDocument, legalTitleKey } from './documents';
 
 interface Section {
@@ -27,6 +28,27 @@ interface Section {
   text: string;
   /** Solo vale si este binario trae ese pilar. */
   pillar?: string;
+}
+
+/** Lo que explica «Borrar tu cuenta», a mano: con sesión o sin ella, también en la web (NUC-23). */
+function DeleteActions() {
+  const { t } = useTranslation();
+  const signedIn = useSession((s) => s.status === 'signedIn');
+  return (
+    <>
+      <Button
+        label={t(signedIn ? 'privacy.delete' : 'welcome.haveAccount')}
+        block
+        onPress={() => router.push(signedIn ? '/privacidad/borrar' : '/entrar')}
+      />
+      <Button
+        label={t('support.contact')}
+        variant="secondary"
+        block
+        onPress={() => router.push(signedIn ? '/ayuda/nuevo' : '/recuperar/soporte')}
+      />
+    </>
+  );
 }
 
 /** Un documento legal, por apartados. */
@@ -57,7 +79,10 @@ export default function LegalPage() {
   const own = pilar ? valid.filter((s) => s.pillar === pilar) : [];
   const shown = [...own, ...valid.filter((s) => !own.includes(s))];
   return (
-    <Screen header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}>
+    <Screen
+      header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}
+      footer={doc === 'borrar-cuenta' ? <DeleteActions /> : undefined}
+    >
       <SecurityAlert tone="info" title={t('legal.draftTitle')} text={t('legal.draft')} />
       <Text variant="bodySm" tone="inkMuted">
         {t('legal.version')}

@@ -21,7 +21,7 @@ import {
 import { hashPassword, initCrypto, uuidv7, verifyPassword } from '@lumen/crypto';
 import type { OlmEngine } from '@lumen/crypto/engine';
 import { MessagingClient, type MessagingApi, type ReceivedMessage } from '@lumen/messaging/client';
-import type { AttachmentFiles } from './attachments';
+import type { AttachmentFiles } from './attachmentFormat';
 import {
   allowedCreation,
   canRename,

@@ -3,8 +3,11 @@
 **/dist-test
 **/.expo
 **/.turbo
+packages/crypto/wasm
+packages/crypto/rust/target
 .git
 .env
 .env.*
 !.env.example
-apps/mobile
+apps/mobile/ios
+apps/mobile/android

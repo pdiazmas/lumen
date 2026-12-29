@@ -45,6 +45,12 @@ export const EnvSchema = z.object({
    * final de `X-Forwarded-For`. De menos, todos comparten límites; de más, cualquiera se inventa la suya.
    */
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
+  /** Carpeta con la app compilada para el navegador. Vacío = el servidor solo es la API. */
+  WEB_DIR: z.string().optional(),
+  /** Dirección pública del servidor: con ella y `WEB_DIR`, los avisos por la web (D-287). */
+  PUBLIC_URL: z.url({ protocol: /^https$/ }).optional(),
+  /** La pone Render sola. */
+  RENDER_EXTERNAL_URL: z.string().optional(),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
   /** Con todas las bases en el mismo PostgreSQL, de aquí sale la de cada módulo. */
@@ -65,6 +71,8 @@ export const EnvSchema = z.object({
   CITAS_MASTER_KEY: z.base64().optional(),
   /** Moderación del Núcleo (TRV-07, CUM-02), con su propia base de datos. Necesita la identidad. */
   MODERATION_DATABASE_URL: databaseUrl.optional(),
+  /** Mirar solo si hay desnudos en las fotos y los vídeos publicados: pide unos 150 MB de memoria a ratos. */
+  MEDIA_SCREENING: z.enum(['true', 'false']).default('true'),
   /** Personal y panel interno (SEC-21): base de datos, clave maestra y dominio de las llaves. */
   STAFF_DATABASE_URL: databaseUrl.optional(),
   SUPPORT_DATABASE_URL: databaseUrl.optional(),
@@ -117,6 +125,8 @@ export const EnvSchema = z.object({
   /** Envío de emails con Brevo: clave de su API y remitente verificado allí. */
   BREVO_API_KEY: credential.optional(),
   EMAIL_FROM: pasted.pipe(z.union([z.literal(''), z.email()])).optional(),
+  /** A quién se avisa de una avería del servidor. Sin ella, al remitente de los correos. */
+  ALERT_EMAIL: pasted.pipe(z.email()).optional(),
   /** Envío de SMS con Twilio: cuenta, clave y número (o servicio de mensajes, MG…) desde el que salen. */
   TWILIO_ACCOUNT_SID: credential.optional(),
   TWILIO_AUTH_TOKEN: credential.optional(),
@@ -125,7 +135,17 @@ export const EnvSchema = z.object({
   SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
-  /** Resultado del proveedor de verificación simulado. */
+  /** Avisos con la app cerrada en iPhone: llave .p8 de Apple (tal cual o en base64) y sus datos. */
+  APNS_KEY: pasted.optional(),
+  APNS_KEY_ID: credential.optional(),
+  APNS_TEAM_ID: credential.optional(),
+  APNS_TOPIC: credential.optional(),
+  /** Solo para una app instalada desde Xcode; la de TestFlight y la tienda usan la de verdad. */
+  APNS_SANDBOX: z.enum(['true', 'false']).optional(),
+  /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
+  DIDIT_API_KEY: credential.optional(),
+  DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
+  /** Resultado del proveedor de verificación simulado, si no hay uno real. */
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
     .default('approved'),
@@ -133,6 +153,8 @@ export const EnvSchema = z.object({
 
 export interface AppConfig {
   env: 'development' | 'test' | 'preview' | 'production';
+  /** Avisos en iPhone con la app cerrada; sin él no salen. */
+  apns?: ApnsConfig;
   /** Buzón simulado de códigos: abierto en desarrollo, con clave en `preview`, inexistente en el resto. */
   devOutbox?: { key?: string };
   port: number;
@@ -143,6 +165,10 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   bodyLimit: string;
   corsOrigins: string[];
+  /** La app para el navegador, si se sirve desde aquí. */
+  webDir?: string;
+  /** Dirección pública del servidor. */
+  publicUrl?: string;
   /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
   trustedProxies: number;
   videoMaxWidth: number;
@@ -152,7 +178,11 @@ export interface AppConfig {
     databaseUrl: string;
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
+    /** Sin él, la verificación es simulada. */
+    didit?: DiditConfig;
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
+    /** Recuperar la cuenta con el documento: solo en desarrollo mientras la verificación sea simulada. */
+    recoveryOpen: boolean;
   };
   /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
   confirmSensitive: boolean;
@@ -161,7 +191,7 @@ export interface AppConfig {
   messaging?: { databaseUrl: string };
   social?: { databaseUrl: string };
   citas?: { databaseUrl: string; masterKey: Uint8Array };
-  moderation?: { databaseUrl: string };
+  moderation?: { databaseUrl: string; screenMedia: boolean };
   support?: { databaseUrl: string };
   analytics?: { databaseUrl: string };
   ledger?: { databaseUrl: string; limits: SpendingLimits; exteriorWaitDays?: number };
@@ -190,6 +220,8 @@ export interface LiveKitConfig {
 export interface EmailConfig {
   apiKey: string;
   from: string;
+  /** Quién recibe los avisos de avería. */
+  alerts: string;
 }
 
 export interface SmsConfig {
@@ -205,6 +237,20 @@ export interface S3Config {
   bucket: string;
   accessKeyId: string;
   secretAccessKey: string;
+}
+
+export interface ApnsConfig {
+  /** En PEM. */
+  key: string;
+  keyId: string;
+  teamId: string;
+  topic: string;
+  sandbox: boolean;
+}
+
+export interface DiditConfig {
+  apiKey: string;
+  workflowId: string;
 }
 
 type EnvValues = z.infer<typeof EnvSchema>;
@@ -243,9 +289,31 @@ function s3Config(e: EnvValues): S3Config | undefined {
   };
 }
 
+function apnsConfig(e: EnvValues): ApnsConfig | undefined {
+  const names = ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_TOPIC'] as const;
+  if (!complete(e, 'los avisos en iPhone', ...names)) return undefined;
+  const { APNS_KEY: key } = e;
+  return {
+    key: key.includes('PRIVATE KEY') ? key : Buffer.from(key, 'base64').toString('utf8'),
+    keyId: e.APNS_KEY_ID,
+    teamId: e.APNS_TEAM_ID,
+    topic: e.APNS_TOPIC,
+    sandbox: e.APNS_SANDBOX === 'true',
+  };
+}
+
+function diditConfig(e: EnvValues): DiditConfig | undefined {
+  if (!complete(e, 'verificar identidades', 'DIDIT_API_KEY', 'DIDIT_WORKFLOW_ID')) return undefined;
+  return { apiKey: e.DIDIT_API_KEY, workflowId: e.DIDIT_WORKFLOW_ID };
+}
+
 function emailConfig(e: EnvValues): EmailConfig | undefined {
   if (!complete(e, 'enviar emails', 'BREVO_API_KEY', 'EMAIL_FROM')) return undefined;
-  return { apiKey: e.BREVO_API_KEY, from: e.EMAIL_FROM };
+  return {
+    apiKey: e.BREVO_API_KEY,
+    from: e.EMAIL_FROM,
+    alerts: e.ALERT_EMAIL ?? e.EMAIL_FROM,
+  };
 }
 
 function smsConfig(e: EnvValues): SmsConfig | undefined {
@@ -288,7 +356,9 @@ function identityConfig(e: EnvValues): AppConfig['identity'] {
     databaseUrl: e.IDENTITY_DATABASE_URL,
     masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
     webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    didit: diditConfig(e),
     fakeKycOutcome: e.KYC_FAKE_OUTCOME,
+    recoveryOpen: !hosted(e),
   };
 }
 
@@ -360,7 +430,7 @@ const withoutEmpty = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
 
 const OURS =
-  /^(BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
+  /^(APNS|BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
 
 /** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
 export const unknownVariables = (env: Env = process.env): string[] =>
@@ -399,6 +469,8 @@ export function loadConfig(env: Env = process.env): AppConfig {
     rateLimitPerMinute: e.RATE_LIMIT_PER_MINUTE,
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
+    webDir: e.WEB_DIR,
+    publicUrl: e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL,
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
     databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,
@@ -410,7 +482,9 @@ export function loadConfig(env: Env = process.env): AppConfig {
     messaging: e.MESSAGING_DATABASE_URL ? { databaseUrl: e.MESSAGING_DATABASE_URL } : undefined,
     social: e.SOCIAL_DATABASE_URL ? { databaseUrl: e.SOCIAL_DATABASE_URL } : undefined,
     citas: citasConfig(e),
-    moderation: e.MODERATION_DATABASE_URL ? { databaseUrl: e.MODERATION_DATABASE_URL } : undefined,
+    moderation: e.MODERATION_DATABASE_URL
+      ? { databaseUrl: e.MODERATION_DATABASE_URL, screenMedia: e.MEDIA_SCREENING === 'true' }
+      : undefined,
     staff,
     support: e.SUPPORT_DATABASE_URL ? { databaseUrl: e.SUPPORT_DATABASE_URL } : undefined,
     analytics: e.ANALYTICS_DATABASE_URL ? { databaseUrl: e.ANALYTICS_DATABASE_URL } : undefined,
@@ -436,6 +510,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
         }
       : undefined,
     email: emailConfig(e),
+    apns: apnsConfig(e),
     sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,

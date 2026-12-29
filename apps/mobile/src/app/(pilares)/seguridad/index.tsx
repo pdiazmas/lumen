@@ -3,6 +3,7 @@ import { ListItem, SecurityAlert, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { safetyApi } from '@/api/safety';
 import { useFocusedResource } from '@/api/useFocusedResource';
@@ -99,6 +100,15 @@ export default function Seguridad() {
         />
       </ListSection>
       <ListSection title={t('security.devices')}>
+        {Platform.OS === 'web' ? null : (
+          <ListItem
+            icon="qr"
+            title={t('approve.title')}
+            subtitle={t('approve.sub')}
+            chevron
+            onPress={() => router.push('/seguridad/aprobar')}
+          />
+        )}
         <ListItem
           icon="movil"
           title={t('security.sessions')}

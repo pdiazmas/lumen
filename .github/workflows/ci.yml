@@ -43,6 +43,8 @@ jobs:
         run: node packages/ui/scripts/generate.mjs --check
       - name: Dependencias fijadas (SEC-04)
         run: pnpm deps:pinned
+      - name: La edición es la de la rama (TRV-18)
+        run: pnpm edition:check
       - name: Nombres de archivo que no chocan en macOS e iOS
         run: pnpm case:check
       - name: Pantallas solo con el sistema de diseño y accesibles (NFR-13, NFR-21)
@@ -191,9 +193,9 @@ jobs:
             -e NODE_ENV=development -e DEV_BLOB_DIR=/tmp/blobs -e "DATABASE_SERVER_URL=$url" \
             -e "IDENTITY_MASTER_KEY=$(openssl rand -base64 32)" -e "CITAS_MASTER_KEY=$(openssl rand -base64 32)" \
             -e "STAFF_MASTER_KEY=$(openssl rand -base64 32)" lumen-server:ci
-          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && exit 0; sleep 1; done
-          docker logs lumen
-          exit 1
+          for _ in $(seq 60); do curl -sf localhost:3000/v1/health/ready && break; sleep 1; done
+          # La portada es la app para el navegador.
+          curl -sf localhost:3000/ | grep -q 'id="root"' || { docker logs lumen; exit 1; }
       - name: SBOM (syft)
         uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:

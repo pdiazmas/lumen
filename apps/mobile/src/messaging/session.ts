@@ -1,18 +1,19 @@
 import type { OlmEngine } from '@lumen/crypto/engine';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { callsApi } from '@/calls/api';
-import { liveKitEngine } from '@/calls/livekit';
+import { callEngine } from '@/calls/callEngine';
 import { CallManager } from '@/calls/manager';
 import { pillarChatRules } from '@/pillars/chatRules';
 import { useSession } from '@/state/session';
 import { cancelEventReminders } from './reminders';
 import { directoryApi, messagingApi } from './api';
-import { nativeAttachmentFiles, wipeAttachmentFiles } from './attachments';
+import { attachmentFiles, wipeAttachmentFiles } from './attachments';
 import { backupIfDue } from './backup';
 import { isPicking } from './media';
+import { openMessagingStore } from './localStore';
 import { withModeSettings } from './modeRules';
 import { MessagingRuntime } from './runtime';
-import { openMessagingStore } from './sqliteStore';
+import type { OpenOptions } from './store';
 import { connectStream } from './stream';
 
 /** Cada cuánto se borran los mensajes temporales caducados (MSG-06). */
@@ -26,16 +27,23 @@ const FIRST_SYNC_WAIT_MS = 2_000;
 
 /**
  * Mensajería cifrada en marcha: base local, alta del dispositivo, llamadas, copia, purga de
- * temporales y aviso de mensajes nuevos. `state.ts` lo carga solo cuando hay módulo nativo.
+ * temporales y aviso de mensajes nuevos. `state.ts` lo carga solo donde puede haber chat cifrado.
  */
-export async function startEncryptedMessaging(accountId: string, engine: OlmEngine) {
-  const store = await openMessagingStore(accountId, { onOther: wipeAttachmentFiles });
+export async function startEncryptedMessaging(
+  accountId: string,
+  engine: OlmEngine,
+  options: Omit<OpenOptions, 'onOther'>,
+) {
+  const store = await openMessagingStore(accountId, {
+    ...options,
+    onOther: wipeAttachmentFiles,
+  });
   const runtime = new MessagingRuntime({
     accountId,
     engine,
     api: messagingApi,
     store,
-    files: nativeAttachmentFiles,
+    files: attachmentFiles,
     profiles: directoryApi.profiles,
     rules: withModeSettings(pillarChatRules()),
     dropReminders: cancelEventReminders,
@@ -63,7 +71,7 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
   const fallback = setTimeout(() => {
     if (!synced) sync();
   }, FIRST_SYNC_WAIT_MS);
-  const calls = new CallManager({ runtime, api: callsApi, engine: liveKitEngine });
+  const calls = callEngine && new CallManager({ runtime, api: callsApi, engine: callEngine });
   // También al volver a la app: quien no la cierra nunca estaría días sin copia (R8A-04).
   let backedUp = 0;
   const backup = () => {
@@ -83,14 +91,19 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     }
     // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
     if (state === 'background' && !isPicking()) runtime.hideAgain();
+    // En una llamada la app sigue viva y ha de enterarse de que el otro cuelga. En el navegador, mirar
+    // otra pestaña no es dejar la app.
+    if (state === 'background' && Platform.OS !== 'web' && !calls?.store.getState().call)
+      stream.sleep();
   });
-  const stop = () => {
+  const stop = async () => {
     clearInterval(purge);
     clearInterval(outbox);
     clearTimeout(fallback);
     foreground.remove();
     stream.close();
-    void calls.dispose().catch(() => undefined);
+    void calls?.dispose().catch(() => undefined);
+    await store.close();
   };
   return { runtime, calls, stop };
 }

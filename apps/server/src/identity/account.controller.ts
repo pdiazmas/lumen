@@ -1,4 +1,5 @@
 import {
+  ApproveRequestSchema,
   AcceptTermsRequestSchema,
   ContactChannelSchema,
   ContactStartRequestSchema,
@@ -7,16 +8,21 @@ import {
   ConfirmationStartRequestSchema,
   EnableSecondFactorRequestSchema,
   IdSchema,
+  LinkApproveRequestSchema,
+  LinkFindRequestSchema,
   PasskeyRegisterRequestSchema,
   SetUsernameRequestSchema,
   type AcceptTermsRequest,
   type Account,
   type AccountContactInfo,
+  type Approval,
+  type ApprovalStart,
   type ConfirmationRequest,
   type ConfirmationStart,
   type ContactChannel,
   type ContactStartRequest,
   type ContactVerifyRequest,
+  type LinkApproveRequest,
   type OtpStartResponse,
   type Passkey,
   type Session,
@@ -207,6 +213,60 @@ export class AccountController {
     @ZodBody(ConfirmationRequestSchema) body: ConfirmationRequest,
   ): Promise<void> {
     return this.identity.confirmation.confirm(me, body.challengeId, body.code);
+  }
+
+  /** En vez del código: se aprueba desde un móvil con la sesión abierta (D-290). */
+  @Post('confirmation/approval')
+  @HttpCode(200)
+  @Throttle(perHour(20))
+  askConfirmation(@CurrentPrincipal() me: Principal): Promise<ApprovalStart> {
+    return this.identity.approvals.askConfirmation(me);
+  }
+
+  /** Lo que este móvil tiene por aprobar. */
+  @Get('approvals')
+  approvals(@CurrentPrincipal() me: Principal): Promise<Approval[]> {
+    return this.identity.approvals.pending(me);
+  }
+
+  /** Qué navegador enseña ese código, para verlo antes de dejarle entrar. */
+  @Post('approvals/link/find')
+  @HttpCode(200)
+  @Throttle(perHour(60))
+  findLink(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(LinkFindRequestSchema) { code }: z.infer<typeof LinkFindRequestSchema>,
+  ): Promise<Approval> {
+    return this.identity.approvals.findLink(me, code);
+  }
+
+  @Post('approvals/link')
+  @HttpCode(204)
+  @Throttle(perHour(20))
+  approveLink(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(LinkApproveRequestSchema) body: LinkApproveRequest,
+  ): Promise<void> {
+    return this.identity.approvals.approveLink(me, body);
+  }
+
+  @Post('approvals/:id')
+  @HttpCode(204)
+  approve(
+    @CurrentPrincipal() me: Principal,
+    @Param('id', new ZodPipe(IdSchema)) id: string,
+    @ZodBody(ApproveRequestSchema) { number }: z.infer<typeof ApproveRequestSchema>,
+  ): Promise<void> {
+    return this.identity.approvals.decide(me, id, number);
+  }
+
+  @Delete('approvals/:id')
+  @HttpCode(204)
+  deny(
+    @CurrentPrincipal() me: Principal,
+    @Param('id', new ZodPipe(IdSchema)) id: string,
+  ): Promise<void> {
+    return this.identity.approvals.decide(me, id, null);
   }
 
   @Get('sessions')

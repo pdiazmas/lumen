@@ -16,7 +16,7 @@ import { useMessaging } from '@/messaging/state';
 import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 jest.mock('react-native', () => {
   const rn = jest.requireActual('react-native');
@@ -221,10 +221,27 @@ describe('Chat cifrado (MSG-01)', () => {
     await waitFor(() => expect(screen).toHavePathname(`/mensajes/${LAIA}`));
   });
 
-  test('sin núcleo criptográfico nativo (navegador) no hay chat y se explica', async () => {
+  test('sin núcleo criptográfico no hay chat y se explica', async () => {
     useMessaging.setState({ status: 'unavailable', runtime: null });
     await renderRouter(routes(), { initialUrl: '/mensajes' });
-    expect(await screen.findByText('El chat cifrado está en la app')).toBeTruthy();
+    expect(await screen.findByText('No se puede chatear en este navegador')).toBeTruthy();
+  });
+
+  test('con los chats abiertos en otra pestaña se pueden traer a esta (D-288)', async () => {
+    const takeOver = jest.fn();
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    await act(async () => useMessaging.setState({ status: 'elsewhere', runtime: null, takeOver }));
+    await fireEvent.press(await screen.findByText('Usar aquí'));
+    expect(takeOver).toHaveBeenCalled();
+  });
+
+  test('sin llamadas (navegador) no se ofrece llamar, y su pantalla lo explica (D-288)', async () => {
+    useMessaging.setState({ calls: null });
+    await renderRouter(routes(), { initialUrl: '/mensajes/llamadas' });
+    expect(await screen.findByText('Las llamadas están en la app del móvil')).toBeTruthy();
+    await act(() => screen.unmount());
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    expect(screen.queryByLabelText('Llamadas')).toBeNull();
   });
 });
 

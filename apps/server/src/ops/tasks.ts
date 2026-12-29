@@ -95,10 +95,13 @@ export async function checkSpace(limit: number | null, sizes = databaseSizes): P
 export class TaskRunner implements OnModuleDestroy, OnApplicationShutdown {
   private running?: Promise<unknown>;
   private stopping = false;
+  private report?: (passed: string[], failed: string[]) => Promise<void>;
 
   constructor(@Inject(FlagService) private readonly flags: FlagService) {}
 
-  start(tasks: readonly Task[], everyMs: number): void {
+  /** `report`: qué ha ido bien en cada pasada y qué sigue fallando cuando ya no se repite más. */
+  start(tasks: readonly Task[], everyMs: number, report?: TaskRunner['report']): void {
+    this.report = report;
     for (const [name, , ...needs] of tasks) {
       taskOutcomes.expect(name);
       // Una que se atasque en la primera pasada también tiene que saltar en las alertas.
@@ -116,6 +119,9 @@ export class TaskRunner implements OnModuleDestroy, OnApplicationShutdown {
     this.running = pass;
     const failed = await pass;
     this.running = undefined;
+    const names = failed.map(([name]) => name);
+    const passed = tasks.map(([name]) => name).filter((name) => !names.includes(name));
+    if (!this.stopping) await this.report?.(passed, next ? [] : names);
     if (failed.length && next) setTimeout(() => void this.pass(failed, later), next).unref();
   }
 

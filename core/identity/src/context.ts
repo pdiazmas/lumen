@@ -37,9 +37,12 @@ export interface IdentityContext {
   clock: Clock;
   sender: MessageSender;
   verifier: IdentityVerifier;
+  /** Si se puede recuperar la cuenta con el documento: nunca con la verificación simulada a la vista de todos. */
+  recoveryOpen: boolean;
   webauthn: WebAuthnConfig;
   /** Tienda que confirma las compras de LUMEN Plus (simulada mientras no haya tiendas). */
-  billing: StoreBilling;
+  /** `null`: esta edición no vende nada (`sellsPlans`). */
+  billing: StoreBilling | null;
 }
 
 export const addSeconds = (date: Date, seconds: number) =>

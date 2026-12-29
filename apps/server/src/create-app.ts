@@ -18,6 +18,7 @@ import { metricsMiddleware } from './observability/metrics';
 import { expressErrorHandler } from './security/errors';
 import { BEARER } from './security/auth';
 import { floodGate } from './security/throttling';
+import { webApp } from './http/web-app';
 
 const MESSAGING_BODY_LIMIT = '2mb';
 /** Lo que el navegador recuerda que un origen puede llamar, para no preguntarlo en cada petición. */
@@ -106,6 +107,7 @@ export async function createApp(options: AppModuleOptions): Promise<NestExpressA
     maxAge: PREFLIGHT_SECONDS,
   });
   app.use(floodGate(app.get<ThrottlerStorage>(getStorageToken()), config.rateLimitPerMinute));
+  if (config.webDir) app.use(webApp(config.webDir));
   app.use(cutIdleUploads);
   app.use(requireCurrentApp);
   app.use('/v1/admin', requireSamePanel);

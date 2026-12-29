@@ -1,12 +1,14 @@
 import {
   CURRENT_TERMS_VERSION,
   LumenError,
+  type ApprovalClaim,
   type AuthResult,
   type DeviceInfo,
   type OtpVerifyRequest,
 } from '@lumen/contracts';
 import { randomToken, uuidv7 } from '@lumen/crypto';
 import { and, eq, lt, sql } from 'drizzle-orm';
+import type { ApprovalService } from './approvals';
 import { describeAccount, findAccount } from './accounts';
 import { addSeconds, type IdentityContext } from './context';
 import { isUniqueViolation, type IdentityTx } from './db';
@@ -15,7 +17,7 @@ import { PasskeyService } from './passkeys';
 import { accounts, closedContacts, consents, contacts, passkeys, pendingLogins } from './schema';
 import { seal } from './sealing';
 import { SecondFactorService } from './second-factor';
-import { SessionService } from './sessions';
+import { SessionService, UNPROVEN_AT } from './sessions';
 
 const PENDING_TTL_SECONDS = 300;
 const PENDING_MAX_ATTEMPTS = 5;
@@ -28,6 +30,7 @@ export class AccessService {
     private readonly sessions: SessionService,
     private readonly secondFactor: SecondFactorService,
     private readonly passkeys: PasskeyService,
+    private readonly approvals: ApprovalService,
   ) {}
 
   async verifyCode(req: OtpVerifyRequest): Promise<AuthResult> {
@@ -86,6 +89,27 @@ export class AccessService {
         return taken.length > 0;
       },
     );
+  }
+
+  /**
+   * El navegador pregunta si el móvil ya ha contestado (D-290). La respuesta se recoge una vez: si
+   * se pedía entrar, abre la sesión. Con los dos pasos, el código ya se había comprobado antes.
+   */
+  async claimApproval(requestId: string): Promise<ApprovalClaim> {
+    const approval = await this.approvals.find(requestId);
+    if (approval.status !== 'approved') return { status: approval.status };
+    const { accountId, deviceName, kind, sealedChats: chats } = approval;
+    if (kind === 'confirm') {
+      await this.ctx.db.transaction((tx) => this.approvals.spend(tx, approval));
+      return { status: 'approved', result: null, chats };
+    }
+    const result = await this.signIn(
+      accountId!,
+      { name: deviceName, platform: 'web' },
+      (tx) => this.approvals.spend(tx, approval),
+      kind === 'login' ? UNPROVEN_AT : null,
+    );
+    return { status: 'approved', result, chats };
   }
 
   /** La passkey ya combina posesión y biometría: no se pide la contraseña de dos pasos. */
@@ -150,8 +174,9 @@ export class AccessService {
     accountId: string,
     device: DeviceInfo,
     proof?: (tx: IdentityTx) => Promise<boolean>,
+    confirmedAt: Date | null = null,
   ) {
-    const tokens = await this.sessions.open(accountId, device, proof);
+    const tokens = await this.sessions.open(accountId, device, proof, confirmedAt);
     return {
       status: 'authenticated' as const,
       created: false,

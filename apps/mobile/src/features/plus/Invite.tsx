@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Share, View } from 'react-native';
 import { track } from '@/analytics/track';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { isCompiled } from '@/pillars/registry';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
 import { CopyButton } from '@/shell/CopyButton';
@@ -17,7 +18,8 @@ export default function Invite() {
   const euros = useEuros();
   const { data, failed, reload } = useFocusedResource(plusApi.invitations);
   const link = data?.code ? inviteLink(data.code) : null;
-  const reward = euros(data?.rewardCents ?? 0);
+  // La recompensa se cobra en Banco: sin él no se promete (D-282).
+  const rewarded = isCompiled('banco');
 
   return (
     <Screen
@@ -28,10 +30,14 @@ export default function Invite() {
     >
       {data ? (
         <View style={{ alignItems: 'center', gap: space[2] }}>
-          <Text variant="amountXl">{reward}</Text>
-          <Text tone="inkMuted" align="center">
-            {t('invite.reward')}
-          </Text>
+          {rewarded ? (
+            <>
+              <Text variant="amountXl">{euros(data.rewardCents)}</Text>
+              <Text tone="inkMuted" align="center">
+                {t('invite.reward')}
+              </Text>
+            </>
+          ) : null}
           {link ? (
             <Text variant="mono" align="center" selectable style={{ alignSelf: 'stretch' }}>
               {link.replace('https://', '')}
@@ -73,20 +79,24 @@ export default function Invite() {
               title={inv.profile.displayName ?? `@${inv.profile.username}`}
               subtitle={t(`invite.status.${inv.status}`)}
               trailing={
-                <Text variant="bodySm" tone={inv.rewardCents ? 'success' : 'inkMuted'}>
-                  {inv.rewardCents
-                    ? `+${euros(inv.rewardCents)}`
-                    : t(inv.status === 'pendiente' ? 'invite.pending' : 'invite.overLimit')}
-                </Text>
+                rewarded ? (
+                  <Text variant="bodySm" tone={inv.rewardCents ? 'success' : 'inkMuted'}>
+                    {inv.rewardCents
+                      ? `+${euros(inv.rewardCents)}`
+                      : t(inv.status === 'pendiente' ? 'invite.pending' : 'invite.overLimit')}
+                  </Text>
+                ) : undefined
               }
               last={i === data.invitations.length - 1}
             />
           ))}
         </ListSection>
       ) : null}
-      <Text variant="bodySm" tone="inkMuted">
-        {t('invite.walletNote')}
-      </Text>
+      {rewarded ? (
+        <Text variant="bodySm" tone="inkMuted">
+          {t('invite.walletNote')}
+        </Text>
+      ) : null}
     </Screen>
   );
 }

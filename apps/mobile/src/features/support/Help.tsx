@@ -10,7 +10,7 @@ import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { supportApi } from './api';
-import { GUIDES, availableGuides, type GuideTopic } from './guides';
+import { GUIDES, availableGuides, questionsOf, type GuideTopic } from './guides';
 
 /** Pasadas las 24 horas prometidas, no se siguen prometiendo. */
 const late = (since: string) => Date.now() - Date.parse(since) > 24 * 3_600_000;
@@ -34,7 +34,7 @@ function useSearch(query: string) {
   const needle = plain(query.trim());
   if (needle.length < 2) return null;
   return availableGuides().flatMap((topic) =>
-    GUIDES[topic].questions
+    questionsOf(topic)
       .filter((q) =>
         plain(`${t(`support.faq.${topic}.${q}.q`)} ${t(`support.faq.${topic}.${q}.a`)}`).includes(
           needle,

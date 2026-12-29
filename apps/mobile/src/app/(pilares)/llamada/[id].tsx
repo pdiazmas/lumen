@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert } from 'react-native';
 import type { CallManager } from '@/calls/manager';
 import { useCall } from '@/calls/useCall';
-import { MessagingFallback } from '@/features/messaging/MessagingGate';
+import { CallsGate } from '@/features/calls/CallsGate';
 import { useChatParams } from '@/features/messaging/useChatParams';
 import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
@@ -68,6 +68,12 @@ export default function UnirseLlamada() {
       </LinkScreen>
     );
   }
-  if (!calls) return <MessagingFallback title={t('calls.calls')} />;
+  if (!calls) {
+    return (
+      <LinkScreen>
+        <CallsGate>{() => null}</CallsGate>
+      </LinkScreen>
+    );
+  }
   return <Lobby calls={calls} callId={id.data} hostId={host.data} />;
 }

@@ -2,10 +2,13 @@ import { and, eq, inArray, isNotNull, isNull, lt, notInArray, or } from 'drizzle
 import { REFRESH_TTL_SECONDS } from './sessions';
 import { addSeconds, type IdentityContext } from './context';
 import {
+  approvals,
   closedContacts,
   otpChallenges,
   pendingLogins,
   previousUsernames,
+  pushLinks,
+  pushTokens,
   recoveries,
   removedContacts,
   sessions,
@@ -53,11 +56,22 @@ export class RetentionService {
     await db
       .delete(otpChallenges)
       .where(lt(otpChallenges.expiresAt, before(IDENTITY_RETENTION_DAYS.otp)));
+    await db.delete(approvals).where(lt(approvals.expiresAt, now));
     await db.delete(pendingLogins).where(lt(pendingLogins.expiresAt, now));
     await db.delete(webauthnChallenges).where(lt(webauthnChallenges.expiresAt, now));
     await db
       .delete(sessionTokens)
       .where(lt(sessionTokens.expiresAt, before(IDENTITY_RETENTION_DAYS.tokens)));
+    await db.delete(pushLinks).where(lt(pushLinks.expiresAt, now));
+    // Una sesión cerrada ya no recibe avisos, aunque quede en el historial.
+    await db
+      .delete(pushTokens)
+      .where(
+        inArray(
+          pushTokens.sessionId,
+          db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.revokedAt)),
+        ),
+      );
     // Una sesión sin actividad en todo lo que dura un refresco ya no puede renovarse: se cierra,
     // para que no salga como abierta ni reciba mensajes (EST-67).
     await db

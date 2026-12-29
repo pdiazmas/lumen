@@ -29,6 +29,10 @@
     "./olm": {
       "types": "./dist/olm/node.d.ts",
       "default": "./dist/olm/node.js"
+    },
+    "./web": {
+      "types": "./dist/olm/web.d.ts",
+      "default": "./src/olm/web.ts"
     }
   },
   "scripts": {

@@ -52,6 +52,8 @@ export const ERROR_CODES = [
   'COMPANY_UNSEEN',
   /** Otra cuenta ya tiene abierto un restaurante con ese nombre en esa dirección. */
   'VENUE_EXISTS',
+  /** Con la verificación simulada nadie demuestra ser el dueño: recuperar así está cerrado. */
+  'RECOVERY_CLOSED',
   'APP_OUTDATED',
   'INTERNAL',
 ] as const;
@@ -119,6 +121,7 @@ export const ERROR_STATUS: Record<ErrorCode, number> = {
   JOB_HAS_APPLICANTS: 409,
   COMPANY_UNSEEN: 409,
   VENUE_EXISTS: 409,
+  RECOVERY_CLOSED: 409,
   APP_OUTDATED: 426,
   INTERNAL: 500,
 };
@@ -172,6 +175,7 @@ export const ERROR_MESSAGES: Record<ErrorCode, string> = {
   JOB_HAS_APPLICANTS: 'Ya hay personas inscritas: eso no se puede cambiar.',
   COMPANY_UNSEEN: 'La empresa no está visible ahora mismo.',
   VENUE_EXISTS: 'Ya hay un restaurante con ese nombre en esa dirección.',
+  RECOVERY_CLOSED: 'Ahora no se puede recuperar la cuenta con el documento.',
   APP_OUTDATED: 'Actualiza LUMEN para seguir.',
   INTERNAL: 'Algo ha ido mal. Inténtalo de nuevo.',
 };

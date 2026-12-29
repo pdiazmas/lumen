@@ -156,6 +156,31 @@ export const decisions = moderation.table(
   (t) => [index('decisions_case').on(t.caseId, t.decidedAt)],
 );
 
+/**
+ * Fotos y vídeos publicados que la revisión automática mira una sola vez (TRV-07). Guarda cuál y de
+ * quién, nunca la imagen.
+ */
+export const mediaChecks = moderation.table(
+  'media_checks',
+  {
+    mediaId: uuid('media_id').primaryKey(),
+    origin: text('origin').$type<ModerationOrigin>().notNull(),
+    target: text('target').$type<ModerationTarget>().notNull(),
+    targetId: uuid('target_id').notNull(),
+    accountId: uuid('account_id'),
+    attempts: integer('attempts').notNull().default(0),
+    /** Vacío mientras espera. */
+    checkedAt: ts('checked_at'),
+    createdAt: ts('created_at').notNull(),
+  },
+  (t) => [
+    index('media_checks_waiting')
+      .on(t.createdAt)
+      .where(sql`${t.checkedAt} is null`),
+    index('media_checks_account').on(t.accountId),
+  ],
+);
+
 /** Reclamaciones internas (DSA art. 20). Las resuelve otra persona del equipo. */
 export const appeals = moderation.table(
   'appeals',

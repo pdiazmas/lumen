@@ -36,7 +36,7 @@ jest.mock('expo-file-system', () => {
   return { File, Directory, Paths, FileMode: {}, UploadType: {} };
 });
 import { initCrypto } from '@lumen/crypto';
-import { nativeAttachmentFiles as files } from '@/messaging/attachments';
+import { attachmentFiles as files } from '@/messaging/attachments';
 
 const PHOTO = { id: 'a1', key: 'k', size: 3, type: 'image', mime: 'image/jpeg' } as const;
 

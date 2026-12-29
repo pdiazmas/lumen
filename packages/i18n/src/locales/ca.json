@@ -96,7 +96,7 @@
     "paused": "Aquesta part de LUMEN està en pausa. Torna-ho a provar més tard.",
     "outdated": "Pot ser que aquesta versió de LUMEN estigui antiquada. Actualitza-la i comprova si ja està fet abans de repetir-ho.",
     "outdatedTitle": "Actualitza LUMEN",
-    "outdatedText": "Aquesta versió ja no funciona. Instal·la l’última: el teu compte i els teus xats segueixen en aquest mòbil.",
+    "outdatedText": "Aquesta versió ja no funciona. Instal·la l’última: el teu compte i els teus xats segueixen en aquest dispositiu.",
     "noAnswer": "El servidor triga a respondre. Torna-ho a provar d’aquí a un moment.",
     "limitReached": "Has arribat al màxim permès.",
     "contentRejected": "El text demana diners, dades bancàries o una altra cosa que no es pot demanar a LUMEN. Canvia’l i torna-ho a provar."
@@ -125,7 +125,7 @@
     "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
     "privacySub": "Les teves dades: permisos, còpia i baixa del compte",
     "signOut": "Tanca la sessió",
-    "signOutText": "Els teus xats s’esborren d’aquest mòbil. El teu compte i tota la resta continuen allà quan tornis a entrar.",
+    "signOutText": "Els teus xats s’esborren d’aquest dispositiu. El teu compte i tota la resta continuen allà quan tornis a entrar.",
     "keywords": {
       "modes": "ubicació visibilitat perfil privat",
       "contact": "correu email telèfon mòbil número",
@@ -198,6 +198,8 @@
     }
   },
   "auth": {
+    "rememberBrowser": "Mantén la sessió oberta en aquest navegador",
+    "rememberBrowserHelp": "Desmarca-ho si l’ordinador no és teu: la sessió i els xats s’esborraran en tancar la pestanya.",
     "createTitle": "Crea un compte",
     "phone": "Telèfon",
     "email": "Correu",
@@ -330,7 +332,55 @@
     "confirmUseLast": "Ja t’hem enviat uns quants codis. Escriu l’últim: encara val.",
     "confirmNoMore": "Ja t’hem enviat uns quants codis i ara no en podem enviar cap més."
   },
+  "approve": {
+    "title": "Aprova des d’aquest mòbil",
+    "sub": "Entrar en un navegador i confirmar canvis",
+    "onlyPhone": "Això es fa a l’app del mòbil: Configuració › Seguretat › Aprova des d’aquest mòbil.",
+    "nothing": "No hi ha res per aprovar.",
+    "link": "Entra en un navegador",
+    "linkIntro": "A l’ordinador, obre LUMEN, toca «Entra» i després «Entra amb el teu mòbil». Escaneja el codi que hi surt o escriu-lo aquí.",
+    "scan": "Escaneja el codi",
+    "code": "Codi del navegador",
+    "notOurs": "Aquest codi no és de LUMEN. Escaneja el que surt a «Entra amb el teu mòbil».",
+    "codeGone": "Aquest codi no existeix o ha caducat. Demana’n un altre al navegador.",
+    "warnTitle": "Ets tu qui hi ha al davant?",
+    "warnText": "Qui tingui aquest navegador entrarà al teu compte. Si t’han enviat aquest codi per missatge o per telèfon, és un frau: cancel·la.",
+    "withChats": "Emporta’t també els meus xats",
+    "withChatsHelp": "Es fa una còpia xifrada i només aquest navegador en rep la clau.",
+    "withoutChats": "Els xats anteriors no passen al navegador. Per emportar-te’ls, escaneja el codi en comptes d’escriure’l, o recupera-hi la teva còpia.",
+    "foreignBackup": "La teva còpia dels xats és d’un altre mòbil i no l’hem tocada. Pots deixar entrar el navegador sense els xats anteriors.",
+    "letIn": "Deixa’l entrar",
+    "askedText": "Si has estat tu, escriu el número que veus en aquest navegador.",
+    "number": "Número del navegador",
+    "approve": "Aprova",
+    "notMe": "No he estat jo",
+    "gone": "Aquesta petició ja no val. Demana’n una altra al navegador.",
+    "kind": {
+      "login": "Entrar a «{{device}}»",
+      "second_factor": "Entrar a «{{device}}» sense la contrasenya",
+      "confirm": "Confirmar un canvi des de «{{device}}»"
+    },
+    "done": {
+      "wrongNumber": "Aquest no és el número. La petició queda rebutjada: demana’n una altra al navegador.",
+      "linked": "Fet: aquest navegador ja és dins.",
+      "approved": "Aprovat.",
+      "rejected": "Rebutjat. Si no havies demanat res, canvia la teva contrasenya de dos passos i mira les teves sessions."
+    },
+    "fromPhone": "Aprova des del teu mòbil",
+    "typeNumber": "Escriu aquest número al teu mòbil:",
+    "where": "Obre LUMEN al mòbil i ves a Configuració › Seguretat › Aprova des d’aquest mòbil.",
+    "noPhone": "Ara mateix no es pot aprovar des d’un mòbil. Fes servir l’altra opció.",
+    "denied": "S’ha rebutjat des del mòbil.",
+    "expired": "Ha caducat. Demana’n un altre.",
+    "failed": "No s’ha pogut acabar. Torna-ho a provar.",
+    "enterTitle": "Entra amb el teu mòbil",
+    "enterIntro": "Obre LUMEN al mòbil, ves a Configuració › Seguretat › Aprova des d’aquest mòbil i escaneja aquest codi.",
+    "qrLabel": "Codi QR per entrar amb el teu mòbil",
+    "orType": "Si no el pots escanejar, escriu:",
+    "newCode": "Demana un altre codi"
+  },
   "kyc": {
+    "unfinished": "No consta que l’hagis acabat. Pots continuar quan vulguis; si ja l’has acabat, el resultat triga uns minuts.",
     "title": "Verifica la teva identitat",
     "intro": "Necessària per a {{pillars}}. Triga uns dos minuts.",
     "doc": "El teu DNI o NIE",
@@ -423,7 +473,7 @@
     "consentsIntro": "Només l’imprescindible està activat. La resta ho decideixes tu.",
     "essential": "Funcionament de l’app",
     "essentialSub": "Necessari. No es pot desactivar.",
-    "analyticsSub": "Ens ajuda a millorar. Sense el teu nom.",
+    "analyticsSub": "Quines parts es fan servir i què falla. Sense el teu nom.",
     "adsSub": "Desactivada per defecte.",
     "consentsNote": "Guardem la data i la versió de cada resposta.",
     "consentsWhere": "Ho pots canviar a Configuració › Centre de privadesa.",
@@ -463,8 +513,8 @@
     "downloadIntro": "Tria què vols incloure. El fitxer es prepara a l’instant.",
     "downloadButton": "Demana el meu fitxer",
     "downloadReady": "El teu fitxer és a punt.",
-    "messagesSection": "Missatges desats en aquest mòbil",
-    "messagesSectionHelp": "Estan xifrats d’extrem a extrem: només aquest mòbil els té, així que surten d’aquí i no del servidor. No inclou fotos ni fitxers, missatges temporals, trucades ni xats ocults.",
+    "messagesSection": "Missatges desats en aquest dispositiu",
+    "messagesSectionHelp": "Estan xifrats d’extrem a extrem: només aquest dispositiu els té, així que surten d’aquí i no del servidor. No inclou fotos ni fitxers, missatges temporals, trucades ni xats ocults.",
     "section": {
       "account": "Compte i configuració",
       "posts": "Publicacions i històries",
@@ -557,6 +607,7 @@
     "byPillar": "Per pilar",
     "general": "General",
     "topic": {
+      "messages": "Missatges",
       "social": "Social",
       "banco": "Banc",
       "trabajo": "Feina",
@@ -565,6 +616,7 @@
       "tienda": "Botiga"
     },
     "topicSub": {
+      "messages": "Que tens missatges nous, si l’app està tancada",
       "social": "M’agrada, comentaris, seguidors",
       "banco": "Cada càrrec i ingrés. Recomanat.",
       "trabajo": "Candidatures i contractes",
@@ -573,7 +625,7 @@
       "tienda": "Enviaments, devolucions i les teves vendes. Si es retira res que vas comprar, t’avisem sempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
-    "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
+    "quietHoursSub": "Sense avisos en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recupera el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
     "recoverIdentity": "Verifica la meva identitat",
@@ -602,7 +654,7 @@
     "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
     "recoverOngoing": "Continua la recuperació",
     "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
-    "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat.",
+    "recoverClosed": "En aquesta versió de prova no es pot recuperar el compte amb el document. Escriu a suport.",
     "passkeyOnlyTitle": "La teva passkey és al mòbil perdut?",
     "passkeyOnlyText": "Aleshores no podràs reactivar el compte amb ella. Activa abans la contrasenya de dos passos, que serveix en qualsevol dispositiu.",
     "noProofAction": "Recupera amb el meu document",
@@ -623,7 +675,23 @@
     "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
     "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d’aquí a uns minuts.",
     "proofPasskey": "Fes servir la teva passkey.",
-    "proofPassword": "Escriu la contrasenya de la verificació en dos passos."
+    "proofPassword": "Escriu la contrasenya de la verificació en dos passos.",
+    "away": {
+      "title": "Amb l’app tancada",
+      "row": "Avisos en aquest mòbil",
+      "off": "Ara mateix no arriben. S’activen en dos minuts.",
+      "on": "Activats. Només diuen que hi ha alguna cosa nova, mai què ni de qui.",
+      "turnOn": "Activar",
+      "turnOff": "Treure",
+      "sheet": "Activar els avisos",
+      "intro": "Els avisos arriben a través d’una pàgina que s’afegeix a la pantalla d’inici de l’iPhone.",
+      "step1": "Copia aquest codi. Val mitja hora.",
+      "step2": "Obre la pàgina, toca compartir i tria «Afegir a la pantalla d’inici».",
+      "step3": "Obre «Avisos» des de la pantalla d’inici, enganxa el codi i permet els avisos.",
+      "copy": "Copiar el codi",
+      "open": "Obrir la pàgina",
+      "failed": "No s’ha pogut. Comprova la connexió i torna-ho a provar."
+    }
   },
   "messages": {
     "title": "Missatges",
@@ -635,8 +703,11 @@
     "backup": "Còpia de seguretat",
     "empty": "Cap conversa",
     "emptyText": "Escriu a algú amb «Missatge nou».",
-    "unavailable": "El xat xifrat és a l’app",
-    "unavailableText": "Perquè ningú més pugui llegir els teus missatges, el xat només funciona a l’app d’iPhone i Android.",
+    "unavailable": "No es pot xatejar en aquest navegador",
+    "unavailableText": "Li falta el necessari per xifrar els teus missatges. Actualitza’l o fes servir un altre navegador, o l’app del mòbil.",
+    "elsewhere": "Els teus xats estan oberts en una altra pestanya",
+    "elsewhereText": "Perquè els missatges no es desordenin, només poden estar oberts en una.",
+    "useHere": "Fer servir aquí",
     "starting": "Preparant el xifratge…",
     "failed": "No s’ha pogut obrir el xat. Torna-ho a provar més tard.",
     "e2e": "Xifrat d’extrem a extrem",
@@ -916,7 +987,7 @@
     "unreadChats_one": "Missatges, {{count}} conversa sense llegir",
     "unreadChats_other": "Missatges, {{count}} converses sense llegir",
     "unreadable": "No s’ha pogut llegir un missatge de {{name}}",
-    "unreadableText": "Ha arribat xifrat d’una manera que aquest mòbil no pot obrir. Demana-li que te’l torni a enviar.",
+    "unreadableText": "Ha arribat xifrat d’una manera que aquest dispositiu no pot obrir. Demana-li que te’l torni a enviar.",
     "understood": "Entesos",
     "identityBlocksSend": "No s’ha enviat: el codi de seguretat d’aquesta persona ha canviat. Accepta’l per continuar.",
     "newDevice": "{{name}} ha afegit un dispositiu nou",
@@ -942,7 +1013,7 @@
     "removeConfirm": "Vols eliminar {{name}} del grup?",
     "removeConfirmText": "Deixarà de rebre els missatges del grup.",
     "deleteChat": "Elimina el xat",
-    "deleteChatText": "S’esborren d’aquest mòbil els seus missatges i fitxers. L’altra persona conserva els seus.",
+    "deleteChatText": "S’esborren d’aquest dispositiu els seus missatges i fitxers. L’altra persona conserva els seus.",
     "youBlocked": "Has bloquejat {{name}}.",
     "unblock": "Persones bloquejades",
     "hiddenChat": "Aquest xat està amagat",
@@ -964,13 +1035,13 @@
     "replaceBackupText": "La còpia de l’altre mòbil es perd i el seu codi deixa de servir.",
     "restoreNone": "No hi ha cap còpia en aquest compte.",
     "actionFailed": "No s’ha pogut fer. Torna-ho a provar.",
-    "deleteGroupText": "S’esborren d’aquest mòbil els seus missatges i fitxers. Els altres membres conserven els seus.",
+    "deleteGroupText": "S’esborren d’aquest dispositiu els seus missatges i fitxers. Els altres membres conserven els seus.",
     "shareWith": "L’envies a {{name}}.",
     "opening": "S’està obrint…",
     "leaving": "Enviant…",
     "fileRefused": "El servidor no admet un fitxer tan gran.",
     "fileEmpty": "Aquest fitxer és buit o ja no existeix.",
-    "forwardExpired": "El fitxer ha caducat i ja no és en aquest mòbil: no es pot reenviar.",
+    "forwardExpired": "El fitxer ha caducat i ja no és en aquest dispositiu: no es pot reenviar.",
     "editUndone": "Un canvi teu no ha arribat a temps",
     "editUndoneText": "Has editat un missatge sense connexió i han passat més de 15 minuts abans de poder enviar-lo. S’ha quedat com estava.",
     "reportEvidenceNear": "S’enviarà aquest missatge i els més propers d’aquesta persona, {{count}} com a màxim, per revisar-los. La resta del xat continua xifrat.",
@@ -978,15 +1049,15 @@
     "openLink": "Obre l’enllaç",
     "openLinkText": "Porta a {{site}}, fora de LUMEN. No hi escriguis la contrasenya ni cap codi.",
     "outdated": "Actualitza l’app",
-    "outdatedText": "Els teus xats els va desar una versió més nova de LUMEN. Continuen en aquest mòbil: s’obriran en actualitzar.",
+    "outdatedText": "Els teus xats els va desar una versió més nova de LUMEN. Continuen en aquest dispositiu: s’obriran en actualitzar.",
     "removeBackup": "Esborra la còpia",
-    "removeBackupText": "S’esborra del servidor i deixa de fer-se sola. Els xats d’aquest mòbil no canvien, però no els podràs recuperar en un altre.",
+    "removeBackupText": "S’esborra del servidor i deixa de fer-se sola. Els xats d’aquest dispositiu no canvien, però no els podràs recuperar en un altre.",
     "repeatCode": "Repeteix el codi",
     "codesDiffer": "Els dos codis no coincideixen.",
     "codeForgotten": "Apunta’l: si l’oblides, només podràs esborrar aquests xats.",
     "forgotCode": "He oblidat el codi",
     "forgotCodeTitle": "Vols esborrar els xats ocults?",
-    "forgotCodeText": "Sense el codi no es poden tornar a veure. S’esborren d’aquest mòbil els xats ocults, amb les fotos i els fitxers, i podràs crear un altre codi. No es pot desfer.",
+    "forgotCodeText": "Sense el codi no es poden tornar a veure. S’esborren d’aquest dispositiu els xats ocults, amb les fotos i els fitxers, i podràs crear un altre codi. No es pot desfer.",
     "forgotCodeConfirm": "Esborra els xats ocults",
     "timerAdminsOnly": "Només els administradors la poden canviar",
     "openSettings": "Obre la configuració",
@@ -1002,9 +1073,9 @@
     "backupStale": "La còpia no està al dia",
     "backupStaleText": "L’última és del {{date}}. Comprova la connexió i prem «Fes una còpia ara».",
     "pendingBackup": "Tens una còpia dels teus xats",
-    "pendingBackupText": "Encara no l’has recuperat en aquest mòbil. Fins que la recuperis o la substitueixis no se’n farà cap de nova.",
+    "pendingBackupText": "Encara no l’has recuperat en aquest dispositiu. Fins que la recuperis o la substitueixis no se’n farà cap de nova.",
     "seeBackup": "Mostra la còpia",
-    "restoreHere": "Aquest mòbil en desa el codi: no cal escriure’l.",
+    "restoreHere": "El seu codi està desat aquí: no cal escriure’l.",
     "restoreNewer": "La còpia es va fer amb una versió més nova de LUMEN. Actualitza l’app i torna-ho a provar.",
     "restoreSkipped_one": "Falta {{count}} element que aquesta versió no entén. Actualitza l’app i recupera la còpia una altra vegada.",
     "restoreSkipped_other": "Falten {{count}} elements que aquesta versió no entén. Actualitza l’app i recupera la còpia una altra vegada.",
@@ -1020,6 +1091,8 @@
     "paused": "Ara no es pot escriure ni trucar a aquesta persona."
   },
   "calls": {
+    "notHere": "Les trucades són a l’app del mòbil",
+    "notHereText": "Al navegador pots xatejar, però encara no trucar.",
     "calls": "Trucades",
     "newCall": "Trucada nova",
     "createLink": "Crea un enllaç",
@@ -1210,7 +1283,7 @@
     "searchPeople": "Cerca persones",
     "sentTo_one": "Enviat a 1 persona",
     "sentTo_other": "Enviat a {{count}} persones",
-    "chatUnavailable": "Enviar per xat només funciona a l’app del mòbil.",
+    "chatUnavailable": "Aquest navegador no pot enviar per xat.",
     "activityRequests": "Sol·licituds de seguiment",
     "today": "Avui",
     "thisWeek": "Aquesta setmana",
@@ -2013,6 +2086,7 @@
     "awayFar": "A més de 500 km",
     "emptyWidest": "Ja busques amb les edats i la distància al màxim. Torna més tard.",
     "likeSeen": "Llegirà el teu missatge quan feu match, o abans si té Plus. Amb un like destacat, el llegeix abans de decidir.",
+    "likeSeenByAll": "Llegirà el teu missatge quan vegi que li has fet like.",
     "goDiscover": "Ves a Descobreix",
     "notYetTalked": "Encara no heu parlat",
     "farewell": "Escriu un comiat",
@@ -2170,7 +2244,9 @@
       "shopDispatchSub_other": "Envia-les o digues que no pots",
       "shopReturnAskedSub": "Espera a rebre-la abans de tornar els diners",
       "shopReturnComing": "Una comanda ve de tornada",
-      "shopReturnComingSub": "Quan t’arribi, torna els diners"
+      "shopReturnComingSub": "Quan t’arribi, torna els diners",
+      "approval": "Aprova el que demana «{{device}}»",
+      "approvalSub": "Si no has estat tu, rebutja-ho"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",
@@ -2389,7 +2465,7 @@
         },
         "encryption": {
           "q": "Algú pot llegir els meus missatges?",
-          "a": "No. Els xats van xifrats d’extrem a extrem: ni LUMEN ni suport no els poden llegir. Per això al web encara no hi ha xat."
+          "a": "No. Els xats van xifrats d’extrem a extrem: ni LUMEN ni suport no els poden llegir. També al web: els missatges es xifren al teu navegador."
         }
       },
       "citas": {
@@ -2647,11 +2723,15 @@
           },
           {
             "heading": "Per a què",
-            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets."
+            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets. Si ens dones aquest permís, l’app també ens envia les seves fallades: quin error ha estat, en quina pantalla i en quin punt del codi, sense el que estaves escrivint; s’esborren al cap de 90 dies."
+          },
+          {
+            "heading": "Revisió automàtica",
+            "text": "Les fotos i els vídeos que publiques, i els del teu perfil, els mira un programa dins del nostre servidor per buscar-hi nus; també revisa així els textos públics. No surten a cap altra empresa. El programa només avisa: retirar alguna cosa ho decideix sempre una persona, i pots reclamar. El que envies en un xat no es revisa."
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Si actives els avisos amb l’app tancada, els reparteix Apple o el fabricant del teu navegador, que rep l’adreça del teu mòbil i, com a molt, un text genèric, sense dir de què ni de qui és l’avís. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
           },
           {
             "heading": "Quant de temps les desem",
@@ -2747,6 +2827,27 @@
             "pillar": "tienda",
             "heading": "Vendre a la Botiga",
             "text": "Qui ven paga el {{shopCommission}} % del preu dels productes, sense comptar l’enviament, i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
+          }
+        ]
+      },
+      "borrar-cuenta": {
+        "title": "Esborrar el teu compte",
+        "sections": [
+          {
+            "heading": "Des de l’app o el web",
+            "text": "Entra al teu compte i ves a Configuració › Centre de privadesa › Esborra el meu compte. Et demanarem que confirmis que ets tu. S’esborra al moment i no es pot desfer. Abans pots descarregar una còpia de les teves dades a la mateixa pantalla."
+          },
+          {
+            "heading": "Si no hi pots entrar",
+            "text": "Escriu-nos amb el botó de sota, que funciona sense entrar al compte. Digues-nos el teu @usuari i un correu on respondre’t. Abans d’esborrar res comprovarem que el compte és teu."
+          },
+          {
+            "heading": "Què s’esborra",
+            "text": "El teu perfil, els teus contactes, les teves publicacions, les teves fotos i vídeos, els xats desats al servidor, el teu perfil de Cites i la teva configuració."
+          },
+          {
+            "heading": "Què es desa i quant de temps",
+            "text": "Les proves d’una denúncia, fins que es decideix i com a molt sis mesos més. Si el teu compte es va tancar per incomplir les normes, una empremta del teu contacte durant un any. A Cites, si hi va haver una denúncia, un bloqueig o una retirada, un any i xifrat. Les còpies de seguretat s’esborren al cap de 14 dies. El detall és a la Política de privadesa."
           }
         ]
       }

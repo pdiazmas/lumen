@@ -256,6 +256,14 @@ describe('Información legal y aviso de contenido ilegal (TRV-16, CUM-02)', () =
     expect(screen.getByText('Tus derechos')).toBeTruthy();
   });
 
+  test('borrar la cuenta se explica sin entrar, y se puede escribir a soporte (NUC-23)', async () => {
+    await renderRouter(routes(), { initialUrl: '/legal/borrar-cuenta' });
+    expect(await screen.findByText('Qué se guarda y cuánto')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ya tengo cuenta' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Hablar con soporte' }));
+    await waitFor(() => expect(screen).toHavePathname('/recuperar/soporte'));
+  });
+
   test('las condiciones de Comida llevan sus cifras (R5A-08)', async () => {
     compileWith();
     await renderRouter(routes(), { initialUrl: '/legal/terminos' });

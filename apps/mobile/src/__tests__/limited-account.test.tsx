@@ -105,6 +105,7 @@ describe('Cuenta congelada', () => {
   });
 
   test('puede cancelar LUMEN Plus, pero no comprarlo', async () => {
+    compileWith();
     const plan = {
       tier: 'plus',
       trial: false,

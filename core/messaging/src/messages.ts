@@ -89,7 +89,9 @@ export class MessageService {
         })),
       );
     });
-    for (const e of req.envelopes) this.ctx.notifier.notify(req.recipientId, e.deviceId);
+    const sessionOf = new Map(targets.map((d) => [d.deviceId, d.sessionId]));
+    for (const { deviceId } of req.envelopes)
+      this.ctx.notifier.notify(req.recipientId, deviceId, req.alert && sessionOf.get(deviceId));
     return now;
   }
 

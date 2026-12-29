@@ -2,6 +2,8 @@ import { parseResponse, StreamServerMessageSchema } from '@lumen/contracts';
 import { API_URL } from '@/api/client';
 
 const STREAM_PATH = '/v1/messaging/stream';
+/** En la web la API está en el mismo sitio que la página, y no todos los navegadores admiten rutas sueltas. */
+const streamUrl = () => (API_URL || window.location.origin).replace(/^http/, 'ws') + STREAM_PATH;
 const RETRY_MS = [1_000, 2_000, 5_000, 15_000, 30_000];
 /** Lo que se espera el saludo del servidor antes de dar la conexión por colgada. */
 const READY_WAIT_MS = 5_000;
@@ -22,16 +24,18 @@ function isServerMessage(data: unknown): boolean {
  * arrancando, un token caducado) se da por rota, y mientras no haya canal cada reintento descarga
  * por HTTP: los mensajes siguen llegando y la sesión se renueva para el intento siguiente. `wake`
  * es para cuando la app vuelve a primer plano: el sistema puede haber cerrado la conexión sin avisar.
+ * `sleep`, para cuando se deja: el servidor ha de saber ya que toca avisar con la app cerrada (D-287).
  */
 export function connectStream(
   getToken: () => string | null,
   onEnvelopes: () => void,
-): { close: () => void; wake: () => void } {
+): { close: () => void; wake: () => void; sleep: () => void } {
   let socket: WebSocket | null = null;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
+  let asleep = false;
 
   const drop = () => {
     clearTimeout(watchdog);
@@ -45,7 +49,7 @@ export function connectStream(
   };
 
   const retry = (greeted: boolean) => {
-    if (closed) return;
+    if (closed || asleep) return;
     drop();
     clearTimeout(timer);
     timer = setTimeout(
@@ -60,9 +64,9 @@ export function connectStream(
 
   const open = () => {
     const token = getToken();
-    if (closed || !token) return;
+    if (closed || asleep || !token) return;
     let greeted = false;
-    const current = new WebSocket(API_URL.replace(/^http/, 'ws') + STREAM_PATH);
+    const current = new WebSocket(streamUrl());
     socket = current;
     current.onopen = () => current.send(JSON.stringify({ type: 'auth', accessToken: token }));
     current.onmessage = (event) => {
@@ -84,7 +88,13 @@ export function connectStream(
       clearTimeout(timer);
       drop();
     },
+    sleep: () => {
+      asleep = true;
+      clearTimeout(timer);
+      drop();
+    },
     wake: () => {
+      asleep = false;
       onEnvelopes();
       if (closed || socket?.readyState === WebSocket.OPEN) return;
       clearTimeout(timer);

@@ -12,6 +12,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { citasApi } from './api';
 import { agendaPhones } from './contacts';
 import { RemoveProfile } from './RemoveProfile';
+import { hasPlans } from '@/pillars/registry';
 
 /** Ocultarse de los contactos de la agenda: se suben solo los teléfonos y no se guardan (CIT-36). */
 function ContactsSheet({
@@ -138,15 +139,17 @@ function Options({
         />
       </ListSection>
       <StatusText message={save.error} />
-      <ListSection title={t('citas.planSection')}>
-        <ListItem
-          title={t('citas.plans')}
-          subtitle={t(`citas.planNames.${status.plan}`)}
-          chevron
-          last
-          onPress={() => router.push('/citas/planes')}
-        />
-      </ListSection>
+      {hasPlans() ? (
+        <ListSection title={t('citas.planSection')}>
+          <ListItem
+            title={t('citas.plans')}
+            subtitle={t(`citas.planNames.${status.plan}`)}
+            chevron
+            last
+            onPress={() => router.push('/citas/planes')}
+          />
+        </ListSection>
+      ) : null}
       <ListSection title={t('citas.safetySection')}>
         <ListItem
           title={t('citas.endedTitle')}

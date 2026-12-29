@@ -7,7 +7,7 @@ import { DEFAULT_GROUP_SETTINGS } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { FakeCallServer } from '@/testing/calls';
 import { FakeMessagingServer } from '@/testing/messaging';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Clientes modificados (SEC-01 a SEC-17): mandan por el canal cifrado lo que la app nunca mandaría. */
 const id = (n: number) => `01900000-0000-7000-8000-00000000000${n}`;

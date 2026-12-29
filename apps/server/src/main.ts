@@ -2,6 +2,9 @@ import { FlagService } from '@lumen/flags';
 import { followPauses } from './flags/pauses';
 import { createApp } from './create-app';
 import { loadConfig, unknownVariables, type AppConfig } from './config';
+import { CENTER_SOURCES, centerFor, type PillarSource } from './center/center.controller';
+import { PushGate } from './push/push-gate';
+import { PushNotices } from './push/push-notices';
 import { bootstrapIdentity } from './identity/bootstrap';
 import { SessionVerifier } from './identity/verifier';
 import { bootstrapMessaging } from './messaging/bootstrap';
@@ -21,15 +24,18 @@ import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
 import { messageOutcomes, rememberOutcomes } from './observability/outcomes';
 import { VERSION } from './observability/version';
+import { TaskAlerts } from './ops/alerts';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
-import type { EvidenceHold } from '@lumen/contracts';
+import { EDITION, type EvidenceHold } from '@lumen/contracts';
 import type { Trabajo } from '@lumen/trabajo';
 import { Logger } from '@nestjs/common';
 
 /** Cada cuánto se pasan las tareas de limpieza, devoluciones y pagos programados. */
 const TASKS_EVERY_MS = 3_600_000;
+/** Lo que puede tardar en sonar un aviso que no es un mensaje. */
+const PUSH_EVERY_MS = 5 * 60_000;
 /** Lo más que puede tardar en llegar una petición entera. */
 const UPLOAD_MAX_MS = 3_600_000;
 /**
@@ -51,6 +57,8 @@ const summary = (config: AppConfig) => ({
   sms: config.sms?.prefixes ?? false,
   s3: Boolean(config.s3),
   calls: Boolean(config.livekit),
+  push: Boolean(config.apns),
+  webPush: Boolean(config.webDir && config.publicUrl),
   metrics: Boolean(config.metrics),
   dualControl: config.staff?.dualControl ?? false,
   confirmSensitive: config.confirmSensitive,
@@ -61,7 +69,11 @@ const summary = (config: AppConfig) => ({
 });
 
 async function main() {
-  const config = loadConfig();
+  // Sin LUMEN_PILLARS mandan los pilares de la edición de la rama.
+  const config = loadConfig({
+    ...process.env,
+    LUMEN_PILLARS: process.env.LUMEN_PILLARS || EDITION.pillars,
+  });
   logger.log(summary(config), 'Configuración');
   const unknown = unknownVariables();
   if (unknown.length) logger.warn({ unknown }, 'Hay variables que nadie lee');
@@ -115,6 +127,29 @@ async function main() {
     await followPauses(flags, staff);
     await rememberOutcomes(messageOutcomes, staff);
   }
+  const gate = identity && app.get(PushGate);
+  const push =
+    identity && gate?.open
+      ? new PushNotices(identity, gate, async (target) =>
+          (
+            await centerFor(
+              identity,
+              app.get<PillarSource[]>(CENTER_SOURCES),
+              flags,
+              target.accountId,
+            )
+          ).notices(target),
+        )
+      : undefined;
+  if (gate) gate.notices = push;
+  if (push && identity)
+    identity.approvals.onAsked = (accountId) =>
+      void push
+        .tellAccount(accountId)
+        .catch((error: unknown) =>
+          logger.warn({ error: safeError(error) }, 'No ha salido el aviso de algo por aprobar'),
+        );
+  if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
@@ -139,9 +174,22 @@ async function main() {
       setTimeout(() => process.exit(0), SHUTDOWN_GRACE_MS).unref();
     });
   }
+  if (push) {
+    const sweep = () =>
+      push
+        .sweep()
+        .catch((error: unknown) =>
+          logger.warn({ error: safeError(error) }, 'No han salido todos los avisos push'),
+        );
+    setInterval(() => void sweep(), PUSH_EVERY_MS).unref();
+  }
   // Las pruebas de una denuncia duran lo que su caso, y eso solo lo sabe la moderación.
   const holding: EvidenceHold = async (refs) =>
     moderation ? moderation.retention.holding(refs) : new Set();
+  const alerts =
+    staff && sender && config.email
+      ? new TaskAlerts(staff.outages, sender, config.email.alerts)
+      : undefined;
   app.get(TaskRunner).start(
     [
       // El dinero va primero: si el almacén de archivos no contesta, no se queda esperando detrás.
@@ -181,6 +229,16 @@ async function main() {
       ['pruebas de Social', async () => social?.safety.purgeExpired(holding)],
       ['pruebas de la Tienda', async () => tienda?.moderation.purgeExpired(holding)],
       ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
+      [
+        'verificaciones a medias',
+        async () => {
+          // La simulada contesta siempre, también por quien no llegó a hacerla.
+          if (!identity || !config.identity?.didit) return;
+          for (const accountId of await identity.verification.settle())
+            await citas?.plans.change(accountId, { plan: 'gratis' });
+        },
+      ],
+      ['fotos por revisar', async () => moderation?.media.run()],
       ['menores', async () => moderation?.intake.minors((await identity?.staff.underage()) ?? [])],
       ['soporte sin cuenta', async () => support?.cases.purgeExpired()],
       ['analítica', async () => analytics?.purgeExpired()],
@@ -193,6 +251,7 @@ async function main() {
       ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
     ],
     TASKS_EVERY_MS,
+    async (passed, failed) => alerts?.after(passed, failed),
   );
 }
 

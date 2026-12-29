@@ -4,9 +4,11 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { askPhone } from '@/api/approvals';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
 import { ApiError } from '@/api/client';
+import { PhoneApproval } from '@/features/access/PhoneApproval';
 import { ResendCode } from '@/features/access/ResendCode';
 import { codeInUse, forgetCode, sendCode } from './confirmationCode';
 
@@ -131,6 +133,7 @@ export function ConfirmIdentitySheet({
           loading={check.busy}
           onPress={() => void check.run()}
         />
+        <PhoneApproval ask={askPhone.confirmation} onApproved={onConfirmed} />
         {sent ? (
           <Button
             label={t('security.confirmNoAccess')}

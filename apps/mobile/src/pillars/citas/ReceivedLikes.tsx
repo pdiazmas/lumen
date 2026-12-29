@@ -30,6 +30,7 @@ import { ImproveProfile } from './ImproveProfile';
 import { nameOf } from './ProfileView';
 import { sendLike, type LikeOutcome } from './useDiscover';
 import { useLikedText } from './useLikedText';
+import { hasPlans } from '@/pillars/registry';
 
 /** En vez de una cara: con el plan gratis no se sabe de quién es el like. */
 const Unknown = ({ superlike }: { superlike: boolean }) => (
@@ -147,11 +148,13 @@ export default function ReceivedLikes() {
       footer={
         data && !data.visible && likes.length ? (
           <View style={{ gap: space[2] }}>
-            <Button
-              label={t('citas.seeWhoLiked')}
-              block
-              onPress={() => router.push('/citas/planes')}
-            />
+            {hasPlans() ? (
+              <Button
+                label={t('citas.seeWhoLiked')}
+                block
+                onPress={() => router.push('/citas/planes')}
+              />
+            ) : null}
             <Button
               label={t('citas.goDiscover')}
               variant="ghost"
@@ -179,7 +182,7 @@ export default function ReceivedLikes() {
             ))}
           </View>
         ) : null}
-        {data && !data.visible && likes.length ? (
+        {data && !data.visible && likes.length && hasPlans() ? (
           <SecurityAlert
             tone="info"
             title={t('citas.seeWithPlus')}

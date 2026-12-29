@@ -1,13 +1,31 @@
-# Imagen del servidor de LUMEN. Construcción en dos etapas, usuario sin privilegios y sistema de archivos de solo lectura.
+# Imagen del servidor de LUMEN, que también sirve la app para el navegador. Construcción por etapas, usuario sin privilegios y sistema de archivos de solo lectura.
+# El núcleo de cifrado de los chats para el navegador (packages/crypto/rust): aparte, porque solo aquí hace falta Rust.
+FROM rust:1.97.0-alpine AS crypto
+RUN apk add --no-cache musl-dev nodejs
+ARG WASM_BINDGEN=wasm-bindgen-0.2.130-x86_64-unknown-linux-musl
+RUN wget -qO /tmp/wasm-bindgen.tar.gz "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/$WASM_BINDGEN.tar.gz" \
+ && echo "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f  /tmp/wasm-bindgen.tar.gz" | sha256sum -c - \
+ && tar -xzf /tmp/wasm-bindgen.tar.gz -C /tmp \
+ && install "/tmp/$WASM_BINDGEN/wasm-bindgen" /usr/local/bin/
+WORKDIR /crypto
+COPY packages/crypto/rust rust
+COPY packages/crypto/scripts scripts
+RUN node scripts/build-wasm.mjs web
+
 FROM node:24-alpine AS build
 WORKDIR /repo
 RUN corepack enable
-# El servidor no usa el motor de mensajería del móvil: no hace falta Rust para compilar la imagen.
+# En esta etapa no hay Rust: el núcleo llega ya compilado.
 ENV LUMEN_CRYPTO_WASM=skip
 COPY . .
-RUN pnpm install --frozen-lockfile --filter "@lumen/server..." \
- && pnpm --filter "@lumen/server..." build \
+COPY --from=crypto /crypto/wasm packages/crypto/wasm
+RUN pnpm install --frozen-lockfile --filter "@lumen/server..." --filter "@lumen/mobile..." \
+ && pnpm --filter "@lumen/server..." --filter "@lumen/mobile^..." build \
  && pnpm --filter @lumen/server --prod deploy --legacy /out
+# Sin dirección, la web llama al mismo sitio que la sirve.
+# Dos procesos: Metro abre uno por núcleo, y en Render se comen los 8 GB que hay para compilar.
+RUN EXPO_PUBLIC_API_URL= CI=1 EXPO_NO_TELEMETRY=1 pnpm --filter @lumen/mobile export:web \
+    --max-workers 2 --output-dir /web
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
@@ -19,6 +37,8 @@ RUN apk upgrade --no-cache \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 COPY --from=build --chown=node:node /out /app
+COPY --from=build --chown=node:node /web /app/web
+ENV WEB_DIR=/app/web
 # El código ya compilado va en la imagen: al despertar, el servidor tarda unos segundos menos.
 ENV NODE_COMPILE_CACHE=/app/.cache
 RUN install -d -o node -g node .cache

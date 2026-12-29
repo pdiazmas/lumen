@@ -17,6 +17,7 @@ import {
 import { stickerText, type Social } from '@lumen/social';
 import { Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
+import type { ReportedTarget } from '@lumen/moderation';
 import { ReportForwarder } from '../moderation/forwarder';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { ZodBody } from '../security/validation';
@@ -44,10 +45,12 @@ export class SocialStoriesController {
     @ZodBody(StoryCreateSchema) body: StoryCreate,
   ): Promise<Story> {
     const story = await this.social.stories.create(me.accountId, body);
-    await this.reports.screen(
-      { origin: 'social', target: 'historia', targetId: story.id, accountId: me.accountId },
-      stickerText(body.stickers),
-    );
+    const target: ReportedTarget = {
+      ...{ origin: 'social', target: 'historia' },
+      ...{ targetId: story.id, accountId: me.accountId },
+    };
+    await this.reports.screen(target, stickerText(body.stickers));
+    await this.reports.screenMedia(target);
     return story;
   }
 

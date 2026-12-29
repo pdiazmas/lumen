@@ -11,15 +11,16 @@ import {
   type ColorToken,
 } from '@lumen/ui';
 import { router, type Href } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { memo, useCallback, useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, View } from 'react-native';
+import { cacheName } from '@/messaging/attachmentFormat';
 import { hiddenKind } from '@/messaging/hiddenKind';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useMessagingData } from '@/messaging/state';
 import { isViewOnce } from '@/messaging/store';
 import { hasBody, type StoredMessage, type WithBody } from '@/messaging/store';
+import { shareUri } from '@/shell/shareFile';
 import { useFormatBytes } from '@/shell/useFormatBytes';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { REACTION_KEYS, useBodyText, useShownText } from './bodyText';
@@ -168,7 +169,7 @@ function FileRow({
       return router.push({ pathname: '/mensajes/archivo/[id]', params: { id: message.id } });
     }
     const uri = localUri ?? (await runtime.openAttachment(attachment));
-    await Sharing.shareAsync(uri, { mimeType: attachment.mime, dialogTitle: label });
+    await shareUri(uri, { name: cacheName(attachment), mime: attachment.mime, title: label });
   };
   return (
     <Pressable

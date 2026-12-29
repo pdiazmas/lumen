@@ -117,6 +117,7 @@ export class AdminPlatformController {
       databaseLimit: this.config.databaseLimit,
       tasks: taskOutcomes.list(),
       messages: messageOutcomes.list(),
+      crashes: (await this.analytics?.crashCounts(7)) ?? [],
     };
   }
 

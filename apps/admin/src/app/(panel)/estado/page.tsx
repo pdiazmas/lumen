@@ -1,5 +1,10 @@
 'use client';
-import { HealthResponseSchema, type Outcome, type ServiceStatus } from '@lumen/contracts';
+import {
+  HealthResponseSchema,
+  type CrashCount,
+  type Outcome,
+  type ServiceStatus,
+} from '@lumen/contracts';
 import { can, useStaffSession } from '@/components/Shell';
 import { Badge, Loaded, Page, Table } from '@/components/ui';
 import { api, request } from '@/lib/api';
@@ -44,8 +49,36 @@ function Outcomes({ label, list }: { label: string; list: Outcome[] }) {
   );
 }
 
+/** Lo que falla en los móviles. El punto del código se busca con el mapa de esa versión. */
+const Crashes = ({ list }: { list: CrashCount[] }) => (
+  <section className="card" aria-label="Fallos de la app">
+    <h2>Fallos de la app</h2>
+    <span className="mut">
+      Últimos 7 días, solo de quien aceptó la analítica. Los cierres que no son de JavaScript no
+      salen aquí.
+    </span>
+    {list.length ? (
+      <Table label="Fallos de la app" head={['Día', 'Qué', 'Pantalla', 'Dónde', 'Veces']}>
+        {list.map((crash) => (
+          <tr key={JSON.stringify(crash)}>
+            <td className="fix">{crash.day}</td>
+            <td className="fix">
+              {crash.kind} · {crash.platform} {crash.fatal ? '· cerró la app' : ''}
+            </td>
+            <td className="fix">{crash.screen || 'Sin saber'}</td>
+            <td className="free">{crash.frames.join(' ← ') || 'Sin saber'}</td>
+            <td className="fix">{crash.count}</td>
+          </tr>
+        ))}
+      </Table>
+    ) : (
+      <p>Ninguno.</p>
+    )}
+  </section>
+);
+
 function Inside({ status }: { status: ServiceStatus }) {
-  const { databases, databaseLimit, tasks, messages, startedAt } = status;
+  const { databases, databaseLimit, tasks, messages, crashes, startedAt } = status;
   const used = databases.reduce((total, { bytes }) => total + (bytes ?? 0), 0);
   return (
     <>
@@ -80,6 +113,7 @@ function Inside({ status }: { status: ServiceStatus }) {
       </section>
       <Outcomes label="Códigos y avisos" list={messages} />
       <Outcomes label="Tareas de fondo" list={tasks} />
+      <Crashes list={crashes} />
     </>
   );
 }

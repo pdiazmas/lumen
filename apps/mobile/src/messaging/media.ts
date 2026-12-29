@@ -1,9 +1,9 @@
 import { MAX_ATTACHMENT_BYTES } from '@lumen/contracts';
-import { File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { videoMs } from '@/media/videoMs';
 import { askPermission } from '@/shell/permission';
+import { discard, pickFile, sizeOf } from './localFile';
 import type { OutgoingFile } from './runtime';
 import { EmptyFileError } from './sendFailure';
 
@@ -41,9 +41,8 @@ async function cleanImage(asset: ImagePicker.ImagePickerAsset, hd: boolean): Pro
   const image = await context.renderAsync();
   const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: hd ? 0.95 : 0.75 });
   // La original lleva la ubicación: la copia que hizo el selector no se queda en el móvil (PRI-06).
-  const picked = new File(asset.uri);
-  if (asset.uri.startsWith(Paths.cache.uri) && picked.exists) picked.delete();
-  checkSize(new File(saved.uri).size, hd);
+  discard(asset.uri);
+  checkSize(await sizeOf(saved.uri), hd);
   return {
     uri: saved.uri,
     type: 'image',
@@ -53,17 +52,17 @@ async function cleanImage(asset: ImagePicker.ImagePickerAsset, hd: boolean): Pro
   };
 }
 
-function toOutgoing(asset: ImagePicker.ImagePickerAsset, hd: boolean): Promise<OutgoingFile> {
+async function toOutgoing(asset: ImagePicker.ImagePickerAsset, hd: boolean): Promise<OutgoingFile> {
   if (asset.type !== 'video') return cleanImage(asset, hd);
-  checkSize(asset.fileSize ?? new File(asset.uri).size, hd);
-  return Promise.resolve({
+  checkSize(asset.fileSize ?? (await sizeOf(asset.uri)), hd);
+  return {
     uri: asset.uri,
     type: 'video',
     mime: asset.mimeType ?? 'video/mp4',
     width: asset.width,
     height: asset.height,
     ...(asset.duration ? { durationMs: videoMs(asset) } : {}),
-  });
+  };
 }
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = {
@@ -103,14 +102,13 @@ export async function takePhoto(hd: boolean): Promise<OutgoingFile | null> {
 }
 
 export async function pickDocument(hd: boolean): Promise<OutgoingFile | null> {
-  const picked = await picking(() => File.pickFileAsync());
-  if (picked.canceled) return null;
-  const file = picked.result;
+  const file = await picking(pickFile);
+  if (!file) return null;
   checkSize(file.size, hd);
   return {
     uri: file.uri,
     type: 'file',
-    mime: /^[\w.+-]+\/[\w.+-]+$/.test(file.type) ? file.type : 'application/octet-stream',
+    mime: /^[\w.+-]+\/[\w.+-]+$/.test(file.mime) ? file.mime : 'application/octet-stream',
     name: file.name.slice(-255),
   };
 }

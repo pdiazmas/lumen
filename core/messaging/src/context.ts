@@ -16,7 +16,8 @@ export interface IdentityPort {
 
 /** Aviso en tiempo real a un dispositivo de que tiene sobres nuevos. */
 export interface DeliveryNotifier {
-  notify(accountId: string, deviceId: number): void;
+  /** Con `sessionId`, si ese dispositivo no está conectado se avisa a su móvil. */
+  notify(accountId: string, deviceId: number, sessionId?: string): void;
 }
 
 export type { BlobStore, ByteRange } from '@lumen/contracts';

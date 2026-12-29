@@ -53,6 +53,27 @@ const TEXTS: Record<string, Record<Locale, MessageText>> = {
         `Enter it in the app. It expires in ${v.minutes} minutes. LUMEN will never ask you for it by phone or chat. If you didn't request it, you can ignore this.`,
     },
   },
+  /** Solo para quien lleva el servidor (ops/alerts.ts). */
+  task_failing: {
+    es: {
+      subject: () => 'LUMEN: algo del servidor no funciona',
+      title: 'Una tarea del servidor sigue fallando',
+      body: (v) =>
+        `No se completa: ${v.tasks}. Ya se ha repetido y sigue igual. Míralo en el panel, en «Estado del servicio». No habrá otro aviso de esto hasta que se arregle y vuelva a fallar.`,
+    },
+    ca: {
+      subject: () => 'LUMEN: alguna cosa del servidor no funciona',
+      title: 'Una tasca del servidor continua fallant',
+      body: (v) =>
+        `No es completa: ${v.tasks}. Ja s’ha repetit i continua igual. Mira-ho al tauler, a «Estado del servicio». No hi haurà cap altre avís d’això fins que s’arregli i torni a fallar.`,
+    },
+    en: {
+      subject: () => 'LUMEN: something on the server is not working',
+      title: 'A server task keeps failing',
+      body: (v) =>
+        `Not completing: ${v.tasks}. It has been retried and still fails. Check it in the panel, under “Estado del servicio”. You won’t get another alert about this until it is fixed and fails again.`,
+    },
+  },
   otp_confirm: {
     es: {
       sms: (v) =>

@@ -12,6 +12,18 @@ adelante».
 **Sigue siendo una versión de prueba:** verificación de identidad, banco y compras son simulados, y
 solo debe haber datos de prueba (SEC-38). Para abrirla al público, `docs/LANZAMIENTO.md`.
 
+## La app en el navegador
+
+El mismo servidor sirve la app en la raíz: <https://lumen-p8rz.onrender.com>. La imagen la compila con
+`export:web` y la deja en `WEB_DIR`; se actualiza con cada despliegue. Al estar en el mismo sitio que la
+API no hace falta CORS. Es una versión de prueba y pide a los buscadores que no la enseñen, pero quien
+tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
+
+En la web se chatea como en el móvil, con el mismo cifrado (D-288); llamadas todavía no, y los avisos con
+la app cerrada son los de `/avisos/` (D-287). La sesión sigue abierta al cerrar el navegador, salvo que al
+entrar se diga que no (D-289). El móvil no hace falta, pero sirve de llave: deja entrar a un navegador
+leyendo su código y aprueba los dos pasos y los cambios delicados (D-290).
+
 ## Gratis: Render y Neon
 
 Ninguno pide tarjeta. Se entra en los dos con GitHub.
@@ -33,10 +45,10 @@ Límites del plan gratuito (diciembre de 2026):
 - El servidor se duerme tras 15 minutos sin uso y tarda alrededor de un minuto en despertar.
 - Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
 - 1 GB entre todas las bases (`DATABASE_LIMIT_MB`: al 80 % falla la tarea «espacio de las bases» del panel), 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
-- Sin las copias nocturnas de `infra/online`.
+- Las copias van aparte: el repositorio privado `lumen-copias` hace una cada tres días, la restaura para comprobarla y la guarda 14 días. No lleva las fotos ni los vídeos.
 - 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
-- Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
-- El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, falla en «Estado del servicio» del panel; no llega ningún aviso, así que hay que mirarlo ahí.
+- Si se cae, avisa GitHub por correo: `.github/workflows/vigilar.yml` mira cada seis horas `/v1/health/ready`. No más a menudo, porque cada visita lo despierta y gasta las 100 horas de cálculo que da Neon al mes. GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio.
+- El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, o si otra tarea de fondo falla tres veces seguidas, llega un correo a `ALERT_EMAIL`, o al remitente (`EMAIL_FROM`) si no se ha puesto. Uno por avería.
 
 ### La primera persona del panel
 
@@ -98,8 +110,8 @@ las anteriores, también la hora: `lumen restaurar 2026-12-25_0310`.
 
 #### En Neon
 
-«Restore» es hoy la única copia que hay, y en el plan gratuito alcanza **6 horas** atrás o 1 GB de cambios,
-lo que llegue antes: lo que se rompe de madrugada y se ve por la tarde ya no vuelve.
+«Restore» alcanza en el plan gratuito **6 horas** atrás o 1 GB de cambios, lo que llegue antes. Para más atrás
+están las copias de `lumen-copias`, cada tres días: su README dice cómo volver a una.
 
 1. **Suspender el servicio en Render**, para que nadie escriba mientras tanto.
 2. En Neon, crear una rama con lo que hay ahora: sin ella no se sabrá qué cuentas se borraron después.
@@ -192,6 +204,39 @@ verdad y la app ofrece solo los canales que envían (D-149). Se ponen en el pane
 - SMS: `TWILIO_FROM` es un número con prefijo. Para que ponga «LUMEN», España exige inscribir el
   nombre en el registro de la CNMC. Solo se envía a `SMS_PREFIXES` (por defecto `+34`), para que nadie
   gaste saldo con números de tarificación cara de otros países.
+
+## Verificar identidades de verdad
+
+Sin proveedor la verificación es simulada y la edición de producción no arranca (D-283). Está hecha la
+conexión con [Didit](https://docs.didit.me/getting-started/pricing): el documento y la cara se enseñan
+en su página y a LUMEN solo llega si la persona es mayor de edad.
+
+- Coste en diciembre de 2026: 0,33 $ por comprobación completa, con 10 $ al mes de regalo (unas 30
+  comprobaciones) si la cuenta se abre con un correo de empresa.
+- Pasos: crear la cuenta y un flujo de documento, prueba de vida y parecido con edad mínima de 18,
+  poner la conservación de datos en lo mínimo y copiar la clave y el flujo en `DIDIT_API_KEY` y
+  `DIDIT_WORKFLOW_ID`, los dos a la vez. Antes, probarlo con su entorno de pruebas, que es gratis.
+- Falta antes de abrir al público: firmar su contrato de encargado del tratamiento y nombrarlo en la
+  política de privacidad.
+
+## Avisos con la app cerrada, sin la cuenta de Apple
+
+Funcionan desde D-287 y no hay nada que configurar en Render: la llave sale de `IDENTITY_MASTER_KEY` y
+la dirección la pone Render (en otro sitio, `PUBLIC_URL`). Los recibe la web `/avisos/`, añadida a la
+pantalla de inicio del iPhone (iOS 16.4 o posterior): LUMEN, Ajustes, Notificaciones, «Activar». Quien
+escribe también necesita una app con este cambio, que es la que dice qué mensajes merecen un aviso.
+
+## Avisos en el iPhone con la app cerrada, por Apple
+
+Hechos y apagados (D-285); al encenderlos sustituyen a los de la web: piden la cuenta de desarrollador de Apple (99 € al año), porque sin ella el
+iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empresa y sin más coste.
+
+1. En developer.apple.com, «Keys», crear una con «Apple Push Notifications service» y bajar el `.p8`.
+2. En Render, «Environment»: `APNS_KEY` (el contenido del `.p8`), `APNS_KEY_ID`, `APNS_TEAM_ID` y
+   `APNS_TOPIC` (el identificador de la app, `app.lumen.dev`). Las cuatro a la vez.
+3. `APNS_SANDBOX=true` solo con una app instalada desde Xcode; con TestFlight, sin ella.
+
+En el plan gratuito, con el servidor dormido los avisos que no son mensajes esperan a que despierte.
 
 ## Entrar
 

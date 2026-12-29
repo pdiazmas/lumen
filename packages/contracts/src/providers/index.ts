@@ -1,5 +1,6 @@
 import type { Locale } from '../common';
 import type { ModerationReason } from '../moderation';
+import type { OpenedMedia } from '../storage';
 
 /**
  * Interfaces de los proveedores externos (STACK.md). Mientras no se contrate ninguno,
@@ -8,11 +9,20 @@ import type { ModerationReason } from '../moderation';
 
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'needs_review';
 
+/** Lo que dice el proveedor. `pending`: sin terminar; `abandoned`: ya no se terminará. */
+export interface VerificationOutcome {
+  status: VerificationStatus | 'abandoned';
+  isAdult: boolean | null;
+}
+
 export interface IdentityVerifier {
-  /** Inicia la verificación (documento + selfie) de un usuario (NUC-05). */
-  start(userRef: string): Promise<{ sessionId: string }>;
+  /**
+   * Inicia la verificación (documento + selfie) de un usuario (NUC-05). Con `url`, se hace en esa
+   * página del proveedor; sin ella, es la simulada. Puede devolver una sin terminar de antes.
+   */
+  start(userRef: string): Promise<{ sessionId: string; url?: string }>;
   /** Resultado: solo devuelve si es mayor de edad y el estado, nunca el documento (NUC-06, SEC-15). */
-  result(sessionId: string): Promise<{ status: VerificationStatus; isAdult: boolean | null }>;
+  result(sessionId: string): Promise<VerificationOutcome>;
   /** Comprobaciones de una sesión en revisión manual, para el personal (TRV-22). */
   checks(sessionId: string): Promise<VerificationChecks>;
 }
@@ -43,10 +53,15 @@ export interface Classification {
 
 /**
  * Clasificador de contenido (CIT-21, CIT-22, TRV-07). Solo ve texto que el servidor ya conoce:
- * nunca mensajes cifrados (SEC-18). Las imágenes llegan con el proveedor real (D-69).
+ * nunca mensajes cifrados (SEC-18).
  */
 export interface ContentClassifier {
   classifyText(text: string): Promise<Classification>;
+}
+
+/** Lo mismo con una foto o un vídeo ya publicados; `null` si no sabe mirar ese tipo de archivo. */
+export interface MediaClassifier {
+  classifyMedia(media: OpenedMedia): Promise<Classification | null>;
 }
 
 export interface BankingProvider {

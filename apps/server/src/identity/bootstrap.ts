@@ -1,4 +1,4 @@
-import { FakeStoreBilling } from '@lumen/contracts';
+import { FakeStoreBilling, sellsPlans } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import {
   createIdentity,
@@ -13,12 +13,13 @@ import type { MessageSender } from '@lumen/contracts';
 import type { AppConfig } from '../config';
 import { openDatabase } from '../database';
 import { DevOutbox } from './dev-outbox';
+import { DiditVerifier } from './didit';
 import { createMessageSender } from './message-delivery';
 
 /**
  * Prepara el módulo de identidad: conexión, migraciones y proveedores. La verificación de
- * identidad y las compras aún son simuladas, así que solo arranca en desarrollo y en la versión de
- * prueba alojada (falla cerrado). Los códigos salen por email y SMS si hay proveedor configurado; si
+ * identidad es simulada sin las claves de Didit, y las compras lo son siempre: con algo simulado solo
+ * arranca en desarrollo y en la versión de prueba alojada (falla cerrado). Los códigos salen por email y SMS si hay proveedor configurado; si
  * no, van al buzón simulado.
  */
 export interface IdentityRuntime {
@@ -31,11 +32,14 @@ export interface IdentityRuntime {
 
 export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRuntime> {
   if (!config.identity) return {};
-  if (!config.devOutbox) {
-    throw new Error(
-      'La verificación de identidad es simulada: la identidad solo arranca en desarrollo o preview.',
-    );
-  }
+  const { didit } = config.identity;
+  const simulated = [
+    ...(didit ? [] : ['la verificación de identidad']),
+    ...(sellsPlans(config.pillars) ? ['las compras'] : []),
+    ...(config.email || config.sms ? [] : ['el envío de códigos']),
+  ];
+  if (!config.devOutbox && simulated.length > 0)
+    throw new Error(`En producción no puede haber nada simulado: falta ${simulated.join(', ')}.`);
   await initCrypto();
   const { db, close } = await openDatabase(
     config.identity.databaseUrl,
@@ -51,9 +55,12 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     keys: deriveIdentityKeys(config.identity.masterKey),
     clock: systemClock,
     sender,
-    verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
+    verifier: didit
+      ? new DiditVerifier(didit)
+      : new FakeIdentityVerifier(config.identity.fakeKycOutcome),
+    recoveryOpen: config.identity.recoveryOpen,
     webauthn: config.identity.webauthn,
-    billing: new FakeStoreBilling(),
+    billing: sellsPlans(config.pillars) ? new FakeStoreBilling() : null,
   });
   return { identity, devOutbox, sender, close };
 }

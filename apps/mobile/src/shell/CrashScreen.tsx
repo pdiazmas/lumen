@@ -3,6 +3,7 @@ import { router, useCanGoBack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { Component, useEffect, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { reportCrash } from '@/analytics/crashes';
 import { useOutdated } from '@/api/client';
 import { i18n } from './i18n';
 import { ReselectScope } from './reselect';
@@ -52,14 +53,28 @@ function FullScreenNotice({
 }
 
 /** Lo que se ve si una pantalla falla al pintarse, en vez de la app en blanco. */
-export const CrashScreen = ({ retry, leave }: { retry: () => unknown; leave?: () => void }) => (
-  <FullScreenNotice
-    title={i18n.t('errors.crashTitle')}
-    text={i18n.t('errors.crashText')}
-    retry={retry}
-    leave={leave}
-  />
-);
+export function CrashScreen({
+  retry,
+  leave,
+  error,
+}: {
+  retry: () => unknown;
+  leave?: () => void;
+  /** Lo que ha fallado, si nadie lo ha apuntado ya. */
+  error?: Error;
+}) {
+  useEffect(() => {
+    if (error) reportCrash(error);
+  }, [error]);
+  return (
+    <FullScreenNotice
+      title={i18n.t('errors.crashTitle')}
+      text={i18n.t('errors.crashText')}
+      retry={retry}
+      leave={leave}
+    />
+  );
+}
 
 /** El servidor ya no entiende a esta versión: la sesión y los chats siguen en el móvil. */
 export const OutdatedScreen = () => (
@@ -72,6 +87,8 @@ export const OutdatedScreen = () => (
 
 interface BoundaryProps {
   children: ReactNode;
+  /** Qué parte es, para saber dónde falló. */
+  name?: string;
   /** Qué se ve en su lugar si falla al pintarse. */
   fallback?: (retry: () => void) => ReactNode;
   /** Al cambiar (se ha vuelto a cargar), lo que falló se vuelve a intentar. */
@@ -87,6 +104,10 @@ export class Boundary extends Component<BoundaryProps, { failed: boolean }> {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  override componentDidCatch(error: unknown) {
+    reportCrash(error, this.props.name);
   }
 
   override componentDidUpdate(before: BoundaryProps) {
@@ -114,6 +135,7 @@ export function ScreenBoundary({
   return (
     <BetweenMenus route={route}>
       <Boundary
+        name={route.name}
         fallback={(retry) => (
           <CrashScreen retry={retry} leave={canGoBack ? () => router.back() : undefined} />
         )}

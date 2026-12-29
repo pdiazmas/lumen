@@ -3,9 +3,11 @@ import { and, eq, inArray, isNotNull, lt, notInArray, or, sql, type SQL } from '
 import { decisionsInForce } from './cases';
 import type { ModerationContext } from './context';
 import type { ReplyService } from './replies';
-import { appeals, cases, decisions, notices, reports } from './schema';
+import { appeals, cases, decisions, mediaChecks, notices, reports } from './schema';
 
 const DAY_MS = 86_400_000;
+/** Cuánto se recuerda que una foto ya se miró. */
+const MEDIA_CHECK_DAYS = 365;
 
 /** Lo que se borra al cerrar una cuenta y al pasar los plazos (docs/RETENCION.md). */
 export class RetentionService {
@@ -39,6 +41,7 @@ export class RetentionService {
         .set({ accountId: sql`gen_random_uuid()`, text: '', resolution: null })
         .where(theirs);
       await tx.update(decisions).set({ statement: '' }).where(inArray(decisions.caseId, own));
+      await tx.delete(mediaChecks).where(eq(mediaChecks.accountId, accountId));
       await tx.update(reports).set({ reporterId: null }).where(eq(reports.reporterId, accountId));
       const open = await tx
         .update(cases)
@@ -130,6 +133,9 @@ export class RetentionService {
    */
   async purgeExpired(): Promise<void> {
     await this.replies.retry();
+    await this.ctx.db
+      .delete(mediaChecks)
+      .where(lt(mediaChecks.createdAt, this.daysAgo(MEDIA_CHECK_DAYS)));
     const closed = this.ctx.db
       .select({ id: cases.id })
       .from(cases)

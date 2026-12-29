@@ -61,3 +61,35 @@ export const AnalyticsCountSchema = z
   })
   .strict();
 export type AnalyticsCount = z.infer<typeof AnalyticsCountSchema>;
+
+/** Un paso de la pila: función, archivo y posición. Sin espacio para el texto de un error. */
+const CrashFrameSchema = z.string().regex(/^[\w$.<>[\]()/@: -]{1,160}$/);
+export const CRASH_FRAMES_MAX = 5;
+
+/**
+ * Un fallo de la app (NFR-02). Sin el mensaje del error, que puede llevar lo que alguien escribía, y
+ * sin cuenta ni modelo de móvil. Va con el mismo consentimiento que la analítica.
+ */
+export const CrashReportSchema = z
+  .object({
+    kind: z.string().regex(/^\w{1,60}$/),
+    /** La pantalla como la nombra la app (`mensajes/[id]`), nunca la dirección con sus datos. */
+    screen: z
+      .string()
+      .regex(/^[\w()[\]/.-]{0,120}$/)
+      .default(''),
+    /** Cerró la app; si no, solo falló una pantalla. */
+    fatal: z.boolean(),
+    platform: z.enum(['ios', 'android', 'web']),
+    contract: z.number().int().positive(),
+    frames: z.array(CrashFrameSchema).max(CRASH_FRAMES_MAX),
+  })
+  .strict();
+export type CrashReport = z.infer<typeof CrashReportSchema>;
+
+/** Los fallos iguales de un día, juntos, para el panel interno. */
+export const CrashCountSchema = CrashReportSchema.extend({
+  day: z.string(),
+  count: z.number().int(),
+}).strict();
+export type CrashCount = z.infer<typeof CrashCountSchema>;

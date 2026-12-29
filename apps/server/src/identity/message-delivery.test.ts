@@ -3,7 +3,11 @@ import { Logger } from '@nestjs/common';
 import { messageOutcomes } from '../observability/outcomes';
 import { createMessageSender } from './message-delivery';
 
-const email = { apiKey: 'clave-de-prueba', from: 'hola@lumen.example' };
+const email = {
+  apiKey: 'clave-de-prueba',
+  from: 'hola@lumen.example',
+  alerts: 'equipo@lumen.example',
+};
 const sms = { accountSid: 'AC1', authToken: 'secreto', from: '+34600000000', prefixes: ['+34'] };
 const otp = { code: '123456', minutes: '10' };
 

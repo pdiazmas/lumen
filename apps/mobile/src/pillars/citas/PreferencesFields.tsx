@@ -15,6 +15,7 @@ import { View } from 'react-native';
 import { ListSection } from '@/shell/ListSection';
 import { LocationNotice } from './LocationNotice';
 import { Stepper } from './Stepper';
+import { hasPlans } from '@/pillars/registry';
 
 const DISTANCE_STEP = 5;
 
@@ -57,12 +58,14 @@ function IntentionFilter({
               onChange={(only) => onChange(only ? ['amistad'] : [])}
             />
           ) : null}
-          <ListItem
-            title={t('citas.intentionFilterPlus')}
-            chevron
-            last
-            onPress={() => router.push('/citas/planes')}
-          />
+          {hasPlans() ? (
+            <ListItem
+              title={t('citas.intentionFilterPlus')}
+              chevron
+              last
+              onPress={() => router.push('/citas/planes')}
+            />
+          ) : null}
         </>
       )}
     </ListSection>
