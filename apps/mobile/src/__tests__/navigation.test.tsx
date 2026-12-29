@@ -63,11 +63,11 @@ describe('Inicio queda siempre debajo (TRV-01)', () => {
   test('ir a un pilar desde Inicio y volver atrás lleva a Inicio, no fuera de la app', async () => {
     compileWith();
     await renderRouter(routes(), { initialUrl: '/inicio' });
-    await fireEvent.press(screen.getByTestId('tab-comida'));
-    expect(screen).toHavePathname('/comida');
-    // Otro pilar ocupa el sitio del anterior.
     await fireEvent.press(screen.getByTestId('tab-tienda'));
     expect(screen).toHavePathname('/tienda');
+    // Otro pilar ocupa el sitio del anterior.
+    await fireEvent.press(screen.getByTestId('tab-social'));
+    expect(screen).toHavePathname('/social');
     await act(async () => router.back());
     expect(screen).toHavePathname('/inicio');
   });

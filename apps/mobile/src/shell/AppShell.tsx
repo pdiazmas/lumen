@@ -36,7 +36,7 @@ const UNDER_SETTINGS = ['seguridad', 'privacidad', 'ayuda', 'verificacion'];
 const areaOf = (path: string) => path.split('/')[1] || 'inicio';
 
 /**
- * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pilares y «Más» (`splitBar`) va abajo
+ * Armazón de la app (TRV-01). En el móvil, la barra con cuatro pestañas y «Más» (`splitBar`) va abajo
  * en Inicio (`BottomBar`) y arriba en las demás portadas (`TopBar`), donde abajo van las secciones del
  * pilar (`SectionBar`). En ordenador, barra lateral con todos los compilados y activos (TRV-18). Las
  * pantallas van en una pila con Inicio al fondo: se entra y se sale con transición y con el gesto de
@@ -77,7 +77,6 @@ export function AppShell() {
   const [moreOpen, setMoreOpen] = useState(false);
   // En ordenador no hay órbita: al volver a estrechar la ventana no reaparece sola.
   if (desktop && moreOpen) setMoreOpen(false);
-  const { bar: shown, more } = splitBar(pillars);
   const notices = useFreshNotices((s) => s.unread);
   const chats = useUnreadChats();
   const unseen: Record<string, string | false> = {
@@ -90,12 +89,17 @@ export function AppShell() {
     label: t(`nav.${key}`),
     spoken: unseen[key] || undefined,
   }));
-  const news = account.some(({ spoken }) => spoken);
-  const orbiting = [...more, ...account];
-  // Una sola barra en toda la app: cuatro pilares y, en el centro, «Más» con el resto y lo de la
-  // cuenta.
+  // Mensajes tiene pestaña propia en la barra, con su punto de sin leer; el resto de la cuenta y
+  // los pilares que no caben salen de «Más».
+  const { bar: shown, more } = splitBar([
+    ...pillars,
+    ...account.filter(({ key }) => key === 'mensajes'),
+  ]);
+  const orbiting = [...more, ...account.filter((item) => !shown.includes(item))];
+  const news = orbiting.some(({ spoken }) => spoken);
+  // Una sola barra en toda la app: cuatro pestañas y, en el centro, «Más» con lo demás.
   const barAt = (key: string) => ({
-    items: shown,
+    items: shown.map(({ spoken, ...tab }) => ({ ...tab, news: spoken })),
     active: key,
     onSelect: go,
     label: t('nav.pillars'),
