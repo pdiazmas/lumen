@@ -19,8 +19,8 @@ El mismo servidor sirve la app en la raíz: <https://lumen-p8rz.onrender.com>. L
 API no hace falta CORS. Es una versión de prueba y pide a los buscadores que no la enseñen, pero quien
 tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
 
-En la web se chatea como en el móvil, con el mismo cifrado (D-288); llamadas ni avisos con la
-pestaña cerrada, todavía no. La sesión sigue abierta al cerrar el navegador, salvo que al
+En la web se chatea como en el móvil, con el mismo cifrado (D-288). Los avisos con la pestaña
+cerrada se activan en Ajustes, Notificaciones (D-294); llamadas, todavía no. La sesión sigue abierta al cerrar el navegador, salvo que al
 entrar se diga que no (D-289). El móvil no hace falta, pero sirve de llave: deja entrar a un navegador
 leyendo su código y aprueba los dos pasos y los cambios delicados (D-290).
 

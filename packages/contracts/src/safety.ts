@@ -75,6 +75,11 @@ export type WebPushSubscription = z.infer<typeof WebPushSubscriptionSchema>;
 
 /** Para los códigos que se copian a mano. Sin letras que se confundan con números. */
 export const LINK_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+/** El navegador que quiere avisos con la pestaña cerrada (D-294). */
+export const PushSubscriptionRequestSchema = z
+  .object({ subscription: WebPushSubscriptionSchema, language: LocaleSchema })
+  .strict();
+export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequestSchema>;
 export const PushKeySchema = z.object({ key: z.string() }).strict();
 
 /** El móvil que quiere avisos con la app cerrada, con la cuenta de desarrollador de Apple. */

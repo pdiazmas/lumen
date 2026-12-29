@@ -683,6 +683,14 @@
       "collects": "Amb l’app tancada, l’iPhone mira de tant en tant si hi ha alguna cosa nova i t’avisa. Pot trigar, i si treus LUMEN de les apps obertes no avisa fins que hi tornis a entrar.",
       "checked": "Última vegada que ho va mirar: {{when}}.",
       "reminders": "Permeses. Amb l’app tancada, de moment només arriben els recordatoris."
+    },
+    "browser": {
+      "title": "En aquest navegador",
+      "off": "LUMEN no t’avisa amb la pestanya tancada.",
+      "on": "T’avisem encara que la pestanya estigui tancada. A l’ordinador, el navegador ha de continuar obert.",
+      "denied": "El navegador no permet les notificacions de LUMEN. Canvia-ho als ajustos d’aquesta pàgina.",
+      "unsupported": "Aquest navegador no admet avisos.",
+      "failed": "No s’han pogut canviar els avisos. Torna-ho a provar."
     }
   },
   "messages": {

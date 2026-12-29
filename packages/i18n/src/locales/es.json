@@ -683,6 +683,14 @@
       "collects": "Con la app cerrada, el iPhone mira de vez en cuando si hay algo nuevo y te avisa. Puede tardar, y si quitas LUMEN de las apps abiertas no avisa hasta que vuelvas a entrar.",
       "checked": "Última vez que miró: {{when}}.",
       "reminders": "Permitidas. Con la app cerrada, de momento solo llegan los recordatorios."
+    },
+    "browser": {
+      "title": "En este navegador",
+      "off": "LUMEN no te avisa con la pestaña cerrada.",
+      "on": "Te avisamos aunque la pestaña esté cerrada. En el ordenador, el navegador tiene que seguir abierto.",
+      "denied": "El navegador no permite las notificaciones de LUMEN. Cámbialo en los ajustes de esta página.",
+      "unsupported": "Este navegador no admite avisos.",
+      "failed": "No se han podido cambiar los avisos. Vuelve a intentarlo."
     }
   },
   "messages": {

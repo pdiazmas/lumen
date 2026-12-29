@@ -114,6 +114,7 @@ import {
   NoticeMailboxRequestSchema,
   NoticeMailboxSchema,
   PushKeySchema,
+  PushSubscriptionRequestSchema,
   PushTokenSchema,
   PendingRecoverySchema,
   RecoveryFinishRequestSchema,
@@ -589,6 +590,13 @@ const IDENTITY_ROUTES: Route[] = [
     path: '/v1/push-token',
     summary: 'Recibir avisos en este iPhone con la app cerrada',
     body: PushTokenSchema,
+    auth: true,
+  },
+  {
+    method: 'put',
+    path: '/v1/push-subscription',
+    summary: 'Recibir avisos en este navegador con la pestaña cerrada',
+    body: PushSubscriptionRequestSchema,
     auth: true,
   },
   {

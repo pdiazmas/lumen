@@ -1,6 +1,9 @@
 import { NOTICE_KEY_HEADER, WebPushSubscriptionSchema } from '@lumen/contracts';
 import { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
@@ -68,6 +71,54 @@ describe('avisos con la app cerrada, recogidos por el iPhone (NUC-16, D-293)', (
   test('sin sesión no se consigue una llave, y sin llave no se pregunta', async () => {
     await http().post('/v1/notice-mailbox').send({ language: 'es' }).expect(401);
     await http().get('/v1/notice-mailbox').query({ after: '2026-12-29T12:00:00.000Z' }).expect(404);
+  });
+});
+
+describe('avisos del navegador con la pestaña cerrada (NUC-16, D-294)', () => {
+  let env: Awaited<ReturnType<typeof setupIdentity>>;
+  let app: NestExpressApplication;
+  const web = mkdtempSync(join(tmpdir(), 'lumen-web-'));
+
+  beforeAll(async () => {
+    writeFileSync(join(web, 'index.html'), '');
+    env = await setupIdentity();
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      IDENTITY_DATABASE_URL: 'postgres://nadie@localhost/nada',
+      IDENTITY_MASTER_KEY: Buffer.alloc(32, 7).toString('base64'),
+      WEB_DIR: web,
+      PUBLIC_URL: 'https://lumen.test',
+    });
+    app = await createApp({ config, identity: env.identity });
+    await app.init();
+  });
+  afterAll(async () => {
+    await app.close();
+    await env.close();
+    rmSync(web, { recursive: true });
+  });
+
+  test('el navegador se apunta con la llave del servidor y sus avisos van a esa sesión', async () => {
+    const http = () => request(app.getHttpServer());
+    const { key } = (await http().get('/v1/push-key').expect(200)).body;
+    expect(key).toMatch(/^[\w-]{87}$/);
+    const marta = await signUpUser(app, env, 'martasoler');
+    const subscription = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+      keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+    };
+    const body = { subscription, language: 'ca' };
+    await http().put('/v1/push-subscription').send(body).expect(401);
+    await http().put('/v1/push-subscription').set(marta.auth).send(body).expect(204);
+    expect(await env.identity.pushTokens.targets()).toEqual([
+      expect.objectContaining({
+        kind: 'web',
+        token: subscription.endpoint,
+        webKeys: subscription.keys,
+        language: 'ca',
+      }),
+    ]);
   });
 });
 

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AppState, Linking, Platform } from 'react-native';
 import { useResource } from '@/api/useResource';
+import { BrowserNotices } from '@/features/notifications/BrowserNotices';
 import { isCompiled } from '@/pillars/registry';
 import { noticeCollector } from '../../../../modules/lumen-notices';
 import { startAwayNotices } from '@/shell/awayNotices';
@@ -101,7 +102,9 @@ export default function Notificaciones() {
   return (
     <Screen header={<ScreenHeader title={t('safety.notifications')} leading={<BackButton />} />}>
       <StatusText message={saveFailed ? t('common.saveFailed') : null} />
-      {Platform.OS === 'web' ? null : (
+      {Platform.OS === 'web' ? (
+        <BrowserNotices />
+      ) : (
         <ListSection title={t('safety.away.title')}>
           <Switch
             label={t('safety.away.row')}
