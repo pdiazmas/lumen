@@ -3,6 +3,7 @@ import type { Comida } from '@lumen/comida';
 import type { MessageSender, ModerationEnforcer } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import type { Identity } from '@lumen/identity';
+import { NudityClassifier } from '@lumen/media';
 import type { Messaging } from '@lumen/messaging';
 import {
   createModeration,
@@ -109,6 +110,7 @@ export async function bootstrapModeration(
     db: mod.db,
     clock,
     classifier: new RuleClassifier(),
+    ...(config.moderation.screenMedia && { mediaClassifier: new NudityClassifier() }),
     accounts: accountMeasures(identity, citas, comida, tienda),
     accountByUsername: (username) => identity.staff.idByUsername(username),
     webHosts: config.corsOrigins.flatMap((origin) => URL.parse(origin)?.host ?? []),

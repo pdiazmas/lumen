@@ -1,5 +1,6 @@
 import type {
   ContentClassifier,
+  MediaClassifier,
   MessageSender,
   ModerationEnforcer,
   ModerationOrigin,
@@ -26,6 +27,8 @@ export interface ModerationContext {
   db: ModerationDb;
   clock: Clock;
   classifier: ContentClassifier;
+  /** Sin él, las fotos y los vídeos solo se miran si alguien los denuncia. */
+  mediaClassifier?: MediaClassifier;
   accounts: AccountModeration;
   /** La cuenta de un nombre de usuario, para los avisos que enlazan un perfil. */
   accountByUsername(username: string): Promise<string | null>;

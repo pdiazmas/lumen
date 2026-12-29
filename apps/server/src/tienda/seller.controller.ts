@@ -37,6 +37,7 @@ import {
   perHour,
   type Principal,
 } from '../http/pillar';
+import type { ReportedTarget } from '@lumen/moderation';
 import { ReportForwarder } from '../moderation/forwarder';
 import { AllowClosed, WhilePaused } from '../security/decorators';
 import { FileUpload } from '../security/throttling';
@@ -173,10 +174,14 @@ export class TiendaSellerController {
   private async saveProduct(accountId: string, id: string, body: ProductInput): Promise<void> {
     await this.tienda.seller.saveProduct(accountId, id, body);
     const options = body.variants.map((option) => option.name).join(' ');
-    await this.reports.screen(
-      { origin: 'tienda', target: 'producto', targetId: id, accountId },
-      `${body.name}\n${body.description}\n${options}`,
-    );
+    const target: ReportedTarget = {
+      origin: 'tienda',
+      target: 'producto',
+      targetId: id,
+      accountId,
+    };
+    await this.reports.screen(target, `${body.name}\n${body.description}\n${options}`);
+    await this.reports.screenMedia(target);
   }
 
   @Put('products/:id/active')

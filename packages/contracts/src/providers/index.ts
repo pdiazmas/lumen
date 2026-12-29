@@ -1,5 +1,6 @@
 import type { Locale } from '../common';
 import type { ModerationReason } from '../moderation';
+import type { OpenedMedia } from '../storage';
 
 /**
  * Interfaces de los proveedores externos (STACK.md). Mientras no se contrate ninguno,
@@ -43,10 +44,15 @@ export interface Classification {
 
 /**
  * Clasificador de contenido (CIT-21, CIT-22, TRV-07). Solo ve texto que el servidor ya conoce:
- * nunca mensajes cifrados (SEC-18). Las imágenes llegan con el proveedor real (D-69).
+ * nunca mensajes cifrados (SEC-18).
  */
 export interface ContentClassifier {
   classifyText(text: string): Promise<Classification>;
+}
+
+/** Lo mismo con una foto o un vídeo ya publicados; `null` si no sabe mirar ese tipo de archivo. */
+export interface MediaClassifier {
+  classifyMedia(media: OpenedMedia): Promise<Classification | null>;
 }
 
 export interface BankingProvider {

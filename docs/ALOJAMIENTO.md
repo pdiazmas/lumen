@@ -42,7 +42,7 @@ Límites del plan gratuito (diciembre de 2026):
 - El servidor se duerme tras 15 minutos sin uso y tarda alrededor de un minuto en despertar.
 - Sin llamadas de voz ni vídeo: harían falta puertos UDP. El resto del chat funciona.
 - 1 GB entre todas las bases (`DATABASE_LIMIT_MB`: al 80 % falla la tarea «espacio de las bases» del panel), 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
-- Sin las copias nocturnas de `infra/online`.
+- Las copias van aparte: el repositorio privado `lumen-copias` hace una cada tres días, la restaura para comprobarla y la guarda 14 días. No lleva las fotos ni los vídeos.
 - 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
 - Si se cae, avisa GitHub por correo: `.github/workflows/vigilar.yml` mira cada seis horas `/v1/health/ready`. No más a menudo, porque cada visita lo despierta y gasta las 100 horas de cálculo que da Neon al mes. GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio.
 - El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, o si otra tarea de fondo falla tres veces seguidas, llega un correo a `ALERT_EMAIL`, o al remitente (`EMAIL_FROM`) si no se ha puesto. Uno por avería.
@@ -107,8 +107,8 @@ las anteriores, también la hora: `lumen restaurar 2026-12-25_0310`.
 
 #### En Neon
 
-«Restore» es hoy la única copia que hay, y en el plan gratuito alcanza **6 horas** atrás o 1 GB de cambios,
-lo que llegue antes: lo que se rompe de madrugada y se ve por la tarde ya no vuelve.
+«Restore» alcanza en el plan gratuito **6 horas** atrás o 1 GB de cambios, lo que llegue antes. Para más atrás
+están las copias de `lumen-copias`, cada tres días: su README dice cómo volver a una.
 
 1. **Suspender el servicio en Render**, para que nadie escriba mientras tanto.
 2. En Neon, crear una rama con lo que hay ahora: sin ella no se sabrá qué cuentas se borraron después.

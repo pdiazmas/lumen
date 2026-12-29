@@ -12,9 +12,13 @@
   },
   "dependencies": {
     "@lumen/contracts": "workspace:*",
+    "@tensorflow/tfjs-backend-wasm": "4.22.0",
+    "@tensorflow/tfjs-converter": "4.22.0",
+    "@tensorflow/tfjs-core": "4.22.0",
     "sharp": "0.35.6"
   },
   "files": [
-    "dist"
+    "dist",
+    "model"
   ]
 }

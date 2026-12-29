@@ -19,6 +19,7 @@ import type { Social } from '@lumen/social';
 import { Delete, Get, HttpCode, Inject, Param, Post, Put } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { CurrentPrincipal, type Principal } from '../security/auth';
+import { ReportForwarder, wholeAccount } from '../moderation/forwarder';
 import { ZodBody, ZodPipe, ZodQuery } from '../security/validation';
 import { IdParam, perHour } from '../http/routes';
 import { LaterFields } from '../http/later-fields';
@@ -33,7 +34,10 @@ const AccountParam = () => IdParam('accountId');
 /** Perfil social, seguir, solicitudes y mejores amigos (SOC-01, SOC-02, SOC-03). */
 @SocialRoutes()
 export class SocialController {
-  constructor(@Inject(SOCIAL) private readonly social: Social) {}
+  constructor(
+    @Inject(SOCIAL) private readonly social: Social,
+    private readonly reports: ReportForwarder,
+  ) {}
 
   @Get('profile')
   own(@CurrentPrincipal() me: Principal): Promise<SocialProfile> {
@@ -49,11 +53,13 @@ export class SocialController {
   }
 
   @Put('profile/photo')
-  setPhoto(
+  async setPhoto(
     @CurrentPrincipal() me: Principal,
     @ZodBody(ProfilePhotoSchema) body: ProfilePhoto,
   ): Promise<SocialProfile> {
-    return this.social.profiles.setPhoto(me.accountId, body.mediaId);
+    const profile = await this.social.profiles.setPhoto(me.accountId, body.mediaId);
+    await this.reports.screenMedia(wholeAccount(me.accountId));
+    return profile;
   }
 
   @ProfileReads()

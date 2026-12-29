@@ -81,6 +81,7 @@ export class CitasController extends CitasEndpoints {
     const text = texts.filter(Boolean).join('\n');
     if (await this.reports.screen(datingProfile(me.accountId), text))
       await this.citas.flag(me.accountId, 'perfil', text);
+    await this.reports.screenMedia(datingProfile(me.accountId));
     return profile;
   }
 

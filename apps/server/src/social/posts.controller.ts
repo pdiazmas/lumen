@@ -80,6 +80,10 @@ export class SocialPostsController {
     const tag = body.lumenTag ? await this.lumenTags.resolve(me.accountId, body.lumenTag) : null;
     const post = await this.social.posts.create(me.accountId, body, tag);
     await this.screenPost(me.accountId, post.id, body);
+    await this.reports.screenMedia({
+      ...{ origin: 'social', target: 'publicacion' },
+      ...{ targetId: post.id, accountId: me.accountId },
+    });
     return post;
   }
 
