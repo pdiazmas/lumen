@@ -30,6 +30,9 @@ interface Preferences {
   /** Recordatorios para volver a la app si llevas un día sin abrirla. */
   comeBack: boolean;
   setComeBack: (v: boolean) => void;
+  /** Ofrecer los avisos con la app cerrada mientras falte el permiso; false si se ha descartado. */
+  offerNotices: boolean;
+  setOfferNotices: (v: boolean) => void;
   /** Sonido de los avisos dentro de la app. */
   sounds: boolean;
   setSounds: (v: boolean) => void;
@@ -54,6 +57,8 @@ export const usePreferences = create<Preferences>((set) => ({
   setDataSaver: (dataSaver) => set({ dataSaver }),
   comeBack: true,
   setComeBack: (comeBack) => set({ comeBack }),
+  offerNotices: true,
+  setOfferNotices: (offerNotices) => set({ offerNotices }),
   sounds: true,
   setSounds: (sounds) => set({ sounds }),
   hideBalance: false,
@@ -76,6 +81,7 @@ type Saved = Pick<
   | 'systemTextSize'
   | 'dataSaver'
   | 'comeBack'
+  | 'offerNotices'
   | 'sounds'
   | 'hideBalance'
   | 'accessibility'
@@ -91,6 +97,7 @@ const SavedSchema = z.object({
   systemTextSize: flag,
   dataSaver: flag,
   comeBack: flag,
+  offerNotices: flag,
   sounds: flag,
   hideBalance: flag,
   accessibility: z
@@ -115,6 +122,7 @@ const pick = (state: Preferences): Saved => ({
   systemTextSize: state.systemTextSize,
   dataSaver: state.dataSaver,
   comeBack: state.comeBack,
+  offerNotices: state.offerNotices,
   sounds: state.sounds,
   hideBalance: state.hideBalance,
   accessibility: state.accessibility,

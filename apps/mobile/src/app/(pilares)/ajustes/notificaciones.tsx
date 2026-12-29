@@ -4,20 +4,17 @@ import {
   type NotificationTopic,
 } from '@lumen/contracts';
 import { StatusText, Switch } from '@lumen/ui';
-import * as Notifications from 'expo-notifications';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState, Linking, Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import { useResource } from '@/api/useResource';
 import { BrowserNotices } from '@/features/notifications/BrowserNotices';
+import { useNotificationPermission } from '@/features/notifications/useNotificationPermission';
 import { isCompiled } from '@/pillars/registry';
-import { noticeCollector } from '../../../../modules/lumen-notices';
-import { startAwayNotices } from '@/shell/awayNotices';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
 import { LoadError } from '@/shell/LoadError';
 import { Loading } from '@/shell/Loading';
-import { askPermission } from '@/shell/permission';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useTimeAgo } from '@/shell/useFormatDate';
 import {
@@ -28,34 +25,6 @@ import {
 import { usePreferences } from '@/state/preferences';
 
 const isShown = (topic: NotificationTopic) => topic === 'messages' || isCompiled(topic);
-
-/** El permiso de notificaciones del teléfono, también si se cambia en sus ajustes y se vuelve. */
-function useNotificationPermission() {
-  const [permission, setPermission] = useState<Notifications.NotificationPermissionsStatus | null>(
-    null,
-  );
-  /** Este iPhone recoge sus avisos (D-293), y cuándo lo hizo por última vez. */
-  const [collected, setCollected] = useState<{ checkedAt: number | null } | null>(null);
-  const read = useCallback(async () => {
-    const current = await Notifications.getPermissionsAsync().catch(() => null);
-    if (!current) return;
-    const collector = noticeCollector();
-    const look = () =>
-      setCollected(collector?.owner() ? { checkedAt: collector.checkedAt() } : null);
-    setPermission(current);
-    look();
-    if (!current.granted) return;
-    // Con el permiso recién dado, los avisos empiezan ya y no en la próxima apertura.
-    await startAwayNotices().catch(() => undefined);
-    look();
-  }, []);
-  useEffect(() => {
-    void read();
-    const sub = AppState.addEventListener('change', (state) => state === 'active' && void read());
-    return () => sub.remove();
-  }, [read]);
-  return { permission, collected, read };
-}
 
 /**
  * Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al
@@ -73,12 +42,7 @@ export default function Notificaciones() {
   const sounds = usePreferences((state) => state.sounds);
   const setSounds = usePreferences((state) => state.setSounds);
   const ago = useTimeAgo();
-  const { permission, collected, read } = useNotificationPermission();
-  // Sin permiso no suena ninguno: encenderlos lo pide o, si ya se negó, abre los ajustes del móvil.
-  const allow = async () => {
-    await askPermission(Notifications.requestPermissionsAsync, permission).catch(() => false);
-    await read();
-  };
+  const { permission, collected, allow } = useNotificationPermission();
   const setComeBack = async (on: boolean) => {
     usePreferences.getState().setComeBack(on);
     if (on && !permission?.granted) await allow();
