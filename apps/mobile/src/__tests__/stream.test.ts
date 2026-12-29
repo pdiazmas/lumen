@@ -59,6 +59,20 @@ describe('Canal de tiempo real del chat (MSG-01)', () => {
     stream.close();
   });
 
+  test('al dejar la app se cuelga ya, sin reintentar hasta volver (D-287)', () => {
+    jest.useFakeTimers();
+    const stream = connectStream(() => 'token-1', jest.fn());
+    const first = FakeSocket.created[0]!;
+    stream.sleep();
+    expect(first.readyState).toBe(3);
+    jest.advanceTimersByTime(60_000);
+    expect(FakeSocket.created).toHaveLength(1);
+    stream.wake();
+    expect(FakeSocket.created).toHaveLength(2);
+    stream.close();
+    jest.useRealTimers();
+  });
+
   test('una conexión que no saluda se rehace, y mientras tanto se descarga por HTTP (AUD-99)', () => {
     jest.useFakeTimers();
     const onEnvelopes = jest.fn();

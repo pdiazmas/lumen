@@ -22,16 +22,18 @@ function isServerMessage(data: unknown): boolean {
  * arrancando, un token caducado) se da por rota, y mientras no haya canal cada reintento descarga
  * por HTTP: los mensajes siguen llegando y la sesión se renueva para el intento siguiente. `wake`
  * es para cuando la app vuelve a primer plano: el sistema puede haber cerrado la conexión sin avisar.
+ * `sleep`, para cuando se deja: el servidor ha de saber ya que toca avisar con la app cerrada (D-287).
  */
 export function connectStream(
   getToken: () => string | null,
   onEnvelopes: () => void,
-): { close: () => void; wake: () => void } {
+): { close: () => void; wake: () => void; sleep: () => void } {
   let socket: WebSocket | null = null;
   let attempt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let watchdog: ReturnType<typeof setTimeout> | undefined;
   let closed = false;
+  let asleep = false;
 
   const drop = () => {
     clearTimeout(watchdog);
@@ -45,7 +47,7 @@ export function connectStream(
   };
 
   const retry = (greeted: boolean) => {
-    if (closed) return;
+    if (closed || asleep) return;
     drop();
     clearTimeout(timer);
     timer = setTimeout(
@@ -60,7 +62,7 @@ export function connectStream(
 
   const open = () => {
     const token = getToken();
-    if (closed || !token) return;
+    if (closed || asleep || !token) return;
     let greeted = false;
     const current = new WebSocket(API_URL.replace(/^http/, 'ws') + STREAM_PATH);
     socket = current;
@@ -84,7 +86,13 @@ export function connectStream(
       clearTimeout(timer);
       drop();
     },
+    sleep: () => {
+      asleep = true;
+      clearTimeout(timer);
+      drop();
+    },
     wake: () => {
+      asleep = false;
       onEnvelopes();
       if (closed || socket?.readyState === WebSocket.OPEN) return;
       clearTimeout(timer);

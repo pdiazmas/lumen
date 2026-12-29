@@ -23,6 +23,7 @@ import { OrbitMenu } from './OrbitMenu';
 import { useRefreshOnReturn } from './useRefreshOnReturn';
 import { useNotificationLinks } from './useNotificationLinks';
 import { useComeBackReminders } from './useComeBackReminders';
+import { usePushToken } from './usePushToken';
 import { activeLink, PILLAR_BARS } from './pillarBars';
 import { SectionBar } from './SectionBar';
 import { Sidebar, type NavItem } from './Sidebar';
@@ -51,6 +52,7 @@ export function AppShell() {
   const tappedBar = usePillarTracking(active);
   useLoadNotificationPrefs();
   useComeBackReminders();
+  usePushToken();
   useRefreshOnReturn();
   useOpenPendingLink();
   useNotificationLinks();

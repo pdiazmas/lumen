@@ -558,6 +558,7 @@
     "byPillar": "Per pilar",
     "general": "General",
     "topic": {
+      "messages": "Missatges",
       "social": "Social",
       "banco": "Banc",
       "trabajo": "Feina",
@@ -566,6 +567,7 @@
       "tienda": "Botiga"
     },
     "topicSub": {
+      "messages": "Que tens missatges nous, si l’app està tancada",
       "social": "M’agrada, comentaris, seguidors",
       "banco": "Cada càrrec i ingrés. Recomanat.",
       "trabajo": "Candidatures i contractes",
@@ -574,7 +576,7 @@
       "tienda": "Enviaments, devolucions i les teves vendes. Si es retira res que vas comprar, t’avisem sempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
-    "quietHoursSub": "Sense avisos dins de l’app en aquestes hores. Els de seguretat arriben sempre.",
+    "quietHoursSub": "Sense avisos en aquestes hores. Els de seguretat arriben sempre.",
     "recoverTitle": "Recupera el compte",
     "recoverIntro": "Tria com vols demostrar que ets tu.",
     "recoverIdentity": "Verifica la meva identitat",
@@ -624,7 +626,23 @@
     "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
     "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d’aquí a uns minuts.",
     "proofPasskey": "Fes servir la teva passkey.",
-    "proofPassword": "Escriu la contrasenya de la verificació en dos passos."
+    "proofPassword": "Escriu la contrasenya de la verificació en dos passos.",
+    "away": {
+      "title": "Amb l’app tancada",
+      "row": "Avisos en aquest mòbil",
+      "off": "Ara mateix no arriben. S’activen en dos minuts.",
+      "on": "Activats. Només diuen que hi ha alguna cosa nova, mai què ni de qui.",
+      "turnOn": "Activar",
+      "turnOff": "Treure",
+      "sheet": "Activar els avisos",
+      "intro": "Els avisos arriben a través d’una pàgina que s’afegeix a la pantalla d’inici de l’iPhone.",
+      "step1": "Copia aquest codi. Val mitja hora.",
+      "step2": "Obre la pàgina, toca compartir i tria «Afegir a la pantalla d’inici».",
+      "step3": "Obre «Avisos» des de la pantalla d’inici, enganxa el codi i permet els avisos.",
+      "copy": "Copiar el codi",
+      "open": "Obrir la pàgina",
+      "failed": "No s’ha pogut. Comprova la connexió i torna-ho a provar."
+    }
   },
   "messages": {
     "title": "Missatges",
@@ -2657,7 +2675,7 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Si actives els avisos amb l’app tancada, els reparteix Apple o el fabricant del teu navegador, que rep l’adreça del teu mòbil i, com a molt, un text genèric, sense dir de què ni de qui és l’avís. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
           },
           {
             "heading": "Quant de temps les desem",

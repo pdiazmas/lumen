@@ -36,10 +36,13 @@ export class DeliveryHub implements DeliveryNotifier {
   private heartbeat: ReturnType<typeof setInterval> | undefined;
   private readonly silent = new WeakSet<WebSocket>();
 
-  notify(accountId: string, deviceId: number): void {
-    for (const socket of this.sockets.get(`${accountId}.${deviceId}`) ?? []) {
-      this.sendTo(socket, { type: 'envelopes' });
-    }
+  /** Qué hacer con un mensaje para un móvil que no está conectado (NUC-16). */
+  onAway: (sessionId: string) => void = () => undefined;
+
+  notify(accountId: string, deviceId: number, sessionId?: string): void {
+    const sockets = this.sockets.get(`${accountId}.${deviceId}`);
+    for (const socket of sockets ?? []) this.sendTo(socket, { type: 'envelopes' });
+    if (!sockets?.size && sessionId) this.onAway(sessionId);
   }
 
   /**

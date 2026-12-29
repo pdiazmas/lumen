@@ -216,6 +216,25 @@ en su página y a LUMEN solo llega si la persona es mayor de edad.
 - Falta antes de abrir al público: firmar su contrato de encargado del tratamiento y nombrarlo en la
   política de privacidad.
 
+## Avisos con la app cerrada, sin la cuenta de Apple
+
+Funcionan desde D-287 y no hay nada que configurar en Render: la llave sale de `IDENTITY_MASTER_KEY` y
+la dirección la pone Render (en otro sitio, `PUBLIC_URL`). Los recibe la web `/avisos/`, añadida a la
+pantalla de inicio del iPhone (iOS 16.4 o posterior): LUMEN, Ajustes, Notificaciones, «Activar». Quien
+escribe también necesita una app con este cambio, que es la que dice qué mensajes merecen un aviso.
+
+## Avisos en el iPhone con la app cerrada, por Apple
+
+Hechos y apagados (D-285); al encenderlos sustituyen a los de la web: piden la cuenta de desarrollador de Apple (99 € al año), porque sin ella el
+iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empresa y sin más coste.
+
+1. En developer.apple.com, «Keys», crear una con «Apple Push Notifications service» y bajar el `.p8`.
+2. En Render, «Environment»: `APNS_KEY` (el contenido del `.p8`), `APNS_KEY_ID`, `APNS_TEAM_ID` y
+   `APNS_TOPIC` (el identificador de la app, `app.lumen.dev`). Las cuatro a la vez.
+3. `APNS_SANDBOX=true` solo con una app instalada desde Xcode; con TestFlight, sin ella.
+
+En el plan gratuito, con el servidor dormido los avisos que no son mensajes esperan a que despierte.
+
 ## Entrar
 
 Mientras un canal no tenga proveedor, el código de acceso está en `https://DOMINIO/v1/dev/outbox`. El navegador pide usuario (cualquiera) y

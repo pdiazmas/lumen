@@ -194,6 +194,7 @@ describe('variables de docker-compose.yml (DES-03)', () => {
   const FIXED = [
     'DATABASE_SERVER_URL',
     'WEB_DIR',
+    'RENDER_EXTERNAL_URL',
     'DEV_BLOB_DIR',
     'S3_REGION',
     'BODY_LIMIT',

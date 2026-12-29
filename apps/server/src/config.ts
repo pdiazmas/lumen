@@ -47,6 +47,10 @@ export const EnvSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** Carpeta con la app compilada para el navegador. Vacío = el servidor solo es la API. */
   WEB_DIR: z.string().optional(),
+  /** Dirección pública del servidor: con ella y `WEB_DIR`, los avisos por la web (D-287). */
+  PUBLIC_URL: z.url({ protocol: /^https$/ }).optional(),
+  /** La pone Render sola. */
+  RENDER_EXTERNAL_URL: z.string().optional(),
   /** Orígenes web permitidos, separados por comas. Vacío = ninguno (la app móvil no usa CORS). */
   CORS_ORIGINS: z.string().default(''),
   /** Con todas las bases en el mismo PostgreSQL, de aquí sale la de cada módulo. */
@@ -131,6 +135,13 @@ export const EnvSchema = z.object({
   SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
+  /** Avisos con la app cerrada en iPhone: llave .p8 de Apple (tal cual o en base64) y sus datos. */
+  APNS_KEY: pasted.optional(),
+  APNS_KEY_ID: credential.optional(),
+  APNS_TEAM_ID: credential.optional(),
+  APNS_TOPIC: credential.optional(),
+  /** Solo para una app instalada desde Xcode; la de TestFlight y la tienda usan la de verdad. */
+  APNS_SANDBOX: z.enum(['true', 'false']).optional(),
   /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
   DIDIT_API_KEY: credential.optional(),
   DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
@@ -142,6 +153,8 @@ export const EnvSchema = z.object({
 
 export interface AppConfig {
   env: 'development' | 'test' | 'preview' | 'production';
+  /** Avisos en iPhone con la app cerrada; sin él no salen. */
+  apns?: ApnsConfig;
   /** Buzón simulado de códigos: abierto en desarrollo, con clave en `preview`, inexistente en el resto. */
   devOutbox?: { key?: string };
   port: number;
@@ -154,6 +167,8 @@ export interface AppConfig {
   corsOrigins: string[];
   /** La app para el navegador, si se sirve desde aquí. */
   webDir?: string;
+  /** Dirección pública del servidor. */
+  publicUrl?: string;
   /** Proxies de los que se acepta la IP del cliente; 0 si el servidor recibe directamente. */
   trustedProxies: number;
   videoMaxWidth: number;
@@ -224,6 +239,15 @@ export interface S3Config {
   secretAccessKey: string;
 }
 
+export interface ApnsConfig {
+  /** En PEM. */
+  key: string;
+  keyId: string;
+  teamId: string;
+  topic: string;
+  sandbox: boolean;
+}
+
 export interface DiditConfig {
   apiKey: string;
   workflowId: string;
@@ -262,6 +286,19 @@ function s3Config(e: EnvValues): S3Config | undefined {
     bucket: e.S3_BUCKET,
     accessKeyId: e.S3_ACCESS_KEY,
     secretAccessKey: e.S3_SECRET_KEY,
+  };
+}
+
+function apnsConfig(e: EnvValues): ApnsConfig | undefined {
+  const names = ['APNS_KEY', 'APNS_KEY_ID', 'APNS_TEAM_ID', 'APNS_TOPIC'] as const;
+  if (!complete(e, 'los avisos en iPhone', ...names)) return undefined;
+  const { APNS_KEY: key } = e;
+  return {
+    key: key.includes('PRIVATE KEY') ? key : Buffer.from(key, 'base64').toString('utf8'),
+    keyId: e.APNS_KEY_ID,
+    teamId: e.APNS_TEAM_ID,
+    topic: e.APNS_TOPIC,
+    sandbox: e.APNS_SANDBOX === 'true',
   };
 }
 
@@ -393,7 +430,7 @@ const withoutEmpty = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
 
 const OURS =
-  /^(BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
+  /^(APNS|BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
 
 /** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
 export const unknownVariables = (env: Env = process.env): string[] =>
@@ -433,6 +470,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
     webDir: e.WEB_DIR,
+    publicUrl: e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL,
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
     databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,
@@ -472,6 +510,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
         }
       : undefined,
     email: emailConfig(e),
+    apns: apnsConfig(e),
     sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,

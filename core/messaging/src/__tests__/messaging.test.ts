@@ -80,6 +80,8 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
       'Cenamos',
     );
     expect(env.notifier.calls).toEqual([`${jordi.accountId}.${jordi.deviceId}`]);
+    // Un texto merece avisar a quien tiene la app cerrada (NUC-16).
+    expect(env.notifier.alerts).toEqual([jordi.caller.sessionId]);
 
     expect(await receive(jordi)).toEqual(['¿Cenamos el viernes?']);
     expect((await env.messaging.messages.inbox(jordi.caller)).envelopes).toHaveLength(0);

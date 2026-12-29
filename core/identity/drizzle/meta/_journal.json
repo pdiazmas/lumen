@@ -120,6 +120,13 @@
       "when": 1798455046998,
       "tag": "0016_dinero_retenido",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798506671414,
+      "tag": "0017_avisos_push",
+      "breakpoints": true
     }
   ]
 }

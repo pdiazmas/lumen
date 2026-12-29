@@ -52,8 +52,11 @@ export class FakeCallMedia implements CallMedia {
 
 export class RecordingNotifier implements DeliveryNotifier {
   readonly calls: string[] = [];
-  notify(accountId: string, deviceId: number) {
+  /** Las sesiones a las que se avisaría con la app cerrada. */
+  readonly alerts: string[] = [];
+  notify(accountId: string, deviceId: number, sessionId?: string) {
     this.calls.push(`${accountId}.${deviceId}`);
+    if (sessionId) this.alerts.push(sessionId);
   }
 }
 

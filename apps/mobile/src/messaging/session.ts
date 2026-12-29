@@ -83,6 +83,8 @@ export async function startEncryptedMessaging(accountId: string, engine: OlmEngi
     }
     // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
     if (state === 'background' && !isPicking()) runtime.hideAgain();
+    // En una llamada la app sigue viva y ha de enterarse de que el otro cuelga.
+    if (state === 'background' && !calls.store.getState().call) stream.sleep();
   });
   const stop = () => {
     clearInterval(purge);

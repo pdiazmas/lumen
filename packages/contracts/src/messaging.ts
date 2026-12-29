@@ -90,6 +90,8 @@ export const SendMessageRequestSchema = z
     recipientId: IdSchema,
     /** Un sobre por cada dispositivo del destinatario, ni más ni menos. */
     envelopes: z.array(OutgoingEnvelopeSchema).min(1).max(MAX_DEVICES),
+    /** Merece avisar a quien tiene la app cerrada: el servidor no puede saberlo, va cifrado. */
+    alert: z.literal(true).optional(),
   })
   .strict();
 export type SendMessageRequest = z.infer<typeof SendMessageRequestSchema>;

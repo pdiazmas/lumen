@@ -16,6 +16,7 @@ import { PasskeyService } from './passkeys';
 import { PlusService } from './plus';
 import { RetentionService } from './retention';
 import { PrivacyService } from './privacy';
+import { PushTokenService } from './push-tokens';
 import { RecoveryService } from './recovery';
 import { SecondFactorService } from './second-factor';
 import { SessionService } from './sessions';
@@ -28,6 +29,7 @@ export { FakeIdentityVerifier, type FakeOutcome } from './adapters/fake-verifier
 export { acceptTerms, describeAccount } from './accounts';
 export { modeChange } from './modes';
 export { IDENTITY_COPY } from './privacy';
+export type { PushTarget } from './push-tokens';
 export type { Principal } from './sessions';
 export type { StaffAccountView } from './staff-view';
 export * as identitySchema from './schema';
@@ -51,6 +53,7 @@ export async function createIdentity(ctx: IdentityContext) {
   const plus = new PlusService(ctx);
   const blocks = new BlockService(ctx);
   const notificationPrefs = new NotificationPrefsService(ctx);
+  const pushTokens = new PushTokenService(ctx);
   const confirmation = new ConfirmationService(ctx, otp);
   const recovery = new RecoveryService(ctx, sessions, confirmation);
   return {
@@ -82,6 +85,7 @@ export async function createIdentity(ctx: IdentityContext) {
     /** Invitaciones con recompensa (TRV-13). */
     invitations: new InvitationService(ctx, directory, blocks),
     notificationPrefs,
+    pushTokens,
     /** Correo y teléfono con los que se entra. */
     contacts: new ContactService(ctx, otp),
     emergency: new EmergencyService(ctx, sessions, passkeys, secondFactor),

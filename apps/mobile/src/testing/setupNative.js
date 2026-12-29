@@ -60,6 +60,8 @@ jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
   getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  // Sin la cuenta de desarrollador de Apple, el iPhone no da su dirección.
+  getDevicePushTokenAsync: jest.fn(async () => Promise.reject(new Error('aps-environment'))),
   AndroidImportance: { DEFAULT: 5, HIGH: 6 },
   setNotificationChannelAsync: jest.fn(async () => null),
   scheduleNotificationAsync: jest.fn(async () => 'id'),

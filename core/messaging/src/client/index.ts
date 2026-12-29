@@ -28,6 +28,17 @@ import { pad, unpad } from './padding';
 
 export * from './bytes';
 
+/** Lo que hace sonar un móvil: algo nuevo que leer o una llamada, no una lectura ni un cambio. */
+const ALERTING: ReadonlySet<ChatContent['kind']> = new Set([
+  'text',
+  'attachment',
+  'contact',
+  'poll',
+  'event',
+]);
+const deservesAlert = (content: ChatContent) =>
+  ALERTING.has(content.kind) || (content.kind === 'call' && content.action === 'invite');
+
 /** Llamadas al servidor. La app las hace con su cliente HTTP; las pruebas, contra el servidor real. */
 export interface MessagingApi {
   register(req: RegisterDeviceRequest): Promise<{ deviceId: number }>;
@@ -44,6 +55,7 @@ export interface MessagingApi {
       type: 'prekey' | 'message';
       body: string;
     }[];
+    alert?: true;
   }): Promise<{ serverTimestamp: string }>;
   /** Con `after`, los sobres que siguen a ese: para pasar de los que se quedan retenidos. */
   inbox(after?: string): Promise<{ envelopes: IncomingEnvelope[]; more: boolean }>;
@@ -431,7 +443,11 @@ export class MessagingClient {
       if (stale && attempt < 2) continue;
       if (!envelopes.length) return { serverTimestamp: content.sentAt };
       try {
-        return await this.api.send({ recipientId, envelopes });
+        return await this.api.send({
+          recipientId,
+          envelopes,
+          ...(recipientId !== this.accountId && deservesAlert(content) ? { alert: true } : {}),
+        });
       } catch (error) {
         // La lista de dispositivos ha cambiado mientras cifrábamos: se pide otra vez.
         if ((error as { code?: string }).code !== 'DEVICES_CHANGED' || attempt >= 2) throw error;

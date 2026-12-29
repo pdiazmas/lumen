@@ -6,6 +6,8 @@ import {
   otpChallenges,
   pendingLogins,
   previousUsernames,
+  pushLinks,
+  pushTokens,
   recoveries,
   removedContacts,
   sessions,
@@ -58,6 +60,16 @@ export class RetentionService {
     await db
       .delete(sessionTokens)
       .where(lt(sessionTokens.expiresAt, before(IDENTITY_RETENTION_DAYS.tokens)));
+    await db.delete(pushLinks).where(lt(pushLinks.expiresAt, now));
+    // Una sesión cerrada ya no recibe avisos, aunque quede en el historial.
+    await db
+      .delete(pushTokens)
+      .where(
+        inArray(
+          pushTokens.sessionId,
+          db.select({ id: sessions.id }).from(sessions).where(isNotNull(sessions.revokedAt)),
+        ),
+      );
     // Una sesión sin actividad en todo lo que dura un refresco ya no puede renovarse: se cierra,
     // para que no salga como abierta ni reciba mensajes (EST-67).
     await db

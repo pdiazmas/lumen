@@ -49,6 +49,55 @@ export const NotificationPrefsSchema = z
     lockScreenContent: z.boolean(),
   })
   .strict();
+/**
+ * Quien reparte los avisos de cada navegador. El servidor manda ahí: aceptar otra dirección dejaría
+ * que cualquiera lo hiciera llamar a donde quisiese.
+ */
+const WEB_PUSH_HOSTS =
+  /^([a-z0-9-]+\.)*(push\.apple\.com|fcm\.googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/;
+const isWebPushEndpoint = (value: string) => {
+  const { protocol, hostname, port, username } = new URL(value);
+  return protocol === 'https:' && !port && !username && WEB_PUSH_HOSTS.test(hostname);
+};
+/** Dónde y con qué claves recibe avisos un navegador (Push API). */
+export const WebPushSubscriptionSchema = z
+  .object({
+    endpoint: z.url().max(1000).refine(isWebPushEndpoint),
+    keys: z
+      .object({
+        p256dh: z.string().regex(/^[\w-]{87}$/),
+        auth: z.string().regex(/^[\w-]{22}$/),
+      })
+      .strict(),
+  })
+  .strict();
+export type WebPushSubscription = z.infer<typeof WebPushSubscriptionSchema>;
+
+/** Avisos gratis en un iPhone (D-287): `linked` si esta sesión ya tiene una web que los recibe. */
+export const PushLinkSchema = z.object({ available: z.boolean(), linked: z.boolean() }).strict();
+export type PushLink = z.infer<typeof PushLinkSchema>;
+/** Lo que se copia de la app a la web de avisos. Sin letras que se confundan con números. */
+export const PUSH_LINK_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const PushLinkCodeSchema = z
+  .object({ code: z.string().regex(/^[2-9A-HJKMNP-Z]{8}$/), expiresAt: IsoDateTimeSchema })
+  .strict();
+export type PushLinkCode = z.infer<typeof PushLinkCodeSchema>;
+export const PushLinkClaimSchema = z
+  .object({
+    code: PushLinkCodeSchema.shape.code,
+    subscription: WebPushSubscriptionSchema,
+    language: LocaleSchema,
+  })
+  .strict();
+export type PushLinkClaim = z.infer<typeof PushLinkClaimSchema>;
+export const PushKeySchema = z.object({ key: z.string() }).strict();
+
+/** El móvil que quiere avisos con la app cerrada, con la cuenta de desarrollador de Apple. */
+export const PushTokenSchema = z
+  .object({ token: z.string().regex(/^[0-9a-f]{64,200}$/), language: LocaleSchema })
+  .strict();
+export type PushToken = z.infer<typeof PushTokenSchema>;
+
 export type NotificationPrefs = z.infer<typeof NotificationPrefsSchema>;
 export const NOTIFICATION_DEFAULTS: NotificationPrefs = {
   topics: Object.fromEntries(NOTIFICATION_TOPICS.map((t) => [t, true])) as Record<

@@ -7,8 +7,9 @@ import { StatusText, Switch } from '@lumen/ui';
 import * as Notifications from 'expo-notifications';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useResource } from '@/api/useResource';
+import { AwayNotices } from '@/features/notifications/AwayNotices';
 import { isCompiled } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -23,9 +24,9 @@ import {
 } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
 
-/** Los mensajes no tienen avisos en el centro: su interruptor no haría nada. */
-const isShown = (topic: NotificationTopic): topic is Exclude<NotificationTopic, 'messages'> =>
-  topic !== 'messages' && isCompiled(topic);
+/** En el navegador no hay chat (D-278): ahí el interruptor de los mensajes no haría nada. */
+const isShown = (topic: NotificationTopic) =>
+  topic === 'messages' ? Platform.OS !== 'web' : isCompiled(topic);
 
 /** El permiso de notificaciones del teléfono, también si se cambia en sus ajustes y se vuelve. */
 function useNotificationPermission() {
@@ -46,8 +47,8 @@ function useNotificationPermission() {
 
 /**
  * Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al
- * momento. Lo que se enseña con el móvil bloqueado no se pregunta todavía: los avisos programados
- * son siempre genéricos y no hay otros.
+ * momento. Lo que se enseña con el móvil bloqueado no se pregunta: los avisos con la app cerrada y
+ * los programados son siempre genéricos.
  */
 export default function Notificaciones() {
   const { t } = useTranslation();
@@ -75,6 +76,7 @@ export default function Notificaciones() {
   return (
     <Screen header={<ScreenHeader title={t('safety.notifications')} leading={<BackButton />} />}>
       <StatusText message={saveFailed ? t('common.saveFailed') : null} />
+      {Platform.OS === 'web' ? null : <AwayNotices />}
       {prefs ? (
         <>
           <ListSection title={t('safety.byPillar')}>

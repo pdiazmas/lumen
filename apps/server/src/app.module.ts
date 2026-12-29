@@ -35,6 +35,8 @@ import { PlusController } from './identity/plus.controller';
 import { SafetyController } from './identity/safety.controller';
 import { VerificationController } from './identity/verification.controller';
 import { SessionVerifier } from './identity/verifier';
+import { PushController } from './push/push.controller';
+import { PushGate } from './push/push-gate';
 import { TaskRunner } from './ops/tasks';
 import { AUTH_VERIFIER, AuthGuard, DenyAllVerifier, type AuthVerifier } from './security/auth';
 import { AllExceptionsFilter } from './security/errors';
@@ -164,6 +166,7 @@ export class AppModule {
           VerificationController,
           PrivacyController,
           SafetyController,
+          PushController,
           RecoveryController,
           DirectoryController,
           CenterController,
@@ -254,6 +257,7 @@ export class AppModule {
     const identityProviders: Provider[] = identity
       ? [
           { provide: IDENTITY, useValue: identity },
+          { provide: PushGate, useValue: new PushGate(config) },
           { provide: ACCOUNT_PURGERS, useValue: purgers },
           { provide: ACCOUNT_SETTLERS, useValue: settlers },
           AccountDeletion,

@@ -558,6 +558,7 @@
     "byPillar": "Por pilar",
     "general": "General",
     "topic": {
+      "messages": "Mensajes",
       "social": "Social",
       "banco": "Banco",
       "trabajo": "Trabajo",
@@ -566,6 +567,7 @@
       "tienda": "Tienda"
     },
     "topicSub": {
+      "messages": "Que tienes mensajes nuevos, si la app está cerrada",
       "social": "Me gusta, comentarios, seguidores",
       "banco": "Cada cargo e ingreso. Recomendado.",
       "trabajo": "Candidaturas y contratos",
@@ -574,7 +576,7 @@
       "tienda": "Envíos, devoluciones y tus ventas. Si se retira algo que compraste, te avisamos siempre."
     },
     "quietHours": "No molestar de 23:00 a 8:00",
-    "quietHoursSub": "Sin avisos dentro de la app en esas horas. Los de seguridad llegan siempre.",
+    "quietHoursSub": "Sin avisos en esas horas. Los de seguridad llegan siempre.",
     "recoverTitle": "Recuperar la cuenta",
     "recoverIntro": "Elige cómo quieres demostrar que eres tú.",
     "recoverIdentity": "Verificar mi identidad",
@@ -624,7 +626,23 @@
     "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
     "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos.",
     "proofPasskey": "Usa tu passkey.",
-    "proofPassword": "Escribe la contraseña de la verificación en dos pasos."
+    "proofPassword": "Escribe la contraseña de la verificación en dos pasos.",
+    "away": {
+      "title": "Con la app cerrada",
+      "row": "Avisos en este móvil",
+      "off": "Ahora mismo no llegan. Se activan en dos minutos.",
+      "on": "Activados. Solo dicen que hay algo nuevo, nunca qué ni de quién.",
+      "turnOn": "Activar",
+      "turnOff": "Quitar",
+      "sheet": "Activar los avisos",
+      "intro": "Los avisos llegan a través de una página que se añade a la pantalla de inicio del iPhone.",
+      "step1": "Copia este código. Vale media hora.",
+      "step2": "Abre la página, toca compartir y elige «Añadir a pantalla de inicio».",
+      "step3": "Abre «Avisos» desde la pantalla de inicio, pega el código y permite los avisos.",
+      "copy": "Copiar el código",
+      "open": "Abrir la página",
+      "failed": "No se ha podido. Comprueba la conexión y prueba otra vez."
+    }
   },
   "messages": {
     "title": "Mensajes",
@@ -2657,7 +2675,7 @@
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Si activas los avisos con la app cerrada, los reparte Apple o el fabricante de tu navegador, que recibe la dirección de tu móvil y, como mucho, un texto genérico, sin decir de qué ni de quién es el aviso. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
           },
           {
             "heading": "Cuánto los guardamos",
