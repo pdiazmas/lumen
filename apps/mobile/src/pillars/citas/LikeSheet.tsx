@@ -14,6 +14,7 @@ import { isOffensive } from '@/messaging/offensive';
 import { CitasPhoto } from './CitasMedia';
 import { AnswerCard, nameOf } from './ProfileView';
 import type { LikeChoice } from './useDiscover';
+import { hasPlans } from '@/pillars/registry';
 
 /** A quién y qué le gusta: se decide al abrir la hoja y no cambia aunque cambie la tarjeta. */
 export interface Liking {
@@ -123,7 +124,7 @@ export function LikeSheet({
         {superlikesLeft === null ? null : (
           <>
             <Text variant="bodySm" tone="inkMuted" align="center">
-              {t('citas.likeSeen')}
+              {t(hasPlans() ? 'citas.likeSeen' : 'citas.likeSeenByAll')}
             </Text>
             <Text variant="bodySm" tone="inkMuted" align="center">
               {superlikesLeft > 0

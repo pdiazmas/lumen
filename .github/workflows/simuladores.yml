@@ -63,6 +63,7 @@ jobs:
           npx expo prebuild --platform ios --no-install
           cd ios && pod install
 
+      # Firmada para nadie («-»): sin firma, iOS no deja usar el llavero, donde va la sesión.
       - name: Compilar para el simulador
         working-directory: apps/mobile/ios
         run: |
@@ -71,7 +72,7 @@ jobs:
           xcodebuild -workspace "$workspace" -scheme "${workspace%.xcworkspace}" \
             -configuration Release -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' \
-            -derivedDataPath build CODE_SIGNING_ALLOWED=NO \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES \
             | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '(error|warning: .*lumen|BUILD)' || true
           test -d build/Build/Products/Release-iphonesimulator/*.app
 
@@ -81,6 +82,12 @@ jobs:
           device=$(xcrun simctl list devices available -j \
             | jq -r '[.devices[] | .[] | select(.name | startswith("iPhone"))][0].udid')
           echo "SIMULATOR=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device"
+          # Los recorridos buscan los textos en castellano, y el Mac de GitHub viene en inglés.
+          xcrun simctl spawn "$device" defaults write 'Apple Global Domain' AppleLanguages -array es-ES
+          xcrun simctl spawn "$device" defaults write 'Apple Global Domain' AppleLocale es_ES
+          xcrun simctl shutdown "$device"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/*.app

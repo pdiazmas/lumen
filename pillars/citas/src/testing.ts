@@ -94,15 +94,17 @@ async function migrated() {
   return copy;
 }
 
-/** Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). */
-export async function createTestCitas(identity: IdentityPort) {
+/**
+ * Citas sobre PGlite con la identidad que se le pase (real en las pruebas del servidor). Sin `sells`,
+ * como en la edición pública, que no vende planes.
+ */
+export async function createTestCitas(identity: IdentityPort, sells = true) {
   const client = new PGlite({ loadDataDir: await (template ??= migrated()) });
   const db = drizzle({ client, schema });
   const clock = { offsetMs: 0, now: () => new Date(Date.now() + clock.offsetMs) };
   const blobs = new MemoryBlobStore();
   await initCrypto();
   const keys = deriveCitasKeys(generateKey());
-  const billing = new FakeStoreBilling();
   const warnings: string[] = [];
   const citas = createCitas({
     db: db as unknown as CitasDb,
@@ -110,7 +112,7 @@ export async function createTestCitas(identity: IdentityPort) {
     blobs,
     clock,
     keys,
-    billing,
+    billing: sells ? new FakeStoreBilling() : null,
     warn: (message) => warnings.push(message),
   });
   return { citas, clock, blobs, db, keys, warnings, close: () => client.close() };
@@ -128,13 +130,13 @@ export const PEOPLE = {
 } as const;
 
 /** Marta, Laia y Jordi con identidad verificada; Aina sin verificar. */
-export async function setupCitasWithPeople() {
+export async function setupCitasWithPeople(sells = true) {
   const identity = new FakeIdentity();
   identity.add(PEOPLE.marta, 'martasoler', 'Marta Soler');
   identity.add(PEOPLE.laia, 'laiagiro', 'Laia Giró');
   identity.add(PEOPLE.jordi, 'jordimas', 'Jordi Mas');
   identity.add(PEOPLE.aina, 'ainapons', 'Aina Pons', false);
-  return { ...(await createTestCitas(identity)), identity };
+  return { ...(await createTestCitas(identity, sells)), identity };
 }
 
 type Citas = ReturnType<typeof createCitas>;
@@ -207,8 +209,8 @@ export async function matchDaters(citas: Citas, first: string, second: string) {
 }
 
 /** Marta (27), Laia (28) y Jordi (29) con perfil el 20-12-2026, y lo que hacen en las pruebas. */
-export async function setupDaters() {
-  const env = await setupCitasWithPeople();
+export async function setupDaters(sells = true) {
+  const env = await setupCitasWithPeople(sells);
   const { citas, clock } = env;
   clock.offsetMs = Date.UTC(2026, 11, 20) - Date.now();
   await createDatingProfile(citas, PEOPLE.marta);

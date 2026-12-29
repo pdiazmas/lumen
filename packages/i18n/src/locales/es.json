@@ -331,6 +331,7 @@
     "confirmNoMore": "Ya te hemos enviado varios códigos y ahora no podemos mandar otro."
   },
   "kyc": {
+    "unfinished": "No consta que la hayas terminado. Puedes seguir cuando quieras; si ya la has acabado, el resultado tarda unos minutos.",
     "title": "Verifica tu identidad",
     "intro": "Necesaria para {{pillars}}. Tarda unos dos minutos.",
     "doc": "Tu DNI o NIE",
@@ -602,7 +603,7 @@
     "frozenSignOut": "Tu cuenta seguirá congelada. Podrás volver a entrar con tu código para reactivarla.",
     "recoverOngoing": "Continuar la recuperación",
     "recoverOngoingSub": "Ya has empezado una en este dispositivo",
-    "recoverClosed": "Esta recuperación ya no vale. Se ha cancelado o ha caducado.",
+    "recoverClosed": "En esta versión de prueba no se puede recuperar la cuenta con el documento. Escribe a soporte.",
     "passkeyOnlyTitle": "¿Tu passkey está en el móvil perdido?",
     "passkeyOnlyText": "Entonces no podrás reactivar la cuenta con ella. Activa antes la contraseña de dos pasos, que sirve en cualquier dispositivo.",
     "noProofAction": "Recuperar con mi documento",
@@ -621,7 +622,6 @@
     "recoverSame": "Comprobado ahora mismo: sigue igual.",
     "leaveDating": "Dejar mi plan de Citas",
     "leaveDatingText": "Si pagas un plan de Citas, no se renovará y perderás sus ventajas ahora.",
-    "recoverClosed": "En esta versión de prueba no se puede recuperar la cuenta con el documento. Escribe a soporte.",
     "recoverNotTold": "No hemos podido avisar a los contactos de la cuenta, y sin eso la recuperación no empieza. Inténtalo otra vez en unos minutos.",
     "proofPasskey": "Usa tu passkey.",
     "proofPassword": "Escribe la contraseña de la verificación en dos pasos."
@@ -2014,6 +2014,7 @@
     "awayFar": "A más de 500 km",
     "emptyWidest": "Ya buscas con las edades y la distancia al máximo. Vuelve más tarde.",
     "likeSeen": "Leerá tu mensaje cuando hagáis match, o antes si tiene Plus. Con un like destacado, lo lee antes de decidir.",
+    "likeSeenByAll": "Leerá tu mensaje al ver que le has dado like.",
     "goDiscover": "Ir a Descubrir",
     "notYetTalked": "Aún no habéis hablado",
     "farewell": "Despedirme",
@@ -2648,11 +2649,15 @@
           },
           {
             "heading": "Para qué",
-            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. No vendemos tus datos. Solo contamos cómo se usa la app si nos das permiso, y sin guardar quién eres."
+            "text": "Para darte el servicio, mantener la seguridad y cumplir la ley. No vendemos tus datos. Solo contamos cómo se usa la app si nos das permiso, y sin guardar quién eres. Si nos das ese permiso, la app también nos manda sus fallos: qué error fue, en qué pantalla y en qué punto del código, sin lo que estabas escribiendo; se borran a los 90 días."
+          },
+          {
+            "heading": "Revisión automática",
+            "text": "Las fotos y los vídeos que publicas, y los de tu perfil, los mira un programa dentro de nuestro servidor para buscar desnudos; también revisa así los textos públicos. No salen a otra empresa. El programa solo avisa: retirar algo lo decide siempre una persona, y puedes reclamar. Lo que envías en un chat no se revisa."
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
           },
           {
             "heading": "Cuánto los guardamos",
@@ -2748,6 +2753,27 @@
             "pillar": "tienda",
             "heading": "Vender en la Tienda",
             "text": "Quien vende paga el {{shopCommission}} % del precio de los productos, sin contar el envío, y, si la compra llega desde un anuncio, un {{adCommission}} % más. Quien compra no paga comisión."
+          }
+        ]
+      },
+      "borrar-cuenta": {
+        "title": "Borrar tu cuenta",
+        "sections": [
+          {
+            "heading": "Desde la app o la web",
+            "text": "Entra en tu cuenta y ve a Ajustes › Centro de privacidad › Borrar mi cuenta. Te pediremos que confirmes que eres tú. Se borra en el momento y no se puede deshacer. Antes puedes descargar una copia de tus datos en la misma pantalla."
+          },
+          {
+            "heading": "Si no puedes entrar",
+            "text": "Escríbenos con el botón de abajo, que funciona sin entrar en la cuenta. Dinos tu @usuario y un correo donde contestarte. Antes de borrar nada comprobaremos que la cuenta es tuya."
+          },
+          {
+            "heading": "Qué se borra",
+            "text": "Tu perfil, tus contactos, tus publicaciones, tus fotos y vídeos, tus chats guardados en el servidor, tu perfil de Citas y tus ajustes."
+          },
+          {
+            "heading": "Qué se guarda y cuánto",
+            "text": "Las pruebas de una denuncia, hasta que se decide y como mucho seis meses más. Si tu cuenta se cerró por incumplir las normas, una huella de tu contacto durante un año. En Citas, si hubo una denuncia, un bloqueo o una retirada, un año y cifrado. Las copias de seguridad se borran a los 14 días. El detalle está en la Política de privacidad."
           }
         ]
       }

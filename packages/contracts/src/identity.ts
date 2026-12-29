@@ -266,7 +266,11 @@ export type Session = z.infer<typeof SessionSchema>;
 /** Identificador opaco de la sesión del proveedor de verificación. */
 export const VerificationSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{8,128}$/);
 export const VerificationStartResponseSchema = z
-  .object({ sessionId: VerificationSessionIdSchema })
+  .object({
+    sessionId: VerificationSessionIdSchema,
+    /** Página del proveedor donde se hace; falta con la verificación simulada. */
+    url: z.url({ protocol: /^https$/ }).optional(),
+  })
   .strict();
 export const VerificationResultSchema = z
   .object({ verification: VerificationStateSchema })

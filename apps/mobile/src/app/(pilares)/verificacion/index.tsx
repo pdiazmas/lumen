@@ -1,9 +1,11 @@
 import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { accountApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { verifyAtProvider } from '@/features/kyc/providerPage';
 import { KYC_STEPS } from '@/features/kyc/CaptureScreen';
 import { StepDots } from '@/shell/StepDots';
 import { BackButton } from '@/shell/BackButton';
@@ -17,8 +19,16 @@ export default function VerificacionIntro() {
   const { volver } = useLocalSearchParams<{ volver?: string }>();
   const verified = useSession((s) => Boolean(s.account?.verified));
   const state = useSession((s) => s.account?.verification);
+  const [unfinished, setUnfinished] = useState(false);
   const { run, busy, error } = useAction(async () => {
-    const { sessionId } = await accountApi.startVerification();
+    const { sessionId, url } = await accountApi.startVerification();
+    if (url) {
+      setUnfinished(false);
+      const result = await verifyAtProvider(url, sessionId);
+      useSession.getState().setAccount(await accountApi.me());
+      if (result === 'none') return setUnfinished(true);
+      return router.replace({ pathname: '/verificacion/estado', params: { volver } });
+    }
     router.push({ pathname: '/verificacion/captura', params: { sessionId, volver } });
   });
 
@@ -51,7 +61,7 @@ export default function VerificacionIntro() {
         title={t('kyc.dataTitle')}
         text={t('kyc.dataText')}
       />
-      <StatusText variant="bodySm" message={error} />
+      <StatusText variant="bodySm" message={error ?? (unfinished ? t('kyc.unfinished') : null)} />
     </Screen>
   );
 }

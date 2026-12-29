@@ -8,7 +8,7 @@ import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { RecoveryAlert } from '@/features/access/RecoveryAlert';
-import { compiledPillars } from '@/pillars/registry';
+import { hasPlans, compiledPillars } from '@/pillars/registry';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -32,7 +32,8 @@ export default function Congelada() {
   const date = useFormatDate({ dateStyle: 'medium', timeStyle: 'short' });
   const { data, reload } = useFocusedResource(loadFrozen);
   const bank = compiledPillars().includes('banco');
-  const dating = compiledPillars().includes('citas');
+  const plans = hasPlans();
+  const dating = plans && compiledPillars().includes('citas');
   const [leaving, setLeaving] = useState(false);
   const [leavingPlan, setLeavingPlan] = useState(false);
   const status: [string, string][] = [
@@ -94,15 +95,18 @@ export default function Congelada() {
           icon="chat"
           title={t('support.contact')}
           chevron
+          last={!plans}
           onPress={() => router.push('/ayuda')}
         />
-        <ListItem
-          icon="estrella"
-          title={t('plus.manage')}
-          chevron
-          last={!dating}
-          onPress={() => router.push('/ajustes/plus')}
-        />
+        {plans ? (
+          <ListItem
+            icon="estrella"
+            title={t('plus.manage')}
+            chevron
+            last={!dating}
+            onPress={() => router.push('/ajustes/plus')}
+          />
+        ) : null}
         {dating ? (
           <ListItem
             icon="citas"

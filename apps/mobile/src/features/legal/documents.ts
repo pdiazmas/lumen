@@ -7,6 +7,7 @@ import { compiledPillars } from '@/pillars/registry';
 export const LEGAL_DOCUMENTS = [
   'terminos',
   'privacidad',
+  'borrar-cuenta',
   'cookies',
   'accesibilidad',
   'normas',

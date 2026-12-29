@@ -1,6 +1,7 @@
 import type { IconName } from '@lumen/ui';
 import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { hasPlans } from '@/pillars/registry';
 import { useSession } from '@/state/session';
 
 interface SettingsEntry {
@@ -59,7 +60,9 @@ export function useSettingsGroups(): SettingsGroup[] {
           keywords: t('settings.keywords.privacy'),
           href: '/privacidad',
         },
-        { icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' },
+        ...(hasPlans()
+          ? [{ icon: 'estrella', title: t('plus.title'), href: '/ajustes/plus' } as const]
+          : []),
         { icon: 'compartir', title: t('invite.title'), href: '/ajustes/invitar' },
       ],
     },

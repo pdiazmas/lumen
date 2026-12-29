@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { IsoDateTimeSchema } from './common';
 import { PublicProfileSchema, UsernameSchema } from './identity';
+import type { Pillar } from './pillars';
 
 /** Compra hecha en la tienda del móvil (o simulada): el servidor la confirma con `StoreBilling`. */
 export const PurchaseSchema = z
@@ -10,6 +11,12 @@ export const PurchaseSchema = z
   })
   .strict();
 export type Purchase = z.infer<typeof PurchaseSchema>;
+
+/**
+ * Las compras son simuladas y solo van en la edición completa, que es de prueba. La pública no vende
+ * nada (D-282): sin Banco no hay LUMEN Plus ni planes de Citas, y lo que daba Plus es para todos.
+ */
+export const sellsPlans = (pillars: readonly Pillar[]): boolean => pillars.includes('banco');
 
 /** LUMEN Plus por niveles (NUC-21): ventajas de pago en todos los pilares. */
 export const PlusTierSchema = z.enum(['gratis', 'plus', 'total']);

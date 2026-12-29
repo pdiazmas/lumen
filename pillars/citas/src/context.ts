@@ -41,8 +41,8 @@ export interface CitasContext {
   blobs: BlobStore;
   clock: Clock;
   keys: CitasKeys;
-  /** Tienda del Núcleo que confirma las compras de planes. */
-  billing: StoreBilling;
+  /** Tienda del Núcleo que confirma las compras de planes; `null` si no se venden y todos tienen lo de Plus. */
+  billing: StoreBilling | null;
   /** Al registro del servidor, sin datos de nadie. */
   warn?(message: string): void;
 }

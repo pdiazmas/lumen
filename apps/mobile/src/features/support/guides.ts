@@ -1,6 +1,6 @@
 import type { SupportTopic } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
-import { compiledPillars } from '@/pillars/registry';
+import { compiledPillars, hasPlans } from '@/pillars/registry';
 
 /** Guías de ayuda: las del Núcleo y las de los pilares que ya existen en la app (D-107). */
 export const GUIDES = {
@@ -39,3 +39,9 @@ export function availableTopics(): SupportTopic[] {
 export function availableGuides(): GuideTopic[] {
   return availableTopics().filter(isGuideTopic);
 }
+
+/** Las preguntas de una guía; cancelar un plan, solo si esta edición los vende (D-282). */
+export const questionsOf = <T extends GuideTopic>(topic: T) => {
+  const questions: readonly (typeof GUIDES)[T]['questions'][number][] = GUIDES[topic].questions;
+  return questions.filter((question) => question !== 'plus' || hasPlans());
+};

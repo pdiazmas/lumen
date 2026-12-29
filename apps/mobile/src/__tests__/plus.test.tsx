@@ -1,6 +1,7 @@
 import type { Invitations, PlusStatus } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { usePendingInvite } from '@/features/plus/pendingInvite';
+import { compileWith } from '@/testing/pillars';
 import { mockServer, routes, signedIn, signedOut } from '@/testing/router';
 
 const free: PlusStatus = {
@@ -19,8 +20,41 @@ const subscribed: PlusStatus = {
   trialAvailable: false,
 };
 
+/** Los planes y las recompensas son de la edición completa, aunque el CI pruebe la pública. */
+const complete = () => {
+  compileWith();
+  signedIn();
+};
+
+describe('sin planes a la venta (D-282)', () => {
+  beforeEach(() => {
+    compileWith('social,citas');
+    signedIn();
+  });
+
+  test('LUMEN Plus no sale en Ajustes', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/ajustes' });
+    expect(await screen.findByText('Invita a tus amigos')).toBeTruthy();
+    expect(screen.queryByText('LUMEN Plus')).toBeNull();
+  });
+
+  test('su pantalla lleva a Inicio', async () => {
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/ajustes/plus' });
+    await waitFor(() => expect(screen).toHavePathname('/inicio'));
+  });
+
+  test('invitar no promete dinero', async () => {
+    mockServer({ '/v1/invitations': [{ code: 'martasoler', rewardCents: 500, invitations: [] }] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/invitar' });
+    expect(await screen.findByText(/martasoler/)).toBeTruthy();
+    expect(screen.queryByText(/€|recompensa/)).toBeNull();
+  });
+});
+
 describe('LUMEN Plus (NUC-21)', () => {
-  beforeEach(signedIn);
+  beforeEach(complete);
 
   test('prueba gratis con la hoja de pago y la compra confirmada en el servidor', async () => {
     const calls = mockServer({ '/v1/plus': [free, free, subscribed, subscribed, subscribed] });
@@ -97,6 +131,7 @@ describe('Invitaciones (TRV-13)', () => {
   };
 
   test('enseña tu enlace, la recompensa y el estado de cada invitación', async () => {
+    compileWith();
     signedIn();
     mockServer({ '/v1/invitations': [invitations, invitations] });
     await renderRouter(routes(), { initialUrl: '/ajustes/invitar' });

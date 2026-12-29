@@ -18,12 +18,13 @@ export class FakeStoreBilling implements StoreBilling {
   }
 }
 
-/** Comprueba en el servidor que la compra es válida y de este producto; si no, no se activa nada. */
+/** Comprueba en el servidor que la compra es válida y de este producto; si no, o si no se vende nada, no se activa. */
 export async function confirmPurchase(
-  billing: StoreBilling,
+  billing: StoreBilling | null,
   purchase: Purchase,
   productId: string,
 ): Promise<void> {
+  if (!billing) throw new LumenError('NOT_FOUND');
   const result = await billing.verifyPurchase(purchase.platform, purchase.receipt);
   if (!result.valid || result.productId !== productId)
     throw new LumenError('VALIDATION_FAILED', undefined, [

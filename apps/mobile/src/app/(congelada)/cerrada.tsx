@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { refreshAccount } from '@/api/refreshAccount';
 import { signOutHere } from '@/api/signOutHere';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { isCompiled } from '@/pillars/registry';
+import { hasPlans, isCompiled } from '@/pillars/registry';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -56,12 +56,14 @@ export default function Cerrada() {
         />
       </ListSection>
       <ListSection title={t('closed.data')}>
-        <ListItem
-          icon="estrella"
-          title={t('plus.manage')}
-          chevron
-          onPress={() => router.push('/ajustes/plus')}
-        />
+        {hasPlans() ? (
+          <ListItem
+            icon="estrella"
+            title={t('plus.manage')}
+            chevron
+            onPress={() => router.push('/ajustes/plus')}
+          />
+        ) : null}
         {frozen ? (
           <ListItem
             icon="llave"
