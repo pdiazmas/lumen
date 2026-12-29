@@ -44,8 +44,8 @@ Límites del plan gratuito (diciembre de 2026):
 - 1 GB entre todas las bases (`DATABASE_LIMIT_MB`: al 80 % falla la tarea «espacio de las bases» del panel), 5 GB de archivos y 5 GB de descarga al mes en Neon; 750 horas al mes en Render.
 - Sin las copias nocturnas de `infra/online`.
 - 512 MB de memoria: los vídeos se recodifican de uno en uno y a 720 de ancho (`VIDEO_MAX_WIDTH`).
-- Nadie avisa si se cae. `/v1/health` dice si está en marcha y `/v1/health/ready`, si las bases contestan.
-- El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, falla en «Estado del servicio» del panel; no llega ningún aviso, así que hay que mirarlo ahí.
+- Si se cae, avisa GitHub por correo: `.github/workflows/vigilar.yml` mira cada seis horas `/v1/health/ready`. No más a menudo, porque cada visita lo despierta y gasta las 100 horas de cálculo que da Neon al mes. GitHub apaga las tareas programadas tras 60 días sin cambios en el repositorio.
+- El dinero se comprueba al arrancar y cada hora (tarea «conciliación»). Si no cuadra, o si otra tarea de fondo falla tres veces seguidas, llega un correo a `ALERT_EMAIL`, o al remitente (`EMAIL_FROM`) si no se ha puesto. Uno por avería.
 
 ### La primera persona del panel
 

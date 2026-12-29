@@ -119,6 +119,8 @@ export const EnvSchema = z.object({
   /** Envío de emails con Brevo: clave de su API y remitente verificado allí. */
   BREVO_API_KEY: credential.optional(),
   EMAIL_FROM: pasted.pipe(z.union([z.literal(''), z.email()])).optional(),
+  /** A quién se avisa de una avería del servidor. Sin ella, al remitente de los correos. */
+  ALERT_EMAIL: pasted.pipe(z.email()).optional(),
   /** Envío de SMS con Twilio: cuenta, clave y número (o servicio de mensajes, MG…) desde el que salen. */
   TWILIO_ACCOUNT_SID: credential.optional(),
   TWILIO_AUTH_TOKEN: credential.optional(),
@@ -196,6 +198,8 @@ export interface LiveKitConfig {
 export interface EmailConfig {
   apiKey: string;
   from: string;
+  /** Quién recibe los avisos de avería. */
+  alerts: string;
 }
 
 export interface SmsConfig {
@@ -251,7 +255,11 @@ function s3Config(e: EnvValues): S3Config | undefined {
 
 function emailConfig(e: EnvValues): EmailConfig | undefined {
   if (!complete(e, 'enviar emails', 'BREVO_API_KEY', 'EMAIL_FROM')) return undefined;
-  return { apiKey: e.BREVO_API_KEY, from: e.EMAIL_FROM };
+  return {
+    apiKey: e.BREVO_API_KEY,
+    from: e.EMAIL_FROM,
+    alerts: e.ALERT_EMAIL ?? e.EMAIL_FROM,
+  };
 }
 
 function smsConfig(e: EnvValues): SmsConfig | undefined {

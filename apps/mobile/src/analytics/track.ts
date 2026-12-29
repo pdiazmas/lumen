@@ -16,7 +16,7 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let consent: Promise<boolean> | null = null;
 
 /** Se pregunta una vez por sesión; cambiar la decisión lo vuelve a preguntar (NUC-24). */
-function analyticsAllowed(): Promise<boolean> {
+export function analyticsAllowed(): Promise<boolean> {
   consent ??= privacyApi
     .consents()
     .then((all) => all.some((c) => c.purpose === 'analytics' && c.granted))

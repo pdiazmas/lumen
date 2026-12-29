@@ -1,0 +1,25 @@
+# Vigila desde fuera el servidor alojado (NFR-02). Si no contesta, el trabajo falla y GitHub manda un
+# correo a quien lleva el repositorio. Cada seis horas y no más: cada visita lo despierta, y el plan
+# gratuito de Neon da 100 horas de cálculo al mes (docs/ALOJAMIENTO.md).
+name: Vigilar
+
+on:
+  schedule: [{ cron: '17 */6 * * *' }]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: { group: vigilar }
+
+jobs:
+  servidor:
+    name: El servidor contesta
+    if: github.repository == 'pdiazmas/lumen'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Dormido tarda alrededor de un minuto en despertar, y un despliegue lo para un momento.
+      - name: Servidor y bases de datos
+        run: >
+          curl --fail --silent --show-error --max-time 120 --retry 4 --retry-delay 45 --retry-all-errors
+          https://lumen-p8rz.onrender.com/v1/health/ready

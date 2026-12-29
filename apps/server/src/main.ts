@@ -21,6 +21,7 @@ import { followRequests } from './http/draining';
 import { startMetricsServer } from './observability/metrics';
 import { messageOutcomes, rememberOutcomes } from './observability/outcomes';
 import { VERSION } from './observability/version';
+import { TaskAlerts } from './ops/alerts';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
@@ -146,6 +147,10 @@ async function main() {
   // Las pruebas de una denuncia duran lo que su caso, y eso solo lo sabe la moderación.
   const holding: EvidenceHold = async (refs) =>
     moderation ? moderation.retention.holding(refs) : new Set();
+  const alerts =
+    staff && sender && config.email
+      ? new TaskAlerts(staff.outages, sender, config.email.alerts)
+      : undefined;
   app.get(TaskRunner).start(
     [
       // El dinero va primero: si el almacén de archivos no contesta, no se queda esperando detrás.
@@ -197,6 +202,7 @@ async function main() {
       ['fotos de la Tienda', async () => tienda?.purgeUnusedPhotos()],
     ],
     TASKS_EVERY_MS,
+    async (passed, failed) => alerts?.after(passed, failed),
   );
 }
 
