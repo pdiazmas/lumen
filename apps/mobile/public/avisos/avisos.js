@@ -7,7 +7,7 @@ const TEXTS = {
     title: 'Avisos de LUMEN',
     install: 'Para que el iPhone te avise, añade antes esta página a la pantalla de inicio:',
     install1: 'Toca el botón de compartir. En los iPhone más nuevos está en el menú «···».',
-    install2: 'Elige «Añadir a pantalla de inicio».',
+    install2: 'Elige «Añadir a pantalla de inicio». Si no sale, toca antes «Más».',
     install3: 'Vuelve a la pantalla de inicio y abre «Avisos».',
     unsupported:
       'Este navegador no puede recibir avisos. En un iPhone hace falta iOS 16.4 o posterior.',
@@ -27,7 +27,7 @@ const TEXTS = {
     title: 'Avisos de LUMEN',
     install: 'Perquè l’iPhone t’avisi, afegeix abans aquesta pàgina a la pantalla d’inici:',
     install1: 'Toca el botó de compartir. Als iPhone més nous és al menú «···».',
-    install2: 'Tria «Afegir a la pantalla d’inici».',
+    install2: 'Tria «Afegir a la pantalla d’inici». Si no surt, toca abans «Més».',
     install3: 'Torna a la pantalla d’inici i obre «Avisos».',
     unsupported: 'Aquest navegador no pot rebre avisos. En un iPhone cal iOS 16.4 o posterior.',
     code: 'Codi de LUMEN',
@@ -47,7 +47,7 @@ const TEXTS = {
     title: 'LUMEN notifications',
     install: 'For your iPhone to notify you, first add this page to the Home Screen:',
     install1: 'Tap the share button. On newer iPhones it is in the “···” menu.',
-    install2: 'Choose “Add to Home Screen”.',
+    install2: 'Choose “Add to Home Screen”. If you don’t see it, tap “More” first.',
     install3: 'Go back to the Home Screen and open “Avisos”.',
     unsupported:
       'This browser cannot receive notifications. On an iPhone you need iOS 16.4 or later.',
@@ -70,7 +70,9 @@ const SCREENS = ['mensajes', 'notificaciones'];
 const language = Object.keys(TEXTS).find((l) => navigator.language.startsWith(l)) ?? 'es';
 const text = TEXTS[language];
 const el = (id) => document.getElementById(id);
-const say = (key) => (el('status').textContent = key ? text[key] : '');
+/** Con `reason`, el motivo del navegador entre paréntesis: un fallo suyo no llega al servidor. */
+const say = (key, reason) =>
+  (el('status').textContent = key ? text[key] + (reason ? ` (${reason})` : '') : '');
 
 document.documentElement.lang = language;
 for (const node of document.querySelectorAll('[data-text]'))
@@ -141,12 +143,12 @@ async function link(event) {
       body: JSON.stringify({ code, subscription: { endpoint, keys }, language }),
     });
     if (response.status === 404 || response.status === 400) return say('wrong');
-    if (!response.ok) return say('failed');
+    if (!response.ok) return say('failed', response.status);
     localStorage.setItem('linked', '1');
     say(null);
     show('linked');
-  } catch {
-    say('failed');
+  } catch (error) {
+    say('failed', error.name);
   } finally {
     button.disabled = false;
   }

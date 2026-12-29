@@ -686,7 +686,7 @@
       "sheet": "Activar los avisos",
       "intro": "Los avisos llegan a través de una página que se añade a la pantalla de inicio del iPhone.",
       "step1": "Toca «Abrir la página».",
-      "step2": "En el navegador, toca compartir y elige «Añadir a pantalla de inicio». En los iPhone más nuevos, compartir está en el menú «···».",
+      "step2": "En el navegador, toca compartir y elige «Añadir a pantalla de inicio»; si no sale, toca antes «Más». En los iPhone más nuevos, compartir está en el menú «···».",
       "step3": "Vuelve a la pantalla de inicio, abre «Avisos» y toca «Activar avisos».",
       "code": "Si la página te pide un código, es este. Vale media hora.",
       "copy": "Copiar el código",
