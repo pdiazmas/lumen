@@ -5,7 +5,7 @@ import {
   type CartItems,
 } from '@lumen/contracts';
 import { Button, KeyValue, ListItem, PaymentSheet, Text, TextField, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import {
   useCallback,
   useEffect,
@@ -19,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 import { View, type TextInput } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { AlreadyPlaced } from '@/purchases/AlreadyPlaced';
+import { byCard, visitProvider } from '@/purchases/cardPage';
 import { PAYMENT_ERRORS } from '@/purchases/errors';
 import { useBalance } from '@/purchases/useBalance';
 import { useEuros } from '@/purchases/useEuros';
@@ -33,6 +34,7 @@ import { SoldBy } from '@/shell/SoldBy';
 import { tiendaApi } from './api';
 import {
   dropBought,
+  keepingShipping,
   priceShopCart,
   setShipping,
   useShopCart,
@@ -302,7 +304,10 @@ export function Checkout({
   useLastShipping();
   const balanceCents = useBalance();
   const fields = useRef<Fields>({});
-  const [confirming, setConfirming] = useState(false);
+  const path = usePathname();
+  // De vuelta de la página de pago en el navegador, se sigue donde se estaba.
+  const { vuelta } = useLocalSearchParams<{ vuelta?: string }>();
+  const [confirming, setConfirming] = useState(!!vuelta);
   const [tried, setTried] = useState(false);
   const [placed, setPlaced] = useState<string[] | null>(null);
   const cart = data && priceShopCart(lines, data.items);
@@ -323,6 +328,12 @@ export function Checkout({
   const pay = useMoneyAction(
     'tienda',
     async (body: typeof purchase, idempotencyKey) => {
+      if (byCard()) {
+        const amountCents = body.expectedTotalCents;
+        await keepingShipping(() =>
+          visitProvider(path, (back) => tiendaApi.openCard({ amountCents, idempotencyKey, back })),
+        );
+      }
       const { orders } = await tiendaApi.buy({ ...body, idempotencyKey });
       paid(body.lines);
       haptic.success();
@@ -437,7 +448,7 @@ export function Checkout({
             {t('tienda.taxesIncluded')}
           </Text>
           <PaymentSheet
-            visible={confirming}
+            visible={confirming && !wrong}
             title={t('tienda.confirm')}
             amount={euros(cart.totalCents)}
             details={[
@@ -458,15 +469,17 @@ export function Checkout({
               },
               {
                 label: t('tienda.payment'),
-                value: [t('tienda.wallet'), typeof balanceCents === 'number' && euros(balanceCents)]
-                  .filter(Boolean)
-                  .join(' · '),
+                value: byCard()
+                  ? t('tienda.card')
+                  : [t('tienda.wallet'), typeof balanceCents === 'number' && euros(balanceCents)]
+                      .filter(Boolean)
+                      .join(' · '),
               },
               { label: t('tienda.returns'), value: t('tienda.returnsShort') },
             ]}
             {...payButton}
             cancelLabel={t('common.cancel')}
-            note={t('tienda.payNote')}
+            note={t(byCard() ? 'tienda.cardNote' : 'tienda.payNote')}
           />
         </>
       ) : null}

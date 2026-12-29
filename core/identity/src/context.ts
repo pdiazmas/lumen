@@ -31,6 +31,12 @@ export interface Clock {
 }
 export const systemClock: Clock = { now: () => new Date() };
 
+/** La cuenta con la que Apple y Google prueban la app: no pueden recibir un código (D-298). */
+export interface ReviewerAccess {
+  email: string;
+  code: string;
+}
+
 export interface IdentityContext {
   db: IdentityDb;
   keys: IdentityKeys;
@@ -43,6 +49,8 @@ export interface IdentityContext {
   /** Tienda que confirma las compras de LUMEN Plus (simulada mientras no haya tiendas). */
   /** `null`: esta edición no vende nada (`sellsPlans`). */
   billing: StoreBilling | null;
+  /** Solo mientras las tiendas revisan una versión. */
+  reviewer?: ReviewerAccess;
 }
 
 export const addSeconds = (date: Date, seconds: number) =>

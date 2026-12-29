@@ -2,6 +2,7 @@ import {
   CartItemsSchema,
   NO_TASTE,
   OwnProductSchema,
+  ProviderPageSchema,
   PlacedPurchaseSchema,
   ProductListSchema,
   ProductPhotoSchema,
@@ -15,12 +16,14 @@ import {
   ShopOrderSchema,
   ShopOrdersSchema,
   ShopSchema,
+  type CardSessionCreate,
   type OrderDispute,
   type ProductInput,
   type ProductQuery,
   type ProductReport,
   type ProductReviewInput,
   type ProductReviewQuery,
+  type ProviderReturn,
   type PurchaseCreate,
   type ReturnRequest,
   type ShopInput,
@@ -85,6 +88,9 @@ export const tiendaApi = {
       body: { variantIds },
       schema: CartItemsSchema,
     }),
+  /** La página donde autorizar la tarjeta antes de comprar; ninguna si ya lo está. */
+  openCard: (body: CardSessionCreate) =>
+    authedRequest(`${BASE}/card-sessions`, { method: 'POST', body, schema: ProviderPageSchema }),
   buy: (body: PurchaseCreate) =>
     authedRequest(`${BASE}/purchases`, { method: 'POST', body, schema: ShopOrdersSchema }),
   placed: (key: string) => authedRequest(at('purchases', key), { schema: PlacedPurchaseSchema }),
@@ -105,6 +111,13 @@ export const tiendaApi = {
 /** Lo que hace quien vende: su tienda, sus productos y sus pedidos. */
 export const sellerApi = {
   panel: () => authedRequest(`${BASE}/seller`, { schema: SellerPanelSchema }),
+  /** La página donde decir quién es y en qué cuenta cobra. */
+  setUpPayouts: (back: ProviderReturn) =>
+    authedRequest(`${BASE}/seller/payout-setup`, {
+      method: 'POST',
+      body: { back },
+      schema: ProviderPageSchema,
+    }),
   saveShop: (body: ShopInput) =>
     authedRequest(`${BASE}/seller/shop`, { method: 'PUT', body, schema: ShopSchema }),
   /** Solo la dirección de las devoluciones, también cuando ya no se puede vender. */

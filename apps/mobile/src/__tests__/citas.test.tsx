@@ -625,6 +625,7 @@ describe('Seguridad en Citas (CIT-23, CIT-24)', () => {
     });
 
     test('la cita y la ayuda siguen a mano sin conexión y con la cuenta restringida', async () => {
+      compileWith();
       await dateWith(jordiAt(hoursAgo(1)));
       mockServer({
         '/v1/citas/status': [

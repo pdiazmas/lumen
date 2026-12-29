@@ -404,7 +404,7 @@ describe('rutas de Comida (COM-02, COM-10, COM-12, COM-23, COM-24, COM-38)', () 
   });
 
   test('con el pilar apagado sus rutas no existen', async () => {
-    await start('social,citas', { comida: true });
+    await start('social,tienda', { comida: true });
     const me = await user('martasoler');
     const off = await http().get('/v1/comida/restaurants').set(me.auth).expect(404);
     expect(off.body.error.code).toBe('PILLAR_DISABLED');

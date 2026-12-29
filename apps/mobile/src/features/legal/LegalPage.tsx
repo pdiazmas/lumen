@@ -14,6 +14,7 @@ import {
 } from '@lumen/contracts';
 import { Button, SecurityAlert, Text, space } from '@lumen/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { pillarList } from '@/pillars/names';
@@ -21,7 +22,7 @@ import { compiledPillars } from '@/pillars/registry';
 import { BackButton } from '@/shell/BackButton';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useSession } from '@/state/session';
-import { isLegalDocument, legalTitleKey } from './documents';
+import { isLegalDocument, legalTitleKey, type LegalDocument } from './documents';
 
 interface Section {
   heading: string;
@@ -50,6 +51,18 @@ function DeleteActions() {
     </>
   );
 }
+
+/** El aviso de contenido ilegal: el contacto sobre menores que pide Google Play, sin cuenta (CUM-02). */
+function ReportAction() {
+  const { t } = useTranslation();
+  return <Button label={t('legal.report')} block onPress={() => router.push('/legal/aviso')} />;
+}
+
+/** Lo que se puede hacer desde un documento, al pie. */
+const ACTIONS: Partial<Record<LegalDocument, ReactNode>> = {
+  'borrar-cuenta': <DeleteActions />,
+  'proteccion-menores': <ReportAction />,
+};
 
 /** Un documento legal, por apartados. */
 export default function LegalPage() {
@@ -81,7 +94,7 @@ export default function LegalPage() {
   return (
     <Screen
       header={<ScreenHeader title={t(legalTitleKey(doc))} leading={<BackButton />} />}
-      footer={doc === 'borrar-cuenta' ? <DeleteActions /> : undefined}
+      footer={ACTIONS[doc]}
     >
       <SecurityAlert tone="info" title={t('legal.draftTitle')} text={t('legal.draft')} />
       <Text variant="bodySm" tone="inkMuted">

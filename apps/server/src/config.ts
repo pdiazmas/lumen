@@ -1,4 +1,5 @@
 import {
+  EmailSchema,
   parsePillarList,
   SPENDING_LIMITS,
   type Pillar,
@@ -145,6 +146,11 @@ export const EnvSchema = z.object({
   /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
   DIDIT_API_KEY: credential.optional(),
   DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
+  /** Cobros con tarjeta de la Tienda en la edición sin Banco: clave secreta de Stripe. */
+  STRIPE_SECRET_KEY: credential.pipe(z.string().regex(/^(sk|rk)_(test|live)_/)).optional(),
+  /** La cuenta con la que Apple y Google prueban la app, y su código fijo (D-298). */
+  REVIEW_EMAIL: pasted.pipe(EmailSchema).optional(),
+  REVIEW_CODE: pasted.pipe(z.string().regex(/^\d{6}$/)).optional(),
   /** Resultado del proveedor de verificación simulado, si no hay uno real. */
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
@@ -183,6 +189,7 @@ export interface AppConfig {
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
     /** Recuperar la cuenta con el documento: solo en desarrollo mientras la verificación sea simulada. */
     recoveryOpen: boolean;
+    reviewer?: { email: string; code: string };
   };
   /** Las acciones delicadas piden confirmar la identidad con un código (EST-60). */
   confirmSensitive: boolean;
@@ -208,6 +215,8 @@ export interface AppConfig {
   sms?: SmsConfig;
   s3?: S3Config;
   devBlobDir: string;
+  /** Sin él, los cobros con tarjeta de la Tienda son simulados. */
+  stripe?: StripeConfig;
   livekit?: LiveKitConfig;
 }
 
@@ -251,6 +260,12 @@ export interface ApnsConfig {
 export interface DiditConfig {
   apiKey: string;
   workflowId: string;
+}
+
+export interface StripeConfig {
+  secretKey: string;
+  /** A dónde se vuelve desde su página. */
+  publicUrl: string;
 }
 
 type EnvValues = z.infer<typeof EnvSchema>;
@@ -307,6 +322,19 @@ function diditConfig(e: EnvValues): DiditConfig | undefined {
   return { apiKey: e.DIDIT_API_KEY, workflowId: e.DIDIT_WORKFLOW_ID };
 }
 
+/** Con dinero de verdad solo en producción, y en producción solo con dinero de verdad. */
+function stripeConfig(e: EnvValues): StripeConfig | undefined {
+  const secretKey = e.STRIPE_SECRET_KEY;
+  if (!secretKey) return undefined;
+  if (secretKey.includes('_live_') !== (e.NODE_ENV === 'production'))
+    throw new Error('STRIPE_SECRET_KEY: la clave real es solo para producción y la de pruebas, no');
+  const publicUrl = publicUrlOf(e);
+  if (!publicUrl) throw new Error('Para cobrar con tarjeta falta PUBLIC_URL');
+  return { secretKey, publicUrl };
+}
+
+const publicUrlOf = (e: EnvValues) => (e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL)?.replace(/\/$/, '');
+
 function emailConfig(e: EnvValues): EmailConfig | undefined {
   if (!complete(e, 'enviar emails', 'BREVO_API_KEY', 'EMAIL_FROM')) return undefined;
   return {
@@ -359,6 +387,9 @@ function identityConfig(e: EnvValues): AppConfig['identity'] {
     didit: diditConfig(e),
     fakeKycOutcome: e.KYC_FAKE_OUTCOME,
     recoveryOpen: !hosted(e),
+    reviewer: complete(e, 'que las tiendas revisen la app', 'REVIEW_EMAIL', 'REVIEW_CODE')
+      ? { email: e.REVIEW_EMAIL, code: e.REVIEW_CODE }
+      : undefined,
   };
 }
 
@@ -470,7 +501,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     bodyLimit: e.BODY_LIMIT,
     corsOrigins: list(e.CORS_ORIGINS),
     webDir: e.WEB_DIR,
-    publicUrl: e.PUBLIC_URL ?? e.RENDER_EXTERNAL_URL,
+    publicUrl: publicUrlOf(e),
     trustedProxies: hosted(e) ? e.TRUST_PROXY_HOPS : 0,
     videoMaxWidth: e.VIDEO_MAX_WIDTH,
     databaseLimit: e.DATABASE_LIMIT_MB ? e.DATABASE_LIMIT_MB * 1024 ** 2 : null,
@@ -514,6 +545,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
     sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,
+    stripe: stripeConfig(e),
     livekit: liveKitConfig(e),
   };
 }

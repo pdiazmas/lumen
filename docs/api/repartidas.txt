@@ -3,4 +3,4 @@
 #
 # 2cb7d19 (24-12-2026) no está: es de antes de esta comprobación y no lee Ayuda, los avisos de moderación
 # ni «Tus denuncias». La siguiente que se instale es la primera de la lista.
-51bbf96d5f2017b20e93d1594aa4c75b498e6d9a
+6c078312ae2284f143637587d9ceefcd8afa0f97

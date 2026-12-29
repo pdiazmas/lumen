@@ -1,6 +1,6 @@
 # AGENTS.md — LUMEN
 
-LUMEN es una superapp con seis pilares obligatorios y siempre juntos: **Social, Banco, Trabajo, Citas, Comida y Tienda**, sobre un **Núcleo** compartido (Identidad, Cartera, Grafo, Mensajería y Servicios comunes) y un **Panel de empresas**. Se construye entera (rama `alpha`), pero la primera versión pública (rama `main`) solo incluye **Social y Citas**, y nada pasa a ella hasta que Pau haya probado la app: ver la sección 12.
+LUMEN es una superapp con seis pilares obligatorios y siempre juntos: **Social, Banco, Trabajo, Citas, Comida y Tienda**, sobre un **Núcleo** compartido (Identidad, Cartera, Grafo, Mensajería y Servicios comunes) y un **Panel de empresas**. Se construye entera (rama `alpha`), pero la primera versión pública (rama `main`) solo incluye **Social y Tienda**, y nada pasa a ella hasta que Pau haya probado la app: ver la sección 12.
 
 Este archivo organiza a los agentes como una empresa de software profesional:
 
@@ -589,11 +589,11 @@ Reglas propias: <datos sensibles, regulación, límites con otros pilares>
 
 ## 12. Ramas, entornos y distribución
 
-Se construye la app completa, pero la **primera versión pública solo incluye Social y Citas** (con el Núcleo, la Mensajería, la Seguridad y el Cumplimiento que necesitan). Banco, Trabajo, Comida, Tienda y Empresas se desarrollan igual, pero no llegan al público hasta que se decida y estén autorizados.
+Se construye la app completa, pero la **primera versión pública solo incluye Social y Tienda** (con el Núcleo, la Mensajería, la Seguridad y el Cumplimiento que necesitan). Banco, Trabajo, Citas, Comida y Empresas se desarrollan igual, pero no llegan al público hasta que se decida y estén autorizados.
 
 | Rama | Qué contiene | Para qué | Quién fusiona |
 | --- | --- | --- | --- |
-| `main` | La versión pública: Social y Citas | Definitiva. Todo comprobado y listo para distribuir | CTO Orquestador, con aprobación del CISO y del QA de recorridos |
+| `main` | La versión pública: Social y Tienda | Definitiva. Todo comprobado y listo para distribuir | CTO Orquestador, con aprobación del CISO y del QA de recorridos |
 | `test` | Copia de `main` | Probar funcionalidades antes de pasarlas a `main` | Lead de Calidad |
 | `alpha` | La app completa, con los seis pilares | Desarrollo de todo el producto | Arquitecto jefe |
 | `beta` | Copia de `alpha` | Probar funcionalidades nuevas antes de pasarlas a `alpha` | Lead del equipo dueño |
@@ -607,9 +607,9 @@ Se construye la app completa, pero la **primera versión pública solo incluye S
 
 **Reglas:**
 1. Nadie hace commit directo en `main`, `test` ni `alpha`. Las cuatro ramas están protegidas y exigen PR, revisiones y CI en verde.
-2. Qué pilares ve el usuario se decide con **feature flags** (TRV-18), no borrando código. En `main` y `test` los flags de Banco, Trabajo, Comida, Tienda y Empresas están apagados y no se pueden encender desde el cliente: el servidor rechaza sus rutas.
+2. Qué pilares ve el usuario se decide con **feature flags** (TRV-18), no borrando código. En `main` y `test` los flags de Banco, Trabajo, Citas, Comida y Empresas están apagados y no se pueden encender desde el cliente: el servidor rechaza sus rutas.
 3. El binario público no incluye el código de los pilares apagados (se excluyen en la compilación), para reducir tamaño (NFR-17) y superficie de ataque.
-4. En la versión pública, el Núcleo va sin Cartera ni pagos, y la Mensajería sin pagos en el chat. LUMEN Plus se cobra con la compra integrada de la tienda de apps hasta que el Banco esté activo.
+4. En la versión pública, el Núcleo va sin Cartera y la Mensajería sin pagos en el chat. Las compras de la Tienda se pagan con tarjeta a través de un proveedor autorizado (D-297), y LUMEN Plus no se vende (D-282).
 5. Cada rama despliega en su propio entorno aislado (SEC-38): `main` → producción, `test` → preproducción, `alpha` y `beta` → entornos de desarrollo con datos sintéticos.
 6. Nada pasa a `test` ni a `main` hasta que Pau haya probado la app en su móvil y lo diga.
 7. Activar un pilar nuevo en `main` exige: requisitos de fase Lanzamiento completos, pentest (SEC-25), revisión del DPO, y en Banco la autorización o el acuerdo con la entidad socia.

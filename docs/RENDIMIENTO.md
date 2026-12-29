@@ -1,6 +1,6 @@
 # Requisitos no funcionales (NFR-01 a NFR-21)
 
-Estado de cada requisito en la versión de prueba (Social y Citas), cómo se mide y qué falta. Lo que
+Estado de cada requisito en la versión de prueba (Social y Tienda), cómo se mide y qué falta. Lo que
 solo se puede cumplir pagando (alojamiento con redundancia, cuentas de las tiendas) queda indicado
 con su coste. Medido el 21-12-2026 (t036).
 

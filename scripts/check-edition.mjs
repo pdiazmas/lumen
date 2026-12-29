@@ -1,14 +1,11 @@
 // Cada rama lleva su edición en packages/contracts/src/edition.json (sección 12 de AGENTS.md): alpha y
-// beta, la app completa; test y main, la pública. En un PR se mira la rama a la que va.
+// beta, la app completa; test y main, la pública (`public`, igual en las cuatro). En un PR se mira la rama a la
+// que va.
 import { readFileSync } from 'node:fs';
 
-const EDITIONS = {
-  main: 'social,citas',
-  test: 'social,citas',
-  alpha: 'all',
-  beta: 'all',
-};
-const { pillars } = JSON.parse(readFileSync('packages/contracts/src/edition.json', 'utf8'));
+const edition = JSON.parse(readFileSync('packages/contracts/src/edition.json', 'utf8'));
+const { pillars } = edition;
+const EDITIONS = { main: edition.public, test: edition.public, alpha: 'all', beta: 'all' };
 const branch = process.env.GITHUB_BASE_REF || process.env.GITHUB_REF_NAME;
 const expected = EDITIONS[branch];
 

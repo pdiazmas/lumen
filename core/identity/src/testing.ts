@@ -1,4 +1,5 @@
 /** Utilidades de prueba: identidad sobre PGlite en memoria, buzón y reloj falsos. Nunca en producción. */
+import type { IdentityContext } from './context';
 import { PGlite } from '@electric-sql/pglite';
 import {
   CURRENT_TERMS_VERSION,
@@ -38,7 +39,7 @@ export class TestClock {
   }
 }
 
-export async function setupIdentity() {
+export async function setupIdentity(change: Partial<IdentityContext> = {}) {
   await initCrypto();
   const client = new PGlite();
   const db = drizzle({ client, schema });
@@ -55,6 +56,7 @@ export async function setupIdentity() {
     recoveryOpen: true,
     webauthn: { rpId: 'localhost', rpName: 'LUMEN', origins: ['http://localhost:8081'] },
     billing: new FakeStoreBilling(),
+    ...change,
   });
   return { identity, sender, clock, verifier, close: () => client.close() };
 }

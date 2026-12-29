@@ -11,6 +11,7 @@ export const LEGAL_DOCUMENTS = [
   'cookies',
   'accesibilidad',
   'normas',
+  'proteccion-menores',
   'comisiones',
 ] as const;
 

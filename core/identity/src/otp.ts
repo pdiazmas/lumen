@@ -55,7 +55,8 @@ export class OtpService {
     }
     const now = this.ctx.clock.now();
     const digest = contactDigest(this.ctx, req.contact);
-    const code = sixDigitCode();
+    const reviewerCode = this.reviewerCode(req.contact);
+    const code = reviewerCode ?? sixDigitCode();
     const id = randomToken(24);
     const expiresAt = addSeconds(now, OTP_TTL_SECONDS);
     const row = {
@@ -77,7 +78,7 @@ export class OtpService {
       await this.assertBelowHourlyLimit(tx, digest, purpose, now);
       await tx.insert(otpChallenges).values(row);
     });
-    await this.deliver(req, purpose, id, code);
+    if (!reviewerCode) await this.deliver(req, purpose, id, code);
     return {
       challengeId: id,
       expiresAt: expiresAt.toISOString(),
@@ -123,6 +124,12 @@ export class OtpService {
       termsVersion: challenge.termsVersion,
       adultConfirmed: challenge.adultConfirmed,
     };
+  }
+
+  /** El código fijo de quien revisa la app; con los mismos límites de intentos que los demás. */
+  private reviewerCode({ channel, destination }: Destination): string | undefined {
+    const { reviewer } = this.ctx;
+    return channel === 'email' && destination === reviewer?.email ? reviewer.code : undefined;
   }
 
   /** Si el mensaje no sale, el reto se borra: no gasta uno de los códigos de esa hora. */

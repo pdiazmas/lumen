@@ -62,7 +62,10 @@ function ModeButton({
   );
 }
 
-/** Selector de modo (Social, Citas, Trabajo) con nota de privacidad (NUC-09, NUC-10). */
+/**
+ * Selector de modo (Social, Citas, Trabajo) con nota de privacidad (NUC-09, NUC-10). Con un solo
+ * modo no hay nada que elegir ni que separar, y no se enseña.
+ */
 export function ModeSwitcher({
   modes,
   active,
@@ -80,6 +83,7 @@ export function ModeSwitcher({
   const { colors, skin } = useTheme();
   // Con cuatro o más opciones ocupa todo el ancho y las reparte: si no, se sale de la pantalla.
   const fill = modes.length >= 4;
+  if (modes.length < 2) return null;
   return (
     <View style={{ gap: space[2] }}>
       <View

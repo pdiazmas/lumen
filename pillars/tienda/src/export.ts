@@ -7,6 +7,8 @@ import * as s from './schema';
 /** Tablas con datos de la cuenta y de quién son. */
 const OWN: Record<string, [PgTable, PgColumn]> = {
   purchases: [s.purchases, s.purchases.buyerId],
+  card_payments: [s.cardPayments, s.cardPayments.buyerId],
+  seller_accounts: [s.sellerAccounts, s.sellerAccounts.ownerId],
   photos: [s.photos, s.photos.ownerId],
   reviews: [s.reviews, s.reviews.authorId],
   reports: [s.reports, s.reports.reporterId],

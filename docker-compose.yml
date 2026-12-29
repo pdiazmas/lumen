@@ -110,6 +110,9 @@ services:
       APNS_TOPIC:
       PUBLIC_URL:
       APNS_SANDBOX:
+      STRIPE_SECRET_KEY:
+      REVIEW_EMAIL:
+      REVIEW_CODE:
       DIDIT_API_KEY:
       DIDIT_WORKFLOW_ID:
       BREVO_API_KEY:
