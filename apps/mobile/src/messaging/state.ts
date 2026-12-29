@@ -1,49 +1,60 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { MODES, type ModeKey } from '@lumen/contracts';
-import { setCryptoBackend } from '@lumen/crypto';
-import { nativeCryptoCore } from '../../modules/lumen-crypto';
 import type { CallManager } from '@/calls/manager';
 import { retryWait } from '@/api/useRetryWhile';
 import { useSession } from '@/state/session';
+import { cryptoEngine } from './engine';
 import type { MessagingRuntime, PeerNotice } from './runtime';
 import { NewerSchemaError } from './schemaVersion';
 
 /**
- * unavailable: sin módulo nativo (navegador, Expo Go): no hay chat cifrado (D-29).
+ * unavailable: sin núcleo de cifrado (Expo Go, un navegador muy antiguo): no hay chat (D-288).
  * outdated: los chats los guardó una versión posterior de la app; esta no los puede abrir.
+ * elsewhere: en el navegador, los chats están abiertos en otra pestaña (D-288).
  * starting: abriendo la base de datos local y dando de alta el dispositivo.
  */
-type Status = 'idle' | 'unavailable' | 'outdated' | 'starting' | 'ready' | 'failed';
+type Status = 'idle' | 'unavailable' | 'outdated' | 'elsewhere' | 'starting' | 'ready' | 'failed';
 
 interface MessagingState {
   status: Status;
   runtime: MessagingRuntime | null;
+  /** Null también donde no hay llamadas: el navegador. */
   calls: CallManager | null;
+  /** Trae aquí los chats abiertos en otra pestaña. */
+  takeOver: (() => void) | null;
 }
+
+const CLOSED = { runtime: null, calls: null, takeOver: null };
 
 export const useMessaging = create<MessagingState>(() => ({
   status: 'idle',
-  runtime: null,
-  calls: null,
+  ...CLOSED,
 }));
 
-async function start(accountId: string, wanted: () => boolean): Promise<() => void> {
-  const core = nativeCryptoCore();
-  if (!core) {
+type Stop = () => Promise<void>;
+
+/** `signal`: ya no hace falta. `onLost`: otra pestaña del navegador se ha llevado los chats. */
+async function start(accountId: string, signal: AbortSignal, onLost: () => void): Promise<Stop> {
+  const engine = await cryptoEngine();
+  if (signal.aborted) return async () => undefined;
+  if (!engine) {
     useMessaging.setState({ status: 'unavailable' });
-    return () => undefined;
+    return async () => undefined;
   }
-  // Hermes no tiene WebAssembly: todo el cifrado del móvil va por el núcleo nativo.
-  setCryptoBackend(core.backend);
-  useMessaging.setState({ status: 'starting', runtime: null, calls: null });
-  // Cifrado, base local y llamadas se cargan solo donde hay chat: en el navegador no se descargan.
+  useMessaging.setState({ status: 'starting', ...CLOSED });
+  // La base local y las llamadas se cargan solo donde hay chat.
   const { startEncryptedMessaging } = await import('./session');
-  const { runtime, calls, stop } = await startEncryptedMessaging(accountId, core.engine);
+  const { runtime, calls, stop } = await startEncryptedMessaging(accountId, engine, {
+    signal,
+    onLost,
+    onWaiting: (takeOver) =>
+      useMessaging.setState({ status: takeOver ? 'elsewhere' : 'starting', takeOver }),
+  });
   // Se ha cerrado la sesión mientras arrancaba: no se deja puesta para quien entre después (EST2-08).
-  if (!wanted()) {
-    stop();
-    return () => undefined;
+  if (signal.aborted) {
+    await stop();
+    return async () => undefined;
   }
   useMessaging.setState({ status: 'ready', runtime, calls });
   return stop;
@@ -55,12 +66,14 @@ async function start(accountId: string, wanted: () => boolean): Promise<() => vo
  */
 async function startUntilReady(
   accountId: string,
-  wanted: () => boolean,
-): Promise<(() => void) | null> {
+  signal: AbortSignal,
+  onLost: () => void,
+): Promise<Stop | null> {
   for (let attempt = 0; ; attempt += 1) {
     try {
-      return await start(accountId, wanted);
+      return await start(accountId, signal, onLost);
     } catch (error: unknown) {
+      if (signal.aborted) return null;
       // Solo el tipo y el mensaje del error: nunca llevan contenido de chats ni claves.
       console.warn('No se ha podido arrancar la mensajería', String(error));
       if (error instanceof NewerSchemaError) {
@@ -69,7 +82,7 @@ async function startUntilReady(
       }
       useMessaging.setState({ status: 'failed' });
       await new Promise((resolve) => setTimeout(resolve, retryWait(attempt)));
-      if (!wanted()) return null;
+      if (signal.aborted) return null;
     }
   }
 }
@@ -77,34 +90,52 @@ async function startUntilReady(
 interface Boot {
   accountId: string;
   users: number;
-  stop: Promise<(() => void) | null>;
+  end: AbortController;
+  stop: Promise<Stop | null>;
 }
 let boot: Boot | null = null;
+
+/** Arranca y, cada vez que otra pestaña se lleva los chats, los suelta y vuelve a esperar turno. */
+function launch(accountId: string): Boot {
+  const end = new AbortController();
+  const run = (): Promise<Stop | null> => {
+    let lost = false;
+    const mine = startUntilReady(accountId, end.signal, () => {
+      if (lost || end.signal.aborted) return;
+      lost = true;
+      useMessaging.setState({ status: 'starting', ...CLOSED });
+      fresh.stop = mine.then(async (stop) => {
+        await stop?.();
+        return end.signal.aborted ? null : run();
+      });
+    });
+    return mine;
+  };
+  const fresh: Boot = { accountId, users: 0, end, stop: Promise.resolve(null) };
+  fresh.stop = run();
+  return fresh;
+}
 
 /**
  * Un solo arranque por cuenta aunque el efecto se monte dos veces seguidas: el segundo se suma al
  * primero en vez de dar de alta el dispositivo y descargar otra vez. Se para cuando nadie lo usa.
  */
 function acquire(accountId: string): () => void {
-  if (boot?.accountId !== accountId) {
-    const fresh: Boot = { accountId, users: 0, stop: Promise.resolve(null) };
-    fresh.stop = startUntilReady(accountId, () => fresh.users > 0);
-    boot = fresh;
-  }
+  if (boot?.accountId !== accountId) boot = launch(accountId);
   const mine = boot;
   mine.users += 1;
   return () => {
     mine.users -= 1;
-    if (mine.users === 0 && boot === mine) boot = null;
-    void mine.stop.then((stop) => {
-      if (mine.users === 0) stop?.();
-    });
+    if (mine.users > 0) return;
+    if (boot === mine) boot = null;
+    mine.end.abort();
+    void mine.stop.then((stop) => stop?.());
   };
 }
 
 /**
  * Arranca la mensajería al entrar y la para al salir. Quien cierra la sesión borra también los chats
- * de este móvil. Si la cierra el servidor (ha caducado, la han cerrado desde otro sitio) se quedan,
+ * de este dispositivo. Si la cierra el servidor (ha caducado, la han cerrado desde otro sitio) se quedan,
  * cifrados: al volver a entrar siguen ahí, y otra cuenta los borra al abrir la suya (OFF2-01).
  */
 export function useMessagingLifecycle() {
@@ -120,15 +151,15 @@ export function useMessagingLifecycle() {
   }, [accountId]);
 
   useEffect(() => {
-    // Sin módulo nativo no ha llegado a haber nada que borrar.
+    // Sin núcleo de cifrado no ha llegado a haber nada que borrar.
     const { status } = useMessaging.getState();
     const running = status !== 'idle' && status !== 'unavailable';
     if (!signedOut || !(running || kept.current)) return void (kept.current = false);
-    useMessaging.setState({ status: 'idle', runtime: null, calls: null });
+    useMessaging.setState({ status: 'idle', ...CLOSED });
     // Si después de cerrarla el servidor la persona sale a propósito, se borran igual (R3A-12).
     kept.current = expelled;
     if (expelled) return;
-    void import('./sqliteStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
+    void import('./localStore').then(({ wipeMessagingStore }) => wipeMessagingStore());
     void import('./attachments').then(({ wipeAttachmentFiles }) => wipeAttachmentFiles());
   }, [signedOut, expelled]);
 }

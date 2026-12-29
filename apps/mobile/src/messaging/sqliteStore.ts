@@ -1,9 +1,8 @@
-import { initCrypto, KEY_BYTES, randomBytes, toHex } from '@lumen/crypto';
 import type { RecordChanges } from '@lumen/crypto/engine';
 import type { DeviceState } from '@lumen/messaging/client';
 import { File } from 'expo-file-system';
 import * as SQLite from 'expo-sqlite';
-import { secureValue } from '@/state/secureValue';
+import { dbKey, loadOrCreateKey } from './dbKey';
 import {
   DEFAULT_PREFERENCES,
   HELD_MAX,
@@ -14,6 +13,7 @@ import {
   type GroupRecord,
   type Held,
   type MessagingStore,
+  type OpenOptions,
   type Outgoing,
   type Person,
   type Preferences,
@@ -23,8 +23,6 @@ import { migrate } from './schemaVersion';
 
 const DB_NAME = 'lumen-mensajes.db';
 const DAMAGED_NAME = 'lumen-mensajes.danada.db';
-/** Clave de la base de datos: aleatoria, en el llavero y solo en este dispositivo (SEC-16). */
-const dbKey = secureValue<string>('lumen.messaging.dbkey');
 
 /**
  * Pasos del esquema, en orden. El primero vale también para las bases creadas antes de llevar
@@ -98,16 +96,6 @@ const CONVERSATIONS = `
   FROM peers WHERE peers.peer_id IS NOT NULL
   ORDER BY json_extract(data, '$.sentAt') DESC`;
 
-/** `created` dice si la clave es de ahora: solo entonces un fichero que no abre es de otra sesión. */
-async function loadOrCreateKey(): Promise<{ key: string; created: boolean }> {
-  const existing = await dbKey.load();
-  if (existing) return { key: existing, created: false };
-  await initCrypto();
-  const key = toHex(randomBytes(KEY_BYTES));
-  await dbKey.save(key);
-  return { key, created: true };
-}
-
 /**
  * Con la clave de siempre, un fichero que no abre está dañado (ROB-38): no se borra, se aparta con
  * otro nombre por si se puede recuperar, y la mensajería sigue con una base vacía y la misma clave.
@@ -172,8 +160,7 @@ const isWrongKey = (error: unknown) =>
  */
 export async function openMessagingStore(
   accountId: string,
-  // `onOther`: la base era de otra cuenta y se ha borrado; hay que borrar también sus archivos.
-  { retry = true, onOther }: { retry?: boolean; onOther?: () => void } = {},
+  { retry = true, onOther }: OpenOptions & { retry?: boolean } = {},
 ): Promise<MessagingStore> {
   // Un arranque anterior que falló dejó la suya abierta, y así el fichero no se puede borrar (EST2-05).
   await closeOpened();
@@ -211,7 +198,8 @@ export async function openMessagingStore(
     transaction(async (tx) => void (await tx.runAsync(sql, ...params)));
 
   return {
-    close: closeOpened,
+    // Si ya se ha abierto otra, esta está cerrada: la nueva no se toca.
+    close: async () => void (opened === db && (await closeOpened())),
     async loadState() {
       const row = await db.getFirstAsync<{ state: string }>(
         'SELECT state FROM device_state WHERE id = 1',

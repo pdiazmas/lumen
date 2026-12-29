@@ -19,7 +19,9 @@ El mismo servidor sirve la app en la raíz: <https://lumen-p8rz.onrender.com>. L
 API no hace falta CORS. Es una versión de prueba y pide a los buscadores que no la enseñen, pero quien
 tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
 
-En la web no hay chat ni llamadas (D-29), ni avisos del sistema. La sesión dura lo que la pestaña (D-278).
+En la web se chatea como en el móvil, con el mismo cifrado (D-288); llamadas todavía no, y los avisos con
+la app cerrada son los de `/avisos/` (D-287). La sesión sigue abierta al cerrar el navegador, salvo que al
+entrar se diga que no (D-289).
 
 ## Gratis: Render y Neon
 

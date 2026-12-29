@@ -3,6 +3,8 @@
 **/dist-test
 **/.expo
 **/.turbo
+packages/crypto/wasm
+packages/crypto/rust/target
 .git
 .env
 .env.*

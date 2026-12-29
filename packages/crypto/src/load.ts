@@ -16,7 +16,7 @@ export function setCryptoBackend(native: CryptoBackend): void {
 
 /**
  * Carga e inicializa libsodium una sola vez, salvo que ya haya otras primitivas. Se carga al
- * llamarla, no al importar el paquete: en la web, donde no hay chat, no se descarga (NFR-20).
+ * llamarla, no al importar el paquete: la primera pantalla de la web no la espera (NFR-20).
  */
 export function loadSodium(): Promise<void> {
   ready ??= import('libsodium-wrappers-sumo').then(async (module) => {

@@ -15,6 +15,7 @@ import { useAccessFlow } from '@/state/accessFlow';
 import { usePendingInvite } from '@/features/plus/pendingInvite';
 import { ContactEntrySchema, parseContact } from './contact';
 import { ContactField } from './ContactField';
+import { RememberBrowser } from './RememberBrowser';
 
 type Channel = Destination['channel'];
 
@@ -111,6 +112,7 @@ export function ContactForm({ signUp }: { signUp: boolean }) {
         tone="inkMuted"
         message={slow ? t('auth.serverStarting') : null}
       />
+      <RememberBrowser />
       {signUp ? (
         <>
           <Checkbox label={t('auth.acceptTerms')} value={terms} onChange={setTerms} />

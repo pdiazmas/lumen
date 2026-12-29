@@ -9,9 +9,11 @@ import {
   unpackSealed,
 } from '@lumen/crypto';
 import { utf8Decode, utf8Encode } from '@lumen/messaging/client';
+import { Platform } from 'react-native';
 import { z } from 'zod';
 import { ApiError } from '@/api/client';
 import { secureValue } from '@/state/secureValue';
+import { isRemembered } from '@/state/webStorage';
 import { backupApi } from './api';
 import type { MessagingRuntime } from './runtime';
 import { defaultChatSettings, HistorySchema, StoredMessageSchema, type History } from './store';
@@ -23,6 +25,9 @@ interface BackupSettings {
   /** Se ha enseñado el código, o se ha dicho que ahora no: no se vuelve a avisar. */
   codeSeen?: boolean;
 }
+
+/** Una clave que se va al cerrar la pestaña dejaría una copia que nadie puede abrir (D-289). */
+const keyLasts = () => Platform.OS !== 'web' || isRemembered();
 
 /** Antes había una sola clave por móvil: la adopta la primera cuenta que la necesita. */
 const legacy = secureValue<BackupSettings>('lumen.messaging.backup');
@@ -91,7 +96,7 @@ export async function loadBackupSettings(accountId: string): Promise<BackupSetti
   // La clave de antes era de una sola cuenta: se la queda la que abre su copia con ella (REG2-16).
   const info = old && (await backupApi.info());
   const mine = !!old && !!info && !!openBackup(await download(info), old.key, accountId);
-  const created = mine ? old : { key: toHex(generateKey()), auto: true };
+  const created = mine ? old : { key: toHex(generateKey()), auto: keyLasts() };
   await settings.save(created);
   if (mine) await legacy.clear();
   return created;

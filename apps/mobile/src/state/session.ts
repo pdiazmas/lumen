@@ -4,11 +4,12 @@ import {
   type Account,
   type SessionTokens,
 } from '@lumen/contracts';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import type { z } from 'zod';
 import { create } from 'zustand';
 import { ApiError, request, type RequestOptions } from '@/api/client';
-import { accountStorage, tokenStorage } from './tokenStorage';
+import { inRefreshTurn, onOtherTab } from './acrossTabs';
+import { accountStorage, SESSION_KEY, tokenStorage } from './tokenStorage';
 
 interface SessionState {
   status: 'loading' | 'signedOut' | 'signedIn';
@@ -105,6 +106,24 @@ AppState.addEventListener('change', (state) => {
   if (keychain.unsaved && tokens) void rememberTokens(tokens);
   if (keychain.unread && status === 'signedOut') void restore();
 });
+
+/**
+ * Otra pestaña del navegador ha renovado los tokens: valen los suyos. Si allí se ha salido o ha
+ * entrado alguien, esta se recarga: así no queda en memoria nada de la sesión anterior.
+ */
+onOtherTab(SESSION_KEY, (raw) => {
+  const stored = SessionTokensSchema.safeParse(raw && JSON.parse(raw));
+  const signedIn = useSession.getState().status === 'signedIn';
+  if (stored.success && signedIn) useSession.setState({ tokens: stored.data });
+  else if (stored.success !== signedIn) window.location.reload();
+});
+
+/** Los tokens que ha guardado otra pestaña mientras esta esperaba su turno para renovar. */
+async function renewedElsewhere(refreshToken: string): Promise<SessionTokens | null> {
+  const stored = SessionTokensSchema.safeParse(await tokenStorage.load().catch(() => null));
+  return stored.success && stored.data.refreshToken !== refreshToken ? stored.data : null;
+}
+
 const rememberAccount = (account: Account) => accountStorage.save(account).catch(() => undefined);
 
 let refreshing: { turn: number; tokens: Promise<SessionTokens> } | null = null;
@@ -124,20 +143,20 @@ async function refreshTokens(refreshToken: string): Promise<SessionTokens> {
   // y vuelve a darlo (ROB-20).
   const own = turn;
   if (refreshing?.turn === own) return refreshing.tokens;
-  const tokens = renew()
-    .catch((error: unknown) => {
-      if (error instanceof ApiError && error.code === 'NETWORK') return renew();
-      throw error;
-    })
-    .then(async (next) => {
-      if (own !== turn) throw staleSession();
-      useSession.setState({ tokens: next });
-      await rememberTokens(next);
-      return next;
-    })
-    .finally(() => {
-      if (refreshing?.tokens === tokens) refreshing = null;
-    });
+  const tokens = inRefreshTurn(async () => {
+    const next =
+      (Platform.OS === 'web' && (await renewedElsewhere(refreshToken))) ||
+      (await renew().catch((error: unknown) => {
+        if (error instanceof ApiError && error.code === 'NETWORK') return renew();
+        throw error;
+      }));
+    if (own !== turn) throw staleSession();
+    useSession.setState({ tokens: next });
+    await rememberTokens(next);
+    return next;
+  }).finally(() => {
+    if (refreshing?.tokens === tokens) refreshing = null;
+  });
   refreshing = { turn: own, tokens };
   return tokens;
 }

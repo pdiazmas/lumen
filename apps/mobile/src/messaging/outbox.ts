@@ -1,4 +1,4 @@
-import type { AttachmentFiles } from './attachments';
+import type { AttachmentFiles } from './attachmentFormat';
 import { isUntrusted, isTransient, NotSentError } from './sendFailure';
 import { isMessage, OUTBOX_MAX, type MessagingStore, type Outgoing } from './store';
 

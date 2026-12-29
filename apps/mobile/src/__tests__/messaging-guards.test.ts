@@ -6,7 +6,7 @@ import { joined } from '@/messaging/groups';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { CallManager } from '@/calls/manager';
 import { FakeCallServer } from '@/testing/calls';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 import { FakeMessagingServer, TRIO } from '@/testing/messaging';
 
 /**

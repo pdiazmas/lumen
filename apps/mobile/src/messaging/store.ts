@@ -374,6 +374,20 @@ export type MessagingStore = DeviceStore &
     close(): Promise<void>;
   };
 
+export interface OpenOptions {
+  /** La base era de otra cuenta y se ha borrado: hay que borrar también sus archivos. */
+  onOther?: () => void;
+  /**
+   * Solo en el navegador: los chats están abiertos en otra pestaña y hay que esperar. Recibe cómo
+   * traerlos a esta y, cuando le llega el turno, null.
+   */
+  onWaiting?: (takeOver: (() => void) | null) => void;
+  /** Solo en el navegador: otra pestaña se ha quedado con los chats. Hay que cerrar esta base. */
+  onLost?: () => void;
+  /** Deja de esperar el turno. */
+  signal?: AbortSignal;
+}
+
 /** Chats a los que se puede reenviar un mensaje de una vez (MSG-41). */
 export const forwardLimit = (m: StoredMessage) =>
   (m.forwarded ?? 0) >= FREQUENTLY_FORWARDED ? 1 : 5;

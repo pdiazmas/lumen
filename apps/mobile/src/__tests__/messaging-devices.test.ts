@@ -22,7 +22,7 @@ import {
   wait,
   X,
 } from '@/testing/phones';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Una cuenta con dos móviles, móviles que han estado fuera y copias viejas (ronda 3). */
 beforeEach(restart);

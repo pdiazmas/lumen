@@ -86,7 +86,8 @@ export interface NativeCryptoCore {
 
 /**
  * El núcleo en Rust de @lumen/crypto compilado para el móvil. Null donde no hay módulo nativo
- * (navegador, Expo Go): ahí la app no ofrece chat cifrado (D-29).
+ * (navegador, Expo Go): el navegador usa el mismo núcleo
+ * en WebAssembly (`messaging/engine.web.ts`, D-288).
  */
 export function nativeCryptoCore(): NativeCryptoCore | null {
   const native = requireOptionalNativeModule<NativeCrypto>('LumenCrypto');

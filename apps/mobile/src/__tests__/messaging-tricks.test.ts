@@ -19,7 +19,7 @@ import {
   wait,
   X,
 } from '@/testing/phones';
-import { MemoryMessagingStore } from '@/testing/memoryStore';
+import { MemoryMessagingStore } from '@/messaging/memoryStore';
 
 /** Miembros con una app modificada que intentan mandar más de lo que les toca (ronda 4). */
 beforeEach(restart);
