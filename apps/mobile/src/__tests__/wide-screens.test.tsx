@@ -77,8 +77,8 @@ test.each([390, 1280])('a %i de ancho se pregunta por los avisos cada 45 s', asy
 test('la órbita abierta al ensanchar no reaparece sola al estrechar', async () => {
   await renderRouter(routes(), { initialUrl: '/ajustes' });
   await fireEvent.press(screen.getByTestId('tab-center'));
-  expect(screen.getByText('Mensajes')).toBeTruthy();
+  expect(screen.getByText('Trabajo')).toBeTruthy();
   await widen(1280);
   await widen(390);
-  expect(screen.queryByText('Mensajes')).toBeNull();
+  expect(screen.queryByText('Trabajo')).toBeNull();
 });
