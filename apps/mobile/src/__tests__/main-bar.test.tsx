@@ -23,11 +23,24 @@ test('en una llamada no hay barra de pilares', async () => {
   expect(screen.queryByTestId('tab-center')).toBeNull();
 });
 
-test('con un chat sin leer, el botón central y Mensajes lo marcan y lo dicen', async () => {
+test('con un chat sin leer, la pestaña de Mensajes lo marca y lo dice; el botón central, no', async () => {
   jest.mocked(useUnreadChats).mockReturnValue(1);
   await renderRouter(routes(), { initialUrl: '/comida' });
-  await fireEvent.press(screen.getByRole('button', { name: 'Más de LUMEN, con cosas sin ver' }));
-  expect(screen.getByRole('button', { name: 'Mensajes, 1 conversación sin leer' })).toBeTruthy();
+  const tab = screen.getByRole('tab', { name: 'Mensajes, 1 conversación sin leer' });
+  expect(tab.props.testID).toBe('tab-mensajes');
+  expect(screen.queryByTestId('tab-center-dot')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Más de LUMEN' }));
+  expect(screen.queryByRole('button', { name: /^Mensajes/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Comida' })).toBeTruthy();
+});
+
+test('Mensajes se abre desde su pestaña y queda marcada', async () => {
+  jest.mocked(useUnreadChats).mockReturnValue(0);
+  await renderRouter(routes(), { initialUrl: '/inicio' });
+  await fireEvent.press(screen.getByTestId('tab-mensajes'));
+  expect(screen).toHavePathname('/mensajes');
+  expect(screen.getByTestId('tab-mensajes').props['aria-current']).toBe('page');
+  expect(screen.getByTestId('tab-center').props.accessibilityState.selected).toBeFalsy();
 });
 
 test('una sección abierta por su ruta se coloca al medirse, no en la primera', async () => {

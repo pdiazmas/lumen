@@ -74,7 +74,7 @@ describe('Base de seguridad del servidor', () => {
   let app: NestExpressApplication;
   beforeAll(async () => {
     app = await make({
-      LUMEN_PILLARS: 'social,citas',
+      LUMEN_PILLARS: 'social,tienda',
       RATE_LIMIT_PER_MINUTE: '1000',
       BODY_LIMIT: '1kb',
     });
@@ -86,7 +86,7 @@ describe('Base de seguridad del servidor', () => {
     expect(res.body).toEqual({
       status: 'ok',
       version: expect.any(String),
-      pillars: ['social', 'citas'],
+      pillars: ['social', 'tienda'],
     });
     expect(res.headers['x-powered-by']).toBeUndefined();
     expect(res.headers['strict-transport-security']).toContain('max-age=63072000');
@@ -200,7 +200,7 @@ describe('Base de seguridad del servidor', () => {
 
   test('pilares activos públicos', async () => {
     const res = await request(app.getHttpServer()).get('/v1/flags/pillars').expect(200);
-    expect(res.body).toEqual({ pillars: ['social', 'citas'] });
+    expect(res.body).toEqual({ pillars: ['social', 'tienda'] });
   });
 
   test('una ruta desconocida da 404 genérico', async () => {

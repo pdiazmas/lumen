@@ -79,6 +79,11 @@ export class SellerService {
     return collects ? null : 'cuenta';
   }
 
+  /** Antes de pedirle los datos de cobro: solo a quien ya puede vender por lo demás. */
+  async requireAllowed(ownerId: string): Promise<void> {
+    if ((await this.needs(ownerId)) === 'identidad') throw new LumenError('FORBIDDEN');
+  }
+
   private async requireSeller(ownerId: string): Promise<void> {
     const needs = await this.needs(ownerId);
     if (needs) throw new LumenError(needs === 'identidad' ? 'FORBIDDEN' : 'ACCOUNT_NOT_FOUND');

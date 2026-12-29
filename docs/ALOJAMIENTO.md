@@ -219,6 +219,24 @@ en su página y a LUMEN solo llega si la persona es mayor de edad.
 - Falta antes de abrir al público: firmar su contrato de encargado del tratamiento y nombrarlo en la
   política de privacidad.
 
+## Cobrar con tarjeta en la Tienda
+
+La edición pública no lleva Banco, así que se paga con tarjeta en la página de
+[Stripe](https://docs.stripe.com/connect/separate-charges-and-transfers) (D-297). Está hecho y apagado:
+sin `STRIPE_SECRET_KEY` los cobros son simulados y la edición de producción no arranca.
+
+- Costes vistos en diciembre de 2026 ([pagos](https://stripe.com/en-pt/pricing?locale=es),
+  [Connect](https://stripe.com/en-pt/connect/pricing)): 1,5 % + 0,25 € por pago con tarjeta europea
+  normal; 2 € al mes por cada tienda que cobre ese mes, más 0,25 % + 0,10 € por ingreso en su banco. Al
+  devolver, Stripe no devuelve su comisión. Los paga LUMEN, como las devoluciones que reclame un banco.
+- Pasos, con la empresa ya constituida: abrir la cuenta a su nombre, activar Connect como plataforma,
+  poner los ingresos de la plataforma en manual (si no, el dinero de quienes venden se iría a la cuenta
+  de LUMEN antes de tiempo) y copiar la clave secreta en `STRIPE_SECRET_KEY`. También hace falta
+  `PUBLIC_URL`. La clave real solo vale en producción y la de pruebas solo fuera de ella.
+- Falta antes de abrir al público: una compra, una devolución y un ingreso con la clave de pruebas (el
+  código se ha probado con respuestas imitadas, no contra Stripe), y decidir quién contesta en su panel
+  a los pagos que discuta un banco.
+
 ## Avisos con la app cerrada, sin la cuenta de Apple
 
 No hay nada que configurar (D-293). Con el permiso dado en LUMEN, Ajustes, Notificaciones, el propio
@@ -239,6 +257,11 @@ iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empre
 2. En Render, «Environment»: `APNS_KEY` (el contenido del `.p8`), `APNS_KEY_ID`, `APNS_TEAM_ID` y
    `APNS_TOPIC` (el identificador de la app, `app.lumen.dev`). Las cuatro a la vez.
 3. `APNS_SANDBOX=true` solo con una app instalada desde Xcode; con TestFlight, sin ella.
+4. Compilar la app con `LUMEN_APPLE_TEAM` (el mismo valor que `APNS_TEAM_ID`): añade el permiso para
+   recibirlos y la extensión «Avisos», que dice quién escribe y qué (D-299). Xcode registra en la
+   cuenta sus identificadores: el de la app, el mismo con `.avisos` y el grupo `group.` más el de la app.
+
+Sin esa variable la app se firma gratis, como hasta ahora, y no pide nada a Apple.
 
 En el plan gratuito, con el servidor dormido los avisos que no son mensajes esperan a que despierte.
 

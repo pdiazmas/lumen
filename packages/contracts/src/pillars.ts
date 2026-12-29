@@ -16,7 +16,7 @@ export type Pillar = z.infer<typeof PillarSchema>;
 export const PausablePillarSchema = PillarSchema.exclude(['empresas']);
 
 /**
- * Lee LUMEN_PILLARS ("social,citas", "all" o vacío = todos). Rechaza nombres desconocidos
+ * Lee LUMEN_PILLARS ("social,tienda", "all" o vacío = todos). Rechaza nombres desconocidos
  * para que un error de escritura no encienda ni apague un pilar sin querer.
  */
 export function parsePillarList(raw: string | undefined | null): Pillar[] {

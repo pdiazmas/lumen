@@ -162,6 +162,7 @@ describe('Chat cifrado (MSG-01)', () => {
   });
 
   test('cada modo tiene su bandeja y el chat se lee y se contesta', async () => {
+    compileWith();
     await marta.accept(LAIA, 'dating');
     await laia.sendText(TEST_ACCOUNT.id, 'dating', '¿Cenamos el viernes?');
     await marta.sync();

@@ -86,8 +86,14 @@ final class NoticeChecker: NSObject, URLSessionDownloadDelegate {
         tasks.filter { ($0.taskDescription ?? "") <= now }.forEach { $0.cancel() }
       }
     }
-    UNUserNotificationCenter.current().removeDeliveredNotifications(
+    let center = UNUserNotificationCenter.current()
+    center.removeDeliveredNotifications(
       withIdentifiers: [Self.identifier("/mensajes"), Self.identifier("/notificaciones")])
+    // Los que mandó Apple tampoco hacen falta ya; los recordatorios programados se quedan.
+    center.getDeliveredNotifications { delivered in
+      let sent = delivered.map(\.request).filter { $0.trigger is UNPushNotificationTrigger }
+      center.removeDeliveredNotifications(withIdentifiers: sent.map(\.identifier))
+    }
   }
 
   private func endExtraTime() {

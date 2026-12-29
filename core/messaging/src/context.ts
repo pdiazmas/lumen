@@ -1,4 +1,4 @@
-import type { BlobStore } from '@lumen/contracts';
+import type { BlobStore, IncomingEnvelope } from '@lumen/contracts';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 
@@ -14,10 +14,16 @@ export interface IdentityPort {
   openSessionIds(accountId: string): Promise<string[]>;
 }
 
+/** Un sobre recién llegado para un móvil al que hay que avisar si no está conectado. */
+export interface AwayMessage {
+  sessionId: string;
+  envelope: Pick<IncomingEnvelope, 'senderId' | 'senderDeviceId' | 'type' | 'body'>;
+}
+
 /** Aviso en tiempo real a un dispositivo de que tiene sobres nuevos. */
 export interface DeliveryNotifier {
-  /** Con `sessionId`, si ese dispositivo no está conectado se avisa a su móvil. */
-  notify(accountId: string, deviceId: number, sessionId?: string): void;
+  /** Con `away`, si ese dispositivo no está conectado se avisa a su móvil. */
+  notify(accountId: string, deviceId: number, away?: AwayMessage): void;
 }
 
 export type { BlobStore, ByteRange } from '@lumen/contracts';

@@ -122,7 +122,7 @@
     "preferences": "Preferencias",
     "securitySub": "Passkeys, sesiones, dos pasos",
     "help": "Ayuda",
-    "modesSub": "Qué ve de ti cada modo: Social, Citas y Trabajo",
+    "modesSub": "Qué ve de ti cada modo: {{modes}}",
     "privacySub": "Tus datos: permisos, copia y baja de la cuenta",
     "signOut": "Cerrar sesión",
     "signOutText": "Tus chats se borran de este dispositivo. Tu cuenta y todo lo demás siguen ahí cuando vuelvas a entrar.",
@@ -626,6 +626,8 @@
     },
     "quietHours": "No molestar de 23:00 a 8:00",
     "quietHoursSub": "Sin avisos en esas horas. Los de seguridad llegan siempre.",
+    "sayWho": "Mostrar quién escribe y el mensaje",
+    "sayWhoSub": "Se descifra en este móvil: ni LUMEN ni Apple pueden leerlo. Los chats ocultos, las solicitudes y Citas no lo enseñan nunca.",
     "recoverTitle": "Recuperar la cuenta",
     "recoverIntro": "Elige cómo quieres demostrar que eres tú.",
     "recoverIdentity": "Verificar mi identidad",
@@ -680,6 +682,7 @@
       "title": "En este móvil",
       "offer": "¿Te avisamos cuando te escriban?",
       "offerText": "Ahora mismo LUMEN no puede avisarte con la app cerrada. Puedes cambiarlo cuando quieras en Ajustes, Notificaciones.",
+      "instant": "Te avisamos al momento, aunque la app esté cerrada.",
       "allow": "Activar avisos",
       "row": "Notificaciones",
       "off": "LUMEN no puede avisarte con la app cerrada.",
@@ -2291,7 +2294,13 @@
     "missingText": "Ahora mismo no podemos traerlos. Lo que ves aquí no está completo.",
     "results_one": "{{count}} resultado",
     "results_other": "{{count}} resultados",
-    "searchHint": "Encuentra personas, empleos, locales y productos",
+    "searchHint": "Encuentra {{finds}}",
+    "finds": {
+      "lumen": "personas",
+      "trabajo": "empleos",
+      "comida": "locales",
+      "tienda": "productos"
+    },
     "places": "En LUMEN",
     "channels": {
       "volver": "Para volver a LUMEN",
@@ -2734,7 +2743,7 @@
           },
           {
             "heading": "Con quién los compartimos",
-            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, y quien comprueba tu documento y tu selfie si verificas tu identidad. Si activas los avisos con la app cerrada, los reparte Apple o el fabricante de tu navegador, que recibe la dirección de tu móvil y, como mucho, un texto genérico, sin decir de qué ni de quién es el aviso. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
+            "text": "Con las empresas que nos prestan el servicio por encargo: el alojamiento del servidor, de las bases de datos y de las fotos y archivos, dentro de la Unión Europea; el envío de códigos por correo (Brevo) y SMS (Twilio), que reciben tu correo o tu teléfono y el texto de lo que te mandamos, también las respuestas de soporte a quien escribe sin entrar en su cuenta, quien comprueba tu documento y tu selfie si verificas tu identidad, y Stripe si pagas con tarjeta o vendes en la Tienda: recibe el importe y, de quien vende, su correo, y pide en su página la tarjeta o los datos de cobro, que LUMEN no ve. Si activas los avisos con la app cerrada, los reparte Apple o el fabricante de tu navegador, que recibe la dirección de tu móvil y, como mucho, un texto genérico, sin decir de qué ni de quién es el aviso. Cada pocos días guardamos una copia de seguridad de los datos, cifrada con una clave que solo tenemos nosotros, en GitHub, que puede tenerla fuera de la Unión Europea; no puede leerla y se borra a los 14 días."
           },
           {
             "heading": "Cuánto los guardamos",
@@ -2800,6 +2809,27 @@
             "pillar": "trabajo",
             "heading": "Ofertas de trabajo",
             "text": "Empleos reales, con su salario. Nunca se pide dinero ni datos bancarios a quien se inscribe."
+          }
+        ]
+      },
+      "proteccion-menores": {
+        "title": "Protección de menores",
+        "sections": [
+          {
+            "heading": "Tolerancia cero",
+            "text": "LUMEN es solo para mayores de 18 años y prohíbe cualquier forma de abuso o explotación sexual infantil: imágenes o vídeos, también los creados o alterados con inteligencia artificial, sexualizar a menores, pedirles contenido o contacto sexual, el chantaje sexual y la trata."
+          },
+          {
+            "heading": "Cómo avisarnos",
+            "text": "En la app, con Denunciar en un perfil, una publicación o un chat. Sin cuenta, en Información legal › Contenido ilegal: si marcas que trata de abuso sexual infantil no te pedimos nombre ni correo. No copies ni compartas el material. Si alguien corre peligro ahora, llama al 112."
+          },
+          {
+            "heading": "Qué hacemos",
+            "text": "Estos avisos van los primeros en la cola y los revisa una persona. Si se confirma, retiramos el contenido y cerramos la cuenta, y lo comunicamos a las autoridades competentes como manda la ley."
+          },
+          {
+            "heading": "Contacto",
+            "text": "El formulario de contenido ilegal es también el punto de contacto sobre protección de menores para autoridades y organizaciones."
           }
         ]
       },
@@ -2876,7 +2906,8 @@
     "seeOrder": "Ver el pedido",
     "alreadyPlacedKept": "Se cortó la conexión y no vimos la respuesta. No te hemos cobrado otra vez. En el carrito queda lo que añadiste después.",
     "seeCart": "Ver el carrito",
-    "backToPayment": "Volver al pago"
+    "backToPayment": "Volver al pago",
+    "cardDeclined": "El pago con tarjeta no se ha completado y no se te ha cobrado nada. Puedes volver a intentarlo."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3391,7 +3422,7 @@
     "balanceHidden": "Saldo oculto",
     "hideBalance": "Ocultar el saldo",
     "showBalance": "Mostrar el saldo",
-    "uncertain": "No hemos recibido respuesta. Mira tus movimientos o vuelve a intentarlo: no se hará dos veces.",
+    "uncertain": "No hemos recibido respuesta. Vuelve a intentarlo: no se hará dos veces.",
     "transferFrom": "Aún no puedes transferir a este banco. Podrás a partir del {{date}}; a cuentas de LUMEN ya puedes.",
     "nameMismatch": "El nombre no coincide con el del titular de esta cuenta. Compruébalo antes de enviar: no se puede anular.",
     "ordinary": "Ordinaria",
@@ -4904,7 +4935,7 @@
     "return": "Devolver",
     "returnUntil": "Puedes devolverlo hasta el {{date}}.",
     "returnTitle": "Devolver el pedido",
-    "returnSteps": "Tendrás 14 días para enviárselo a {{shop}}. Cuando lo reciba, te devolvemos {{amount}} a tu saldo. El envío de vuelta lo pagas tú, salvo que haya llegado mal.",
+    "returnSteps": "Tendrás 14 días para enviárselo a {{shop}}. Cuando lo reciba, te devolvemos {{amount}}. El envío de vuelta lo pagas tú, salvo que haya llegado mal.",
     "returnSend": "Pedir la devolución",
     "homeTitle": "Descubre productos",
     "homeText": "De tiendas y personas de LUMEN",
@@ -4929,7 +4960,7 @@
       "adsText": "Solo pagas si venden: un {{percent}} % más",
       "preview": "Ver cómo la ven los demás",
       "howPaid": "Cómo cobras",
-      "howPaidText": "El dinero llega a tu saldo cuando acaba el plazo de devolución. LUMEN se queda el {{percent}} % del precio de los productos y un {{ads}} % más si la venta viene de un anuncio en reels. El envío es todo tuyo.",
+      "howPaidText": "Cobras cuando acaba el plazo de devolución. LUMEN se queda el {{percent}} % del precio de los productos y un {{ads}} % más si la venta viene de un anuncio en reels. El envío es todo tuyo.",
       "status": {
         "preparando": "Por enviar",
         "enviado": "En camino",
@@ -5005,7 +5036,7 @@
         "noAddress": "Quien compró quiere devolverlo y no sabe a dónde. Añade tu dirección como muy tarde el {{date}} o devolvemos el dinero.",
         "decided": "LUMEN lo ha revisado y da el pedido por entregado. Cobras cuando acaba el plazo de devolución.",
         "review": "Lo está revisando el equipo de LUMEN. Aún puedes explicar tu versión.",
-        "paid": "Ya la has cobrado: el dinero está en tu saldo.",
+        "paid": "Ya la has cobrado.",
         "returnLapsed": "Quien compró pidió devolverlo y no lo mandó a tiempo: cobras esta venta.",
         "upheldSent": "LUMEN te ha dado la razón: la venta es tuya. Si el producto ya te ha llegado de vuelta, mándaselo otra vez a quien compró."
       },
@@ -5019,7 +5050,11 @@
         "identidadGo": "Verificar mi identidad",
         "cuenta": "Abre tu cuenta de Banco para vender",
         "cuentaText": "Ahí llega el dinero de tus ventas.",
-        "cuentaGo": "Ir a Banco"
+        "cuentaGo": "Ir a Banco",
+        "cobro": "Di dónde quieres cobrar",
+        "cobroText": "Stripe, que gestiona los pagos, te pide tus datos y la cuenta donde ingresar tus ventas. Puedes dejarlo a medias y seguir otro día.",
+        "cobroGo": "Continuar en Stripe",
+        "cobroEmail": "Para cobrar hace falta un correo. Añádelo en Ajustes, Correo y teléfono."
       },
       "priceError": "El precio tiene que estar entre {{min}} y {{max}}",
       "youGet": "Recibirás {{amount}} por cada uno, sin el {{percent}} % de LUMEN",
@@ -5068,7 +5103,7 @@
       "untrackedText": "Si dicen que no ha llegado, no podrás demostrar que lo mandaste. Lo puedes añadir después, mientras va de camino.",
       "untrackedGo": "Enviar sin seguimiento",
       "addTracking": "Añadir el número",
-      "steps": "Son tres pasos: verificar tu identidad, abrir tu cuenta de Banco y crear la tienda.",
+      "steps": "Son tres pasos: verificar tu identidad, decir dónde cobras y crear la tienda.",
       "saleLost": "No se ha podido abrir la venta.",
       "latinName": "Escríbelo con letras latinas."
     },
@@ -5132,8 +5167,8 @@
       "devolucion": "Envíaselo a {{shop}} como muy tarde el {{date}} y toca «Ya lo he enviado». Te devolvemos {{amount}} cuando lo reciba.",
       "noAddress": "{{shop}} tiene hasta el {{date}} para decirte a dónde enviarlo. Si no lo hace, te devolvemos {{amount}}.",
       "returning": "Lo enviaste el {{day}}. Te devolvemos {{amount}} cuando {{shop}} lo reciba o, si no dice nada, el {{date}}.",
-      "refunded": "Te hemos devuelto {{amount}} a tu saldo.",
-      "refunding": "Te estamos devolviendo {{amount}} a tu saldo.",
+      "refunded": "Te hemos devuelto {{amount}}.",
+      "refunding": "Te estamos devolviendo {{amount}}.",
       "cancelledBy": {
         "comprador": "Lo cancelaste tú.",
         "tienda": "{{shop}} no podía enviarlo.",
@@ -5229,7 +5264,9 @@
     "claimPhotos": "Fotos (opcional)",
     "claimPhotosText": "Hasta {{count}}. Las ven la tienda y, si hace falta, LUMEN.",
     "photosSent": "Fotos de la reclamación",
-    "claimPhotoOf": "Foto {{n}} de la reclamación"
+    "claimPhotoOf": "Foto {{n}} de la reclamación",
+    "card": "Tarjeta",
+    "cardNote": "Pagas en la página segura de Stripe: LUMEN no ve los datos de tu tarjeta. El vendedor cobra cuando acaba el plazo de devolución."
   },
   "contacts": {
     "title": "Correo y teléfono",

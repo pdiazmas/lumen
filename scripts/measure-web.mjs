@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Rendimiento web (NFR-20): LCP de menos de 2,5 s e INP de menos de 200 ms en un móvil de gama
-// media. Exporta la web con Social y Citas, la sirve comprimida como lo haría un CDN y la abre en
+// media. Exporta la web de la edición pública, la sirve comprimida como lo haría un CDN y la abre en
 // Chromium con la CPU 4 veces más lenta y una red 4G (9 Mbit/s, 60 ms). Tres cargas en frío; se da
 // la mediana.
 import { execFileSync } from 'node:child_process';
@@ -13,6 +13,7 @@ import { chromium } from 'playwright';
 
 /* global window -- el código de page.evaluate corre en el navegador */
 
+const edition = JSON.parse(readFileSync('packages/contracts/src/edition.json', 'utf8'));
 const LCP_BUDGET_MS = 2500;
 const INP_BUDGET_MS = 200;
 const RUNS = 3;
@@ -37,7 +38,7 @@ const out = mkdtempSync(join(tmpdir(), 'lumen-web-'));
 execFileSync('npx', ['expo', 'export', '--platform', 'web', '--output-dir', out], {
   cwd: 'apps/mobile',
   stdio: ['ignore', 'ignore', 'inherit'],
-  env: { ...process.env, LUMEN_PILLARS: 'social,citas', CI: '1', EXPO_NO_TELEMETRY: '1' },
+  env: { ...process.env, LUMEN_PILLARS: edition.public, CI: '1', EXPO_NO_TELEMETRY: '1' },
 });
 
 /** Servidor estático con gzip; cualquier ruta desconocida sirve la app (output: single). */

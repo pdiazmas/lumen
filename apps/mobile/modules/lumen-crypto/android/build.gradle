@@ -16,6 +16,10 @@ def buildCore = tasks.register('buildLumenCryptoCore', Exec) {
 
 android {
   namespace 'app.lumen.crypto'
+  defaultConfig {
+    // Van con el módulo: las aplica la app al reducir su código.
+    consumerProguardFiles 'consumer-rules.pro'
+  }
   sourceSets {
     main {
       java.srcDirs += "${coreOut}/generated"

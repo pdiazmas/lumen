@@ -49,8 +49,8 @@ describe('rutas de Trabajo (TRA-01, 05, 10, 12, 16, 33, 36; EMP-01, 08)', () => 
     await http().get('/v1/trabajo/jobs').set(me.auth).expect(200);
   });
 
-  test('en la versión pública (Social y Citas) Trabajo responde 404', async () => {
-    await start('social,citas', { trabajo: true });
+  test('en la versión pública (Social y Tienda) Trabajo responde 404', async () => {
+    await start('social,tienda', { trabajo: true });
     const me = await user('martasoler');
     await http().get('/v1/trabajo/jobs').set(me.auth).expect(404);
     await http().get('/v1/trabajo/employer/companies').set(me.auth).expect(404);

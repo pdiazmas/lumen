@@ -33,10 +33,10 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { useIsDesktop } from '@/shell/useLayout';
 import { useToday } from '@/shell/useToday';
-import { useUnreadChats } from '@/messaging/state';
 import { useSession } from '@/state/session';
 
-const LOGO_HEIGHT = 24;
+/** La marca llena la cabecera: Mensajes ya no está en ella, sino en la barra de abajo. */
+const LOGO_HEIGHT = 40;
 
 /** Las tarjetas propias de cada pilar, en el orden en que salen. */
 const PILLAR_SUMMARIES = [
@@ -73,7 +73,6 @@ function SearchField({ label, onPress }: { label: string; onPress: () => void })
 /** Accesos de la cabecera. En ordenador, buscar tiene su campo y Ajustes está en la barra lateral. */
 const HEADER_LINKS: { icon: IconName; label: string; href: Href; phoneOnly?: boolean }[] = [
   { icon: 'buscar', label: 'nav.buscar', href: '/buscar', phoneOnly: true },
-  { icon: 'chat', label: 'nav.mensajes', href: '/mensajes' },
   { icon: 'notificacion', label: 'nav.notificaciones', href: '/notificaciones' },
   { icon: 'ajustes', label: 'nav.ajustes', href: '/ajustes', phoneOnly: true },
 ];
@@ -152,7 +151,6 @@ export default function Inicio() {
   useEffect(() => {
     if (data) noticesUnread(data.unread, !!data.failed?.length);
   }, [data]);
-  const unreadChats = useUnreadChats();
   // Con Social en la app, sus publicaciones ya están en el feed: no hace falta el resumen.
   const social = isCompiled('social');
   const cards = (data?.items ?? [])
@@ -195,19 +193,14 @@ export default function Inicio() {
       ) : null}
       {HEADER_LINKS.filter((l) => !desktop || !l.phoneOnly).map((l) => {
         const notices = l.href === '/notificaciones' && unread > 0;
-        const chats = l.href === '/mensajes' && unreadChats > 0;
-        const label = notices
-          ? t('center.unread', { count: unread })
-          : chats
-            ? t('messages.unreadChats', { count: unreadChats })
-            : t(l.label);
+        const label = notices ? t('center.unread', { count: unread }) : t(l.label);
         return (
           <IconButton
             key={l.label}
             icon={l.icon}
             label={label}
             filled={desktop}
-            dot={notices || chats}
+            dot={notices}
             onPress={() => router.navigate(l.href)}
           />
         );

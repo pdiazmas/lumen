@@ -8,6 +8,13 @@ interface NoticeCollector {
   checkedAt(): number | null;
   open(url: string, key: string, owner: string): void;
   close(): void;
+  /** Si los avisos de Apple pueden decir quién escribe y qué: solo con la cuenta de Apple (D-299). */
+  canPreview(): boolean;
+  /** La clave de este móvil para lo que enseñan esos avisos. */
+  previewKey(): string;
+  /** Deja a la extensión de avisos lo que necesita para abrirlos. */
+  keepVault(json: string): Promise<void>;
+  dropVault(): void;
 }
 
 /** El iPhone que recoge sus avisos con la app cerrada (D-293). Null fuera del iPhone. */

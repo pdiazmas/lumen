@@ -1,7 +1,7 @@
 import { once } from 'node:events';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import type { Messaging } from '@lumen/messaging';
+import type { AwayMessage, Messaging } from '@lumen/messaging';
 import { Logger } from '@nestjs/common';
 import { WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
@@ -47,15 +47,17 @@ const connectDevice = async () => {
 
 describe('Canal de avisos', () => {
   test('solo se avisa al móvil del que no está conectado, y si lo merece (NUC-16)', async () => {
-    const away: string[] = [];
-    hub.onAway = (sessionId) => away.push(sessionId);
+    const envelope = { senderId: 'b', senderDeviceId: 1, type: 'message' as const, body: '' };
+    const message = { sessionId: 's', envelope };
+    const away: AwayMessage[] = [];
+    hub.onAway = (told) => away.push(told);
     hub.notify('a', 1);
-    hub.notify('a', 1, 's');
-    expect(away).toEqual(['s']);
+    hub.notify('a', 1, message);
+    expect(away).toEqual([message]);
     const socket = await connectDevice();
-    hub.notify('a', 1, 's');
+    hub.notify('a', 1, message);
     await once(socket, 'message');
-    expect(away).toEqual(['s']);
+    expect(away).toEqual([message]);
   });
 
   test('el cuarto canal de un móvil cierra el más antiguo, y los avisos siguen llegando (SEG-98)', async () => {

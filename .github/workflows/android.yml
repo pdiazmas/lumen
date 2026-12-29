@@ -1,0 +1,66 @@
+name: Android
+
+# La app compilada de verdad para Android, como la pide Google Play (AAB, edición pública). Va firmada
+# con la clave de pruebas: demuestra que compila y qué permisos pide, pero no se puede subir a la tienda.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/android.yml
+      - apps/mobile/app.config.ts
+      - apps/mobile/package.json
+      - apps/mobile/modules/**
+      - packages/crypto/rust/**
+      - packages/crypto/scripts/build-native.mjs
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LUMEN_PILLARS: social,tienda
+  EXPO_PUBLIC_LUMEN_PILLARS: social,tienda
+  EXPO_PUBLIC_API_URL: https://lumen-p8rz.onrender.com
+  EXPO_NO_TELEMETRY: 1
+
+jobs:
+  aab:
+    name: AAB de la edición pública
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/preparar
+      - run: pnpm build
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Proyecto nativo
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Compilar
+        working-directory: apps/mobile/android
+        run: |
+          export ANDROID_NDK_HOME="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          ./gradlew --no-daemon :app:bundleRelease -PreactNativeArchitectures=arm64-v8a,x86_64
+      - name: Lo que mira Google Play
+        working-directory: apps/mobile/android/app/build
+        run: |
+          manifest=$(find intermediates/merged_manifest/release -name AndroidManifest.xml | head -1)
+          grep -oE 'android:(targetSdkVersion|minSdkVersion|versionCode)="[^"]+"' "$manifest"
+          grep -oE 'uses-permission[^>]*android:name="[^"]+"' "$manifest" | sort -u
+          # Desde Android 15, las bibliotecas de 64 bits van alineadas a 16 KB.
+          mkdir aab && unzip -q outputs/bundle/release/app-release.aab 'base/lib/*' -d aab
+          status=0
+          for so in $(find aab -name '*.so'); do
+            align=$(readelf -lW "$so" | awk '$1 == "LOAD" { print $NF }' | sort -u | tr '\n' ' ')
+            for a in $align; do (( a >= 16384 )) || { echo "Sin alinear a 16 KB: $so ($align)"; status=1; }; done
+          done
+          ls -lh outputs/bundle/release
+          exit $status
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-aab
+          path: apps/mobile/android/app/build/outputs/bundle/release/app-release.aab

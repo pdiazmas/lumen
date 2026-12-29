@@ -28,7 +28,7 @@ import { TaskAlerts } from './ops/alerts';
 import { reconcile } from './ops/reconcile';
 import { checkSpace, checkStaffAudit, TaskRunner } from './ops/tasks';
 import { safeError } from './security/logging';
-import { EDITION, type EvidenceHold } from '@lumen/contracts';
+import { EDITION, paysByCard, type EvidenceHold } from '@lumen/contracts';
 import type { Trabajo } from '@lumen/trabajo';
 import { Logger } from '@nestjs/common';
 
@@ -149,7 +149,7 @@ async function main() {
         .catch((error: unknown) =>
           logger.warn({ error: safeError(error) }, 'No ha salido el aviso de algo por aprobar'),
         );
-  if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
+  if (push && hub) hub.onAway = (message) => void push.message(message);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que
   // se queda parado lo corta antes `cutIdleUploads`.
@@ -202,7 +202,14 @@ async function main() {
       // Ingresos a restaurantes que se quedaron a medias (R10A-06).
       ['liquidaciones de Comida', async () => comida?.settlePayouts(), 'banco'],
       // Plazos de envío y devolución de la Tienda, y los ingresos a quien vende.
-      ['ventas de la Tienda', async () => tienda?.settle(), 'tienda', 'banco'],
+      [
+        'ventas de la Tienda',
+        async () => tienda?.settle(),
+        'tienda',
+        ...(paysByCard(config.pillars) ? [] : (['banco'] as const)),
+      ],
+      // Después: lo que se llegó a cobrar sin pedido ya está devuelto.
+      ['tarjetas sin usar', async () => tienda?.releaseCards()],
       // Incidencias «no llegó» sin respuesta del restaurante: pasan a soporte (SEG-28).
       ['incidencias de Comida', async () => comida?.escalateClaims()],
       ['datos caducados de Comida', async () => comida?.purgeExpired()],

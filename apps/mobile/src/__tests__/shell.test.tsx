@@ -64,7 +64,7 @@ test.each(['/ajustes', '/banco'])('el botón central se marca en %s', async (ini
   await renderRouter(routes(), { initialUrl });
   const marked = () => !!screen.getByTestId('tab-center').props.accessibilityState.selected;
   expect(marked()).toBe(true);
-  await fireEvent.press(screen.getByTestId('tab-comida'));
+  await fireEvent.press(screen.getByTestId('tab-tienda'));
   expect(marked()).toBe(false);
 });
 

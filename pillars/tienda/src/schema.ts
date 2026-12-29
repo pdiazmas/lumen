@@ -164,6 +164,37 @@ export const purchases = tienda.table(
   ],
 );
 
+/** Cobros con tarjeta de la edición sin Banco (D-297). De la tarjeta no se guarda nada. */
+export const cardPayments = tienda.table(
+  'card_payments',
+  {
+    id: uuid('id').primaryKey(),
+    buyerId: uuid('buyer_id').notNull(),
+    idempotencyKey: uuid('idempotency_key').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    /** La página de pago en el proveedor. */
+    sessionRef: text('session_ref'),
+    /** El cobro en el proveedor; nulo mientras no se ha cobrado. */
+    chargeRef: text('charge_ref'),
+    openedAt: at('opened_at').notNull(),
+  },
+  (t) => [
+    uniqueIndex('card_payments_key').on(t.buyerId, t.idempotencyKey),
+    index('card_payments_open')
+      .on(t.openedAt)
+      .where(sql`${t.chargeRef} is null`),
+  ],
+);
+
+/** Dónde cobra cada vendedor en el proveedor: sus datos y su cuenta bancaria solo los tiene él. */
+export const sellerAccounts = tienda.table('seller_accounts', {
+  ownerId: uuid('owner_id').primaryKey(),
+  accountRef: text('account_ref').notNull(),
+  /** La última vez que se miró, podía cobrar. */
+  ready: boolean('ready').notNull().default(false),
+  createdAt: at('created_at').notNull(),
+});
+
 /** Lo que una compra lleva de cada tienda. El estado sale de las fechas. */
 export const orders = tienda.table(
   'orders',

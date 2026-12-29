@@ -23,13 +23,14 @@ import {
   useNotificationPrefs,
 } from '@/state/notificationPrefs';
 import { usePreferences } from '@/state/preferences';
+import { noticeCollector } from '../../../../modules/lumen-notices';
 
 const isShown = (topic: NotificationTopic) => topic === 'messages' || isCompiled(topic);
 
 /**
  * Notificaciones (m-nuc-notif-ajustes, NUC-16): por pilar y generales. Cada cambio se guarda al
- * momento. Lo que se enseña con el móvil bloqueado no se pregunta: los avisos con la app cerrada y
- * los programados son siempre genéricos.
+ * momento. Quién escribe y qué solo se pregunta donde el móvil puede descifrarlo (D-299); los demás
+ * avisos son siempre genéricos.
  */
 export default function Notificaciones() {
   const { t } = useTranslation();
@@ -42,7 +43,8 @@ export default function Notificaciones() {
   const sounds = usePreferences((state) => state.sounds);
   const setSounds = usePreferences((state) => state.setSounds);
   const ago = useTimeAgo();
-  const { permission, collected, allow } = useNotificationPermission();
+  const canPreview = noticeCollector()?.canPreview() === true;
+  const { permission, instant, collected, allow } = useNotificationPermission();
   const setComeBack = async (on: boolean) => {
     usePreferences.getState().setComeBack(on);
     if (on && !permission?.granted) await allow();
@@ -50,7 +52,7 @@ export default function Notificaciones() {
   const awayText = !permission?.granted
     ? t('safety.away.off')
     : !collected
-      ? t('safety.away.reminders')
+      ? t(instant ? 'safety.away.instant' : 'safety.away.reminders')
       : [
           t('safety.away.collects'),
           collected.checkedAt &&
@@ -105,8 +107,19 @@ export default function Notificaciones() {
               description={t('safety.quietHoursSub')}
               value={prefs.quietHours}
               onChange={(quietHours) => change((current) => ({ ...current, quietHours }))}
-              last
+              last={!canPreview}
             />
+            {canPreview ? (
+              <Switch
+                label={t('safety.sayWho')}
+                description={t('safety.sayWhoSub')}
+                value={prefs.lockScreenContent}
+                onChange={(lockScreenContent) =>
+                  change((current) => ({ ...current, lockScreenContent }))
+                }
+                last
+              />
+            ) : null}
           </ListSection>
         </>
       ) : failed ? (

@@ -141,6 +141,13 @@
       "when": 1798550657213,
       "tag": "0019_recoger_avisos",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798570139736,
+      "tag": "0020_aviso_con_nombre",
+      "breakpoints": true
     }
   ]
 }
