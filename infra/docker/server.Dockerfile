@@ -9,7 +9,9 @@ RUN pnpm install --frozen-lockfile --filter "@lumen/server..." --filter "@lumen/
  && pnpm --filter "@lumen/server..." --filter "@lumen/mobile^..." build \
  && pnpm --filter @lumen/server --prod deploy --legacy /out
 # Sin dirección, la web llama al mismo sitio que la sirve.
-RUN EXPO_PUBLIC_API_URL= CI=1 EXPO_NO_TELEMETRY=1 pnpm --filter @lumen/mobile export:web --output-dir /web
+# Dos procesos: Metro abre uno por núcleo, y en Render se comen los 8 GB que hay para compilar.
+RUN EXPO_PUBLIC_API_URL= CI=1 EXPO_NO_TELEMETRY=1 pnpm --filter @lumen/mobile export:web \
+    --max-workers 2 --output-dir /web
 
 FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
