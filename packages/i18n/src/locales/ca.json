@@ -199,7 +199,7 @@
   },
   "auth": {
     "rememberBrowser": "Mantén la sessió oberta en aquest navegador",
-    "rememberBrowserHelp": "Desmarca-ho si l'ordinador no és teu: la sessió i els xats s'esborraran en tancar la pestanya.",
+    "rememberBrowserHelp": "Desmarca-ho si l’ordinador no és teu: la sessió i els xats s’esborraran en tancar la pestanya.",
     "createTitle": "Crea un compte",
     "phone": "Telèfon",
     "email": "Correu",
@@ -657,7 +657,7 @@
     "empty": "Cap conversa",
     "emptyText": "Escriu a algú amb «Missatge nou».",
     "unavailable": "No es pot xatejar en aquest navegador",
-    "unavailableText": "Li falta el necessari per xifrar els teus missatges. Actualitza'l o fes servir un altre navegador, o l'app del mòbil.",
+    "unavailableText": "Li falta el necessari per xifrar els teus missatges. Actualitza’l o fes servir un altre navegador, o l’app del mòbil.",
     "elsewhere": "Els teus xats estan oberts en una altra pestanya",
     "elsewhereText": "Perquè els missatges no es desordenin, només poden estar oberts en una.",
     "useHere": "Fer servir aquí",
@@ -1044,7 +1044,7 @@
     "paused": "Ara no es pot escriure ni trucar a aquesta persona."
   },
   "calls": {
-    "notHere": "Les trucades són a l'app del mòbil",
+    "notHere": "Les trucades són a l’app del mòbil",
     "notHereText": "Al navegador pots xatejar, però encara no trucar.",
     "calls": "Trucades",
     "newCall": "Trucada nova",
