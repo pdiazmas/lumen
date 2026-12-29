@@ -398,7 +398,10 @@ export const approvals = identity.table(
     createdAt: ts('created_at').notNull(),
     expiresAt: ts('expires_at').notNull(),
   },
-  (t) => [index('approvals_account_idx').on(t.accountId)],
+  (t) => [
+    index('approvals_account_idx').on(t.accountId),
+    index('approvals_approved_by_idx').on(t.approvedBy),
+  ],
 );
 export const pushLinks = identity.table('push_links', {
   sessionId: uuid('session_id')
