@@ -2,10 +2,12 @@ import {
   LumenError,
   NOTICE_KEY_HEADER,
   NoticeMailboxRequestSchema,
+  PushSubscriptionRequestSchema,
   PushTokenSchema,
   WaitingNoticeQuerySchema,
   type NoticeMailbox,
   type NoticeMailboxRequest,
+  type PushSubscriptionRequest,
   type PushToken,
   type WaitingNotice,
   type WaitingNoticeQuery,
@@ -35,6 +37,16 @@ export class PushController {
     // La app ha de saber que por Apple no le llegaría nada: entonces los recoge ella (D-293).
     if (!this.gate.apns) throw new LumenError('NOT_FOUND');
     await this.identity.pushTokens.register(me, body);
+  }
+
+  @Put('push-subscription')
+  @HttpCode(204)
+  async setPushSubscription(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(PushSubscriptionRequestSchema) body: PushSubscriptionRequest,
+  ): Promise<void> {
+    this.web();
+    await this.identity.pushTokens.registerBrowser(me, body);
   }
 
   /** Pública: la llave con la que el navegador reconoce los avisos de este servidor. */

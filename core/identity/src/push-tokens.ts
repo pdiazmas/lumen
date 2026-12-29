@@ -3,6 +3,7 @@ import {
   type Locale,
   type NoticeMailbox,
   type NoticeMailboxRequest,
+  type PushSubscriptionRequest,
   type PushToken,
   type WaitingNotice,
   type WebPushSubscription,
@@ -36,6 +37,15 @@ export class PushTokenService {
 
   register(me: Principal, { token, language }: PushToken): Promise<void> {
     return this.save({ sessionId: me.sessionId, kind: 'apple', token, language });
+  }
+
+  /** Los avisos van al navegador de esta sesión, cifrados con sus claves (D-294). */
+  registerBrowser(
+    me: Principal,
+    { subscription: { endpoint, keys }, language }: PushSubscriptionRequest,
+  ): Promise<void> {
+    const { sessionId } = me;
+    return this.save({ sessionId, kind: 'web', token: endpoint, webKeys: keys, language });
   }
 
   /** Un buzón para un móvil al que no se puede avisar: la llave nueva anula la anterior (D-293). */

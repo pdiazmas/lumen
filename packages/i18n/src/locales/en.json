@@ -683,6 +683,14 @@
       "collects": "With the app closed, your iPhone checks for anything new from time to time and notifies you. It may take a while, and if you swipe LUMEN away it won’t notify you until you open it again.",
       "checked": "Last checked: {{when}}.",
       "reminders": "Allowed. With the app closed, only reminders arrive for now."
+    },
+    "browser": {
+      "title": "In this browser",
+      "off": "LUMEN doesn’t notify you when the tab is closed.",
+      "on": "We’ll notify you even if the tab is closed. On a computer, the browser has to stay open.",
+      "denied": "Your browser doesn’t allow notifications from LUMEN. Change it in this page’s settings.",
+      "unsupported": "This browser doesn’t support notifications.",
+      "failed": "We couldn’t change your notifications. Try again."
     }
   },
   "messages": {

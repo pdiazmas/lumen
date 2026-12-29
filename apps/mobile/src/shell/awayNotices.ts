@@ -8,6 +8,7 @@ import { safetyApi } from '@/api/safety';
 import { unlessGone } from '@/api/unlessGone';
 import { useSession } from '@/state/session';
 import { noticeCollector } from '../../modules/lumen-notices';
+import { resumeBrowserNotices, turnOffBrowserNotices } from './browserNotices';
 import { i18n } from './i18n';
 
 /** Lo piden a la vez la app y sus ajustes: dos buzones seguidos dejarían la llave del que ya no vale. */
@@ -55,7 +56,9 @@ export function startAwayNotices(): Promise<void> {
 
 async function start(): Promise<void> {
   const account = useSession.getState().account?.id;
-  if (Platform.OS !== 'ios' || !account) return;
+  if (!account) return;
+  if (Platform.OS === 'web') return void (await resumeBrowserNotices());
+  if (Platform.OS !== 'ios') return;
   if (!(await Notifications.getPermissionsAsync()).granted) return;
   const language = LocaleSchema.catch('es').parse(i18n.language);
   const collector = noticeCollector();
@@ -71,6 +74,7 @@ async function start(): Promise<void> {
 /** Al salir de la cuenta, el móvil deja de preguntar por ella. */
 export function stopAwayNotices(): void {
   told = null;
+  if (Platform.OS === 'web') void turnOffBrowserNotices().catch(() => undefined);
   noticeCollector()?.close();
 }
 
