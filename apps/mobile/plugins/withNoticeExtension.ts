@@ -112,7 +112,7 @@ end
   });
 
 /**
- * Avisos que mandan quién escribe y qué (D-298): el permiso para recibirlos de Apple y la extensión que
+ * Avisos que mandan quién escribe y qué (D-299): el permiso para recibirlos de Apple y la extensión que
  * los descifra. Pide la cuenta de desarrollador de Apple; con la firma gratuita no se podría instalar.
  */
 export function withNoticeExtension(config: ExpoConfig, team: string): ExpoConfig {

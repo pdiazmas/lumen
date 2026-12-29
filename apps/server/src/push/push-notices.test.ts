@@ -142,7 +142,7 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
     expect(send).toHaveBeenCalledTimes(2);
   });
 
-  test('con la clave del móvil, cada mensaje va cerrado para él; seguidos, sin sonar (D-298)', async () => {
+  test('con la clave del móvil, cada mensaje va cerrado para él; seguidos, sin sonar (D-299)', async () => {
     await initCrypto();
     const key = generateKey();
     const { push, send } = setup({}, { previewKey: Buffer.from(key).toString('base64') });

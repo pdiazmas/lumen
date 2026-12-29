@@ -50,7 +50,7 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     });
   });
 
-  test('con la cuenta de Apple, da su clave para que el aviso diga quién escribe, y se puede apagar (D-298)', async () => {
+  test('con la cuenta de Apple, da su clave para que el aviso diga quién escribe, y se puede apagar (D-299)', async () => {
     address.mockResolvedValue({ type: 'ios', data: DATA });
     const collector = iphone({ preview: true });
     const calls = mockServer({ '/v1/notification-preferences': [NOTIFICATION_DEFAULTS] });

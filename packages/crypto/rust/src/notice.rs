@@ -1,4 +1,4 @@
-//! Lo que enseña un aviso con la app cerrada (D-298). La extensión de avisos del iPhone no abre la
+//! Lo que enseña un aviso con la app cerrada (D-299). La extensión de avisos del iPhone no abre la
 //! base de los chats: lee una copia de solo lectura (`Vault`) que la app le deja al salir. Aquí se abre
 //! el mensaje con ella sin guardar nada, así que la app lo recibe después como siempre. Lo que no se
 //! reconoce es un error, y entonces el aviso se queda con su texto genérico.

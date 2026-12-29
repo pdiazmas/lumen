@@ -8,7 +8,7 @@ end
 
 build_core.call(__dir__)
 
-# Va en un pod aparte porque la extensión de avisos (D-298) usa solo esto, sin React Native ni Expo.
+# Va en un pod aparte porque la extensión de avisos (D-299) usa solo esto, sin React Native ni Expo.
 Pod::Spec.new do |s|
   s.name           = 'LumenCryptoCore'
   s.version        = '0.1.0'

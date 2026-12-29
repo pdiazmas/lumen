@@ -240,7 +240,7 @@ iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empre
    `APNS_TOPIC` (el identificador de la app, `app.lumen.dev`). Las cuatro a la vez.
 3. `APNS_SANDBOX=true` solo con una app instalada desde Xcode; con TestFlight, sin ella.
 4. Compilar la app con `LUMEN_APPLE_TEAM` (el mismo valor que `APNS_TEAM_ID`): añade el permiso para
-   recibirlos y la extensión «Avisos», que dice quién escribe y qué (D-298). Xcode registra en la
+   recibirlos y la extensión «Avisos», que dice quién escribe y qué (D-299). Xcode registra en la
    cuenta sus identificadores: el de la app, el mismo con `.avisos` y el grupo `group.` más el de la app.
 
 Sin esa variable la app se firma gratis, como hasta ahora, y no pide nada a Apple.

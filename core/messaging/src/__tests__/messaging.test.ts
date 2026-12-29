@@ -81,7 +81,7 @@ describe('Mensajería cifrada (MSG-01, SEC-17, SEC-18)', () => {
     );
     expect(env.notifier.calls).toEqual([`${jordi.accountId}.${jordi.deviceId}`]);
     // Un texto merece avisar a quien tiene la app cerrada (NUC-16).
-    // Lleva el sobre, para que el móvil diga quién es sin abrir la app (D-298).
+    // Lleva el sobre, para que el móvil diga quién es sin abrir la app (D-299).
     const [{ senderId, senderDeviceId, type, body }] = pending.envelopes as [IncomingEnvelope];
     expect(env.notifier.alerts).toEqual([
       { sessionId: jordi.caller.sessionId, envelope: { senderId, senderDeviceId, type, body } },

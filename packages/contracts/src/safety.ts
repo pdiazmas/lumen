@@ -45,7 +45,7 @@ export const NotificationPrefsSchema = z
     }),
     /** No molestar de 23:00 a 8:00. Los avisos de seguridad llegan siempre. */
     quietHours: z.boolean(),
-    /** Que los avisos digan quién escribe y qué, donde el móvil puede descifrarlos (D-298). */
+    /** Que los avisos digan quién escribe y qué, donde el móvil puede descifrarlos (D-299). */
     lockScreenContent: z.boolean(),
   })
   .strict();
@@ -88,7 +88,7 @@ export const PushTokenSchema = z
     token: z.string().regex(/^[0-9a-f]{64,200}$/),
     language: LocaleSchema,
     /**
-     * La clave que ha hecho este móvil para que sus avisos digan quién escribe y qué (D-298). Con ella
+     * La clave que ha hecho este móvil para que sus avisos digan quién escribe y qué (D-299). Con ella
      * va cerrado el mensaje, que ya llega cifrado de extremo a extremo. Sin ella, son genéricos.
      */
     previewKey: z.base64().length(44).optional(),

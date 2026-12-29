@@ -30,7 +30,7 @@ export function useNotificationPermission() {
     await startAwayNotices().catch(() => undefined);
     look();
   }, []);
-  // Los de Apple esperan a saber si han de decir quién escribe (D-298).
+  // Los de Apple esperan a saber si han de decir quién escribe (D-299).
   const sayWho = useNotificationPrefs((state) => state.prefs?.lockScreenContent);
   useEffect(() => {
     void read();

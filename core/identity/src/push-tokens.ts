@@ -27,7 +27,7 @@ export interface PushTarget {
   /** La dirección del iPhone en Apple, la del navegador o la huella de la llave de quien los recoge. */
   token: string;
   webKeys: WebPushSubscription['keys'] | null;
-  /** Con la que se cierra lo que enseña el aviso, si ese móvil sabe abrirlo (D-298). */
+  /** Con la que se cierra lo que enseña el aviso, si ese móvil sabe abrirlo (D-299). */
   previewKey: string | null;
   language: Locale;
   /** De cuándo es el último aviso que se le mandó. */

@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       apple_team:
-        description: Con cualquier valor, compila también la extensión de avisos de Apple (D-298)
+        description: Con cualquier valor, compila también la extensión de avisos de Apple (D-299)
         default: ''
 
 permissions:

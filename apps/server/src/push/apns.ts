@@ -17,7 +17,7 @@ export interface Push {
   href: string;
   /** Los que lo comparten se sustituyen: en la pantalla solo queda el último. */
   group: string;
-  /** Quién escribe y qué, cerrado para ese móvil: si lo sabe abrir, lo enseña en su lugar (D-298). */
+  /** Quién escribe y qué, cerrado para ese móvil: si lo sabe abrir, lo enseña en su lugar (D-299). */
   sealed?: string;
   /** Se enseña sin sonar. */
   silent?: boolean;
@@ -34,7 +34,7 @@ const MAX_BYTES = 4096;
 
 /**
  * Avisos a iPhone directamente con Apple, sin otra empresa en medio. El texto que pasa por Apple es
- * siempre genérico (SEC-05); lo que lo sustituye va cifrado y solo lo abre el móvil (D-298).
+ * siempre genérico (SEC-05); lo que lo sustituye va cifrado y solo lo abre el móvil (D-299).
  */
 export class ApnsSender implements PushSender {
   private readonly key;

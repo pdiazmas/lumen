@@ -45,7 +45,7 @@ const texts = (): NoticeVault['texts'] => {
 };
 
 /**
- * Los chats cuyos avisos pueden decir quién escribe y qué (D-298): ni los ocultos, ni las solicitudes,
+ * Los chats cuyos avisos pueden decir quién escribe y qué (D-299): ni los ocultos, ni las solicitudes,
  * ni los de Citas. De las sesiones, solo las de esa gente: con ellas se lee lo que llega, y la cuenta y
  * los mensajes no salen de su base.
  */

@@ -2,7 +2,7 @@ import CryptoKit
 import Foundation
 import Security
 
-/// Lo que la app deja a la extensión de avisos para que diga quién escribe y qué (D-298): una copia de
+/// Lo que la app deja a la extensión de avisos para que diga quién escribe y qué (D-299): una copia de
 /// solo lectura, cifrada, en la carpeta que comparten. Este archivo va en las dos. Solo existe con la
 /// cuenta de desarrollador de Apple, que es la que da esa carpeta.
 enum NoticeVault {
