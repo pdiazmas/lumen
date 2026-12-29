@@ -66,6 +66,7 @@ export default function Usuario() {
       />
       <TextField
         ref={refOf('displayName')}
+        testID="campo-nombre"
         label={t('auth.displayName')}
         value={displayName}
         onChangeText={setDisplayName}

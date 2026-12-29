@@ -110,7 +110,7 @@ jobs:
             status=1
             echo "::group::Pantalla al fallar $flow"
             maestro --device "$SIMULATOR" hierarchy | jq -r '.. | .attributes? // empty
-              | [.text, .["accessibilityText"], .["resource-id"]] | map(select(. != null and . != "")) | join(" | ")
+              | [.text, .hintText, .["accessibilityText"], .["resource-id"]] | map(select(. != null and . != "")) | join(" | ")
               | select(. != "")' | head -80 || true
             echo "::endgroup::"
           done

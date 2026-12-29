@@ -11,10 +11,14 @@ env:
 - takeScreenshot: 01-bienvenida
 - tapOn: 'Crear cuenta'
 - takeScreenshot: 02-registro
-- tapOn: 'Número de teléfono'
+# Por identificador: por texto se toca la etiqueta, que no da el foco al campo.
+- tapOn:
+    id: 'campo-contacto'
 # Sin prefijo: el teclado de teléfono no trae el «+» a la vista.
 - inputText: '600000101'
-- hideKeyboard
+# Un toque fuera de los campos cierra el teclado.
+- tapOn: 'Te enviaremos un código de un solo uso.'
+- assertVisible: '600000101'
 - tapOn: 'Acepto los Términos.*'
 - tapOn: 'Confirmo que tengo 18 años o más.'
 - tapOn: 'Continuar'
@@ -28,11 +32,13 @@ env:
 - extendedWaitUntil:
     visible: 'Nombre de usuario'
     timeout: 30000
-- tapOn: 'Nombre de usuario'
+- tapOn:
+    id: 'campo-usuario'
 - inputText: 'marta_sim'
-- tapOn: 'Nombre visible'
+- tapOn:
+    id: 'campo-nombre'
 - inputText: 'Marta'
-- hideKeyboard
+- tapOn: 'Así te encontrarán sin compartir tu teléfono ni tu correo.'
 - takeScreenshot: 04-usuario
 - tapOn: 'Continuar'
 - extendedWaitUntil:
