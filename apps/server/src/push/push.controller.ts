@@ -1,23 +1,24 @@
 import {
   LumenError,
-  PushLinkClaimSchema,
+  NOTICE_KEY_HEADER,
+  NoticeMailboxRequestSchema,
   PushTokenSchema,
-  type PushLink,
-  type PushLinkClaim,
-  type PushLinkCode,
+  WaitingNoticeQuerySchema,
+  type NoticeMailbox,
+  type NoticeMailboxRequest,
   type PushToken,
+  type WaitingNotice,
+  type WaitingNoticeQuery,
 } from '@lumen/contracts';
 import type { Identity } from '@lumen/identity';
-import { Controller, Delete, Get, HttpCode, Inject, Post, Put } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
-import { AUTH_THROTTLE } from '../identity/auth.controller';
+import { Controller, Get, Headers, HttpCode, Inject, Post, Put } from '@nestjs/common';
 import { IDENTITY } from '../identity/tokens';
 import { CurrentPrincipal, type Principal } from '../security/auth';
 import { Public } from '../security/decorators';
-import { ZodBody } from '../security/validation';
+import { ZodBody, ZodQuery } from '../security/validation';
 import { PushGate } from './push-gate';
 
-/** Avisos con la app cerrada: por Apple o, sin su cuenta de desarrollador, por la web (NUC-16). */
+/** Avisos con la app cerrada: por Apple, por el navegador o recogidos por el móvil (NUC-16). */
 @Controller('v1')
 export class PushController {
   constructor(
@@ -35,26 +36,6 @@ export class PushController {
     if (this.gate.apns) await this.identity.pushTokens.register(me, body);
   }
 
-  @Get('push-link')
-  async link(@CurrentPrincipal() me: Principal): Promise<PushLink> {
-    const [target] = await this.identity.pushTokens.targets(me.sessionId);
-    // Con la cuenta de Apple los avisos ya llegan a la app: la web sobra.
-    return { available: !this.gate.apns && !!this.gate.web, linked: !!target?.webKeys };
-  }
-
-  @Post('push-link')
-  @HttpCode(200)
-  offer(@CurrentPrincipal() me: Principal): Promise<PushLinkCode> {
-    this.web();
-    return this.identity.pushTokens.offer(me);
-  }
-
-  @Delete('push-link')
-  @HttpCode(204)
-  unlink(@CurrentPrincipal() me: Principal): Promise<void> {
-    return this.identity.pushTokens.forget(me.sessionId);
-  }
-
   /** Pública: la llave con la que el navegador reconoce los avisos de este servidor. */
   @Public()
   @Get('push-key')
@@ -62,15 +43,27 @@ export class PushController {
     return { key: this.web().publicKey };
   }
 
-  /** Pública: la web de avisos no tiene sesión, y con el código solo consigue recibirlos. */
+  /** Sin la cuenta de Apple, el iPhone recoge sus avisos (D-293). */
+  @Post('notice-mailbox')
+  @HttpCode(200)
+  openMailbox(
+    @CurrentPrincipal() me: Principal,
+    @ZodBody(NoticeMailboxRequestSchema) body: NoticeMailboxRequest,
+  ): Promise<NoticeMailbox> {
+    return this.identity.pushTokens.openMailbox(me, body);
+  }
+
+  /** Pública: lo pregunta el iPhone sin abrir la app, y su llave solo sirve para esto. */
   @Public()
-  @Throttle(AUTH_THROTTLE)
-  @Post('push-link/claim')
-  @HttpCode(204)
-  async claim(@ZodBody(PushLinkClaimSchema) body: PushLinkClaim): Promise<void> {
-    this.web();
-    const target = await this.identity.pushTokens.claim(body);
-    await this.gate.notices?.welcome(target);
+  @Get('notice-mailbox')
+  async waiting(
+    @Headers(NOTICE_KEY_HEADER) key: string | undefined,
+    @ZodQuery(WaitingNoticeQuerySchema) { after }: WaitingNoticeQuery,
+  ): Promise<WaitingNotice> {
+    const target = await this.identity.pushTokens.mailbox(key ?? '');
+    // Con el servidor recién despierto, la ronda de avisos aún no ha pasado.
+    await this.gate.notices?.tell(target);
+    return this.identity.pushTokens.waiting(target.sessionId, new Date(after));
   }
 
   private web() {

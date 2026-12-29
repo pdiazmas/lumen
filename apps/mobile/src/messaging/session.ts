@@ -58,6 +58,9 @@ export async function startEncryptedMessaging(
     void runtime.sync().catch(() => undefined);
   };
   const stream = connectStream(() => useSession.getState().tokens?.accessToken ?? null, sync);
+  // iOS puede abrir la app sin enseñarla para recoger avisos (D-293): un canal abierto ahí diría que
+  // hay alguien mirando, y el siguiente mensaje no avisaría.
+  if (Platform.OS !== 'web' && AppState.currentState === 'background') stream.sleep();
   try {
     await runtime.start({ sync: false });
   } catch (error) {

@@ -1,4 +1,5 @@
 import { NOTIFICATION_DEFAULTS, type Notice, type NotificationPrefs } from '@lumen/contracts';
+import type { PushTarget } from '@lumen/identity';
 import { Logger } from '@nestjs/common';
 import type { PushSender } from './apns';
 import { PushNotices } from './push-notices';
@@ -8,7 +9,7 @@ const NIGHT = '2026-12-29T23:30:00.000Z';
 const notice = (topic: Notice['topic'], at: string) => ({ topic, at }) as Notice;
 
 /** Un iPhone de Marta, con lo que hay en su centro de avisos. */
-function setup(prefs: Partial<NotificationPrefs> = {}) {
+function setup(prefs: Partial<NotificationPrefs> = {}, kind: PushTarget['kind'] = 'apple') {
   let now = new Date(NOON);
   let notices: Notice[] = [];
   let seenAt: Date | null = null;
@@ -16,6 +17,7 @@ function setup(prefs: Partial<NotificationPrefs> = {}) {
     {
       sessionId: 's1',
       accountId: 'marta',
+      kind,
       token: 'ab',
       webKeys: null,
       language: 'ca' as const,
@@ -118,6 +120,13 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
       body: 'Tens missatges nous',
       href: '/mensajes',
     });
+  });
+
+  test('a un buzón le llega cada mensaje: no suena, y el móvil mira la hora del último (D-293)', async () => {
+    const { push, send } = setup({}, 'mailbox');
+    await push.message('s1');
+    await push.message('s1');
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   test('un móvil sin la app se olvida, y un fallo no rompe el envío del mensaje', async () => {

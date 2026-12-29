@@ -677,21 +677,12 @@
     "proofPasskey": "Fes servir la teva passkey.",
     "proofPassword": "Escriu la contrasenya de la verificació en dos passos.",
     "away": {
-      "title": "Amb l’app tancada",
-      "row": "Avisos en aquest mòbil",
-      "off": "Ara mateix no arriben. S’activen en un minut.",
-      "on": "Activats. Només diuen que hi ha alguna cosa nova, mai què ni de qui.",
-      "turnOn": "Activar",
-      "turnOff": "Treure",
-      "sheet": "Activar els avisos",
-      "intro": "Els avisos arriben a través d’una pàgina que s’afegeix a la pantalla d’inici de l’iPhone.",
-      "step1": "Toca «Obrir la pàgina».",
-      "step2": "Al navegador, toca compartir i tria «Afegir a la pantalla d’inici»; si no surt, toca abans «Més». Als iPhone més nous, compartir és al menú «···».",
-      "step3": "Torna a la pantalla d’inici, obre «Avisos» i toca «Activar avisos».",
-      "code": "Si la pàgina et demana un codi, és aquest. Val mitja hora.",
-      "copy": "Copiar el codi",
-      "open": "Obrir la pàgina",
-      "failed": "No s’ha pogut. Comprova la connexió i torna-ho a provar."
+      "title": "En aquest mòbil",
+      "row": "Notificacions",
+      "off": "LUMEN no et pot avisar amb l’app tancada.",
+      "collects": "Amb l’app tancada, l’iPhone mira de tant en tant si hi ha alguna cosa nova i t’avisa. Pot trigar, i si treus LUMEN de les apps obertes no avisa fins que hi tornis a entrar.",
+      "checked": "Última vegada que ho va mirar: {{when}}.",
+      "reminders": "Permeses. Amb l’app tancada, de moment només arriben els recordatoris."
     }
   },
   "messages": {

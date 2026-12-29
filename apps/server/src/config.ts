@@ -47,7 +47,7 @@ export const EnvSchema = z.object({
   TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
   /** Carpeta con la app compilada para el navegador. Vacío = el servidor solo es la API. */
   WEB_DIR: z.string().optional(),
-  /** Dirección pública del servidor: con ella y `WEB_DIR`, los avisos por la web (D-287). */
+  /** Dirección pública del servidor: con ella y `WEB_DIR`, los avisos del navegador. */
   PUBLIC_URL: z.url({ protocol: /^https$/ }).optional(),
   /** La pone Render sola. */
   RENDER_EXTERNAL_URL: z.string().optional(),

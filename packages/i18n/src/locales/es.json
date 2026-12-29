@@ -677,21 +677,12 @@
     "proofPasskey": "Usa tu passkey.",
     "proofPassword": "Escribe la contraseña de la verificación en dos pasos.",
     "away": {
-      "title": "Con la app cerrada",
-      "row": "Avisos en este móvil",
-      "off": "Ahora mismo no llegan. Se activan en un minuto.",
-      "on": "Activados. Solo dicen que hay algo nuevo, nunca qué ni de quién.",
-      "turnOn": "Activar",
-      "turnOff": "Quitar",
-      "sheet": "Activar los avisos",
-      "intro": "Los avisos llegan a través de una página que se añade a la pantalla de inicio del iPhone.",
-      "step1": "Toca «Abrir la página».",
-      "step2": "En el navegador, toca compartir y elige «Añadir a pantalla de inicio»; si no sale, toca antes «Más». En los iPhone más nuevos, compartir está en el menú «···».",
-      "step3": "Vuelve a la pantalla de inicio, abre «Avisos» y toca «Activar avisos».",
-      "code": "Si la página te pide un código, es este. Vale media hora.",
-      "copy": "Copiar el código",
-      "open": "Abrir la página",
-      "failed": "No se ha podido. Comprueba la conexión y prueba otra vez."
+      "title": "En este móvil",
+      "row": "Notificaciones",
+      "off": "LUMEN no puede avisarte con la app cerrada.",
+      "collects": "Con la app cerrada, el iPhone mira de vez en cuando si hay algo nuevo y te avisa. Puede tardar, y si quitas LUMEN de las apps abiertas no avisa hasta que vuelvas a entrar.",
+      "checked": "Última vez que miró: {{when}}.",
+      "reminders": "Permitidas. Con la app cerrada, de momento solo llegan los recordatorios."
     }
   },
   "messages": {

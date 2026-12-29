@@ -51,9 +51,8 @@ export function encryptPush(text: string, keys: WebPushSubscription['keys']): Bu
 }
 
 /**
- * Avisos por la web (Push API), también en un iPhone sin la cuenta de desarrollador de Apple: basta
- * con la web de avisos en la pantalla de inicio (D-287). La llave sale de la clave maestra, así que
- * no hay nada que configurar ni que guardar.
+ * Avisos del navegador (Push API). La llave sale de la clave maestra, así que no hay nada que
+ * configurar ni que guardar.
  */
 export class WebPushSender implements PushSender {
   /** La mitad pública de la llave: el navegador solo acepta avisos firmados con ella. */
@@ -84,7 +83,10 @@ export class WebPushSender implements PushSender {
     });
   }
 
-  async send({ token: endpoint, webKeys }: PushAddress, push: Push): Promise<PushResult> {
+  async send(
+    { token: endpoint, webKeys }: Pick<PushAddress, 'token' | 'webKeys'>,
+    push: Push,
+  ): Promise<PushResult> {
     if (!webKeys) throw new Error('Ese móvil no recibe avisos por la web');
     const response = await this.fetcher(endpoint, {
       method: 'POST',
