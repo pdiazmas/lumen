@@ -332,6 +332,53 @@
     "confirmUseLast": "Ja t’hem enviat uns quants codis. Escriu l’últim: encara val.",
     "confirmNoMore": "Ja t’hem enviat uns quants codis i ara no en podem enviar cap més."
   },
+  "approve": {
+    "title": "Aprova des d’aquest mòbil",
+    "sub": "Entrar en un navegador i confirmar canvis",
+    "onlyPhone": "Això es fa a l’app del mòbil: Configuració › Seguretat › Aprova des d’aquest mòbil.",
+    "nothing": "No hi ha res per aprovar.",
+    "link": "Entra en un navegador",
+    "linkIntro": "A l’ordinador, obre LUMEN, toca «Entra» i després «Entra amb el teu mòbil». Escaneja el codi que hi surt o escriu-lo aquí.",
+    "scan": "Escaneja el codi",
+    "code": "Codi del navegador",
+    "notOurs": "Aquest codi no és de LUMEN. Escaneja el que surt a «Entra amb el teu mòbil».",
+    "codeGone": "Aquest codi no existeix o ha caducat. Demana’n un altre al navegador.",
+    "warnTitle": "Ets tu qui hi ha al davant?",
+    "warnText": "Qui tingui aquest navegador entrarà al teu compte. Si t’han enviat aquest codi per missatge o per telèfon, és un frau: cancel·la.",
+    "withChats": "Emporta’t també els meus xats",
+    "withChatsHelp": "Es fa una còpia xifrada i només aquest navegador en rep la clau.",
+    "withoutChats": "Els xats anteriors no passen al navegador. Per emportar-te’ls, escaneja el codi en comptes d’escriure’l, o recupera-hi la teva còpia.",
+    "foreignBackup": "La teva còpia dels xats és d’un altre mòbil i no l’hem tocada. Pots deixar entrar el navegador sense els xats anteriors.",
+    "letIn": "Deixa’l entrar",
+    "askedText": "Si has estat tu, escriu el número que veus en aquest navegador.",
+    "number": "Número del navegador",
+    "approve": "Aprova",
+    "notMe": "No he estat jo",
+    "wrongNumber": "Aquest no és el número. La petició queda rebutjada: demana’n una altra al navegador.",
+    "gone": "Aquesta petició ja no val. Demana’n una altra al navegador.",
+    "kind": {
+      "login": "Entrar a «{{device}}»",
+      "second_factor": "Entrar a «{{device}}» sense la contrasenya",
+      "confirm": "Confirmar un canvi des de «{{device}}»"
+    },
+    "done": {
+      "linked": "Fet: aquest navegador ja és dins.",
+      "approved": "Aprovat.",
+      "rejected": "Rebutjat. Si no havies demanat res, canvia la teva contrasenya de dos passos i mira les teves sessions."
+    },
+    "fromPhone": "Aprova des del teu mòbil",
+    "typeNumber": "Escriu aquest número al teu mòbil:",
+    "where": "Obre LUMEN al mòbil i ves a Configuració › Seguretat › Aprova des d’aquest mòbil.",
+    "noPhone": "Ara mateix no es pot aprovar des d’un mòbil. Fes servir l’altra opció.",
+    "denied": "S’ha rebutjat des del mòbil.",
+    "expired": "Ha caducat. Demana’n un altre.",
+    "failed": "No s’ha pogut acabar. Torna-ho a provar.",
+    "enterTitle": "Entra amb el teu mòbil",
+    "enterIntro": "Obre LUMEN al mòbil, ves a Configuració › Seguretat › Aprova des d’aquest mòbil i escaneja aquest codi.",
+    "qrLabel": "Codi QR per entrar amb el teu mòbil",
+    "orType": "Si no el pots escanejar, escriu:",
+    "newCode": "Demana un altre codi"
+  },
   "kyc": {
     "unfinished": "No consta que l’hagis acabat. Pots continuar quan vulguis; si ja l’has acabat, el resultat triga uns minuts.",
     "title": "Verifica la teva identitat",
@@ -2197,7 +2244,9 @@
       "shopDispatchSub_other": "Envia-les o digues que no pots",
       "shopReturnAskedSub": "Espera a rebre-la abans de tornar els diners",
       "shopReturnComing": "Una comanda ve de tornada",
-      "shopReturnComingSub": "Quan t’arribi, torna els diners"
+      "shopReturnComingSub": "Quan t’arribi, torna els diners",
+      "approval": "Aprova el que demana «{{device}}»",
+      "approvalSub": "Si no has estat tu, rebutja-ho"
     },
     "home": {
       "moneyRequests_one": "1 petició de diners",

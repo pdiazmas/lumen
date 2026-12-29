@@ -332,6 +332,53 @@
     "confirmUseLast": "We’ve already sent you several codes. Enter the last one: it still works.",
     "confirmNoMore": "We’ve already sent you several codes and can’t send another right now."
   },
+  "approve": {
+    "title": "Approve from this phone",
+    "sub": "Sign in to a browser and confirm changes",
+    "onlyPhone": "This is done in the phone app: Settings › Security › Approve from this phone.",
+    "nothing": "Nothing to approve.",
+    "link": "Sign in to a browser",
+    "linkIntro": "On your computer, open LUMEN, tap “Sign in” and then “Sign in with your phone”. Scan the code shown there or type it here.",
+    "scan": "Scan the code",
+    "code": "Browser code",
+    "notOurs": "That isn’t a LUMEN code. Scan the one shown in “Sign in with your phone”.",
+    "codeGone": "That code doesn’t exist or has expired. Get another one in the browser.",
+    "warnTitle": "Is it you in front of it?",
+    "warnText": "Whoever has that browser will be signed in to your account. If someone sent you this code by message or phone, it’s a scam: cancel.",
+    "withChats": "Bring my chats too",
+    "withChatsHelp": "An encrypted backup is made and only that browser gets the key.",
+    "withoutChats": "Earlier chats won’t move to the browser. To bring them, scan the code instead of typing it, or restore your backup there.",
+    "foreignBackup": "Your chat backup belongs to another phone and we haven’t touched it. You can let the browser in without your earlier chats.",
+    "letIn": "Let it in",
+    "askedText": "If it was you, type the number you see in that browser.",
+    "number": "Browser number",
+    "approve": "Approve",
+    "notMe": "It wasn’t me",
+    "wrongNumber": "That isn’t the number. The request has been rejected: ask again in the browser.",
+    "gone": "This request is no longer valid. Ask again in the browser.",
+    "kind": {
+      "login": "Sign in to “{{device}}”",
+      "second_factor": "Sign in to “{{device}}” without the password",
+      "confirm": "Confirm a change from “{{device}}”"
+    },
+    "done": {
+      "linked": "Done: that browser is now signed in.",
+      "approved": "Approved.",
+      "rejected": "Rejected. If you hadn’t asked for anything, change your two-step password and check your sessions."
+    },
+    "fromPhone": "Approve from your phone",
+    "typeNumber": "Type this number on your phone:",
+    "where": "Open LUMEN on your phone and go to Settings › Security › Approve from this phone.",
+    "noPhone": "It can’t be approved from a phone right now. Use the other option.",
+    "denied": "It was rejected from the phone.",
+    "expired": "It has expired. Get another one.",
+    "failed": "It couldn’t be completed. Try again.",
+    "enterTitle": "Sign in with your phone",
+    "enterIntro": "Open LUMEN on your phone, go to Settings › Security › Approve from this phone and scan this code.",
+    "qrLabel": "QR code to sign in with your phone",
+    "orType": "If you can’t scan it, type:",
+    "newCode": "Get another code"
+  },
   "kyc": {
     "unfinished": "It doesn’t look finished. You can continue whenever you like; if you have finished, the result takes a few minutes.",
     "title": "Verify your identity",
@@ -2197,7 +2244,9 @@
       "shopDispatchSub_other": "Ship them or say you can’t",
       "shopReturnAskedSub": "Wait until you get it before refunding",
       "shopReturnComing": "An order is on its way back",
-      "shopReturnComingSub": "When it arrives, refund the money"
+      "shopReturnComingSub": "When it arrives, refund the money",
+      "approval": "Approve the request from “{{device}}”",
+      "approvalSub": "If it wasn’t you, reject it"
     },
     "home": {
       "moneyRequests_one": "1 money request",

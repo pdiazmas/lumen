@@ -1,6 +1,5 @@
 import {
   LumenError,
-  PUSH_LINK_ALPHABET,
   type Locale,
   type PushLinkClaim,
   type PushLinkCode,
@@ -8,9 +7,9 @@ import {
   type WebPushSubscription,
 } from '@lumen/contracts';
 import { and, eq, gt, isNull, ne } from 'drizzle-orm';
-import { randomInt } from 'node:crypto';
 import { addSeconds, type IdentityContext } from './context';
 import { pushLinks, pushTokens, sessions } from './schema';
+import { linkCode } from './link-code';
 import { digestOf } from './sealing';
 import type { Principal } from './sessions';
 
@@ -39,10 +38,7 @@ export class PushTokenService {
 
   /** Código para que la web de avisos de ese mismo móvil reciba los de esta sesión (D-287). */
   async offer(me: Principal): Promise<PushLinkCode> {
-    const code = Array.from(
-      { length: LINK_LENGTH },
-      () => PUSH_LINK_ALPHABET[randomInt(PUSH_LINK_ALPHABET.length)],
-    ).join('');
+    const code = linkCode(LINK_LENGTH);
     const link = {
       digest: this.digest(code),
       expiresAt: addSeconds(this.ctx.clock.now(), LINK_SECONDS),

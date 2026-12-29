@@ -1,5 +1,6 @@
 import { initCrypto } from '@lumen/crypto';
 import { AccessService } from './access';
+import { ApprovalService } from './approvals';
 import { BlockService } from './blocks';
 import { identityCenterSource } from './center';
 import { ConfirmationService } from './confirmation';
@@ -48,7 +49,8 @@ export async function createIdentity(ctx: IdentityContext) {
   const passkeys = new PasskeyService(ctx);
   const modes = new ModeService(ctx);
   const consents = new ConsentService(ctx);
-  const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys);
+  const approvals = new ApprovalService(ctx);
+  const access = new AccessService(ctx, otp, sessions, secondFactor, passkeys, approvals);
   const directory = new DirectoryService(ctx);
   const plus = new PlusService(ctx);
   const blocks = new BlockService(ctx);
@@ -78,6 +80,8 @@ export async function createIdentity(ctx: IdentityContext) {
       secondFactor,
     ),
     access,
+    /** Aprobar desde el móvil lo que pide un navegador (D-290). */
+    approvals,
     blocks,
     directory,
     /** LUMEN Plus por niveles (NUC-21). */

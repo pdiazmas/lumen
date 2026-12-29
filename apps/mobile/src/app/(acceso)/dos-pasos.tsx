@@ -2,9 +2,11 @@ import { Button, Text, TextField } from '@lumen/ui';
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { askPhone } from '@/api/approvals';
 import { completeSignIn } from '@/api/completeSignIn';
 import { authApi } from '@/api/identity';
 import { useAction } from '@/api/useAction';
+import { PhoneApproval } from '@/features/access/PhoneApproval';
 import { AuthScreen } from '@/shell/AuthScreen';
 import { useAccessFlow } from '@/state/accessFlow';
 
@@ -54,6 +56,12 @@ export default function DosPasosEntrar() {
           {t('auth.hintIs', { hint: pending.hint })}
         </Text>
       ) : null}
+      <PhoneApproval
+        ask={() => askPhone.secondFactor(pending.id)}
+        onApproved={async ({ result }) => {
+          if (result) await completeSignIn(result);
+        }}
+      />
       {errorCode === 'CHALLENGE_EXPIRED' ? (
         <Button
           label={t('auth.startAgain')}
