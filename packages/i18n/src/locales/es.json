@@ -331,6 +331,7 @@
     "confirmNoMore": "Ya te hemos enviado varios códigos y ahora no podemos mandar otro."
   },
   "kyc": {
+    "unfinished": "No consta que la hayas terminado. Puedes seguir cuando quieras; si ya la has acabado, el resultado tarda unos minutos.",
     "title": "Verifica tu identidad",
     "intro": "Necesaria para {{pillars}}. Tarda unos dos minutos.",
     "doc": "Tu DNI o NIE",

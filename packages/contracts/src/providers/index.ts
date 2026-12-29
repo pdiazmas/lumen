@@ -9,11 +9,20 @@ import type { OpenedMedia } from '../storage';
 
 export type VerificationStatus = 'pending' | 'approved' | 'rejected' | 'needs_review';
 
+/** Lo que dice el proveedor. `pending`: sin terminar; `abandoned`: ya no se terminará. */
+export interface VerificationOutcome {
+  status: VerificationStatus | 'abandoned';
+  isAdult: boolean | null;
+}
+
 export interface IdentityVerifier {
-  /** Inicia la verificación (documento + selfie) de un usuario (NUC-05). */
-  start(userRef: string): Promise<{ sessionId: string }>;
+  /**
+   * Inicia la verificación (documento + selfie) de un usuario (NUC-05). Con `url`, se hace en esa
+   * página del proveedor; sin ella, es la simulada. Puede devolver una sin terminar de antes.
+   */
+  start(userRef: string): Promise<{ sessionId: string; url?: string }>;
   /** Resultado: solo devuelve si es mayor de edad y el estado, nunca el documento (NUC-06, SEC-15). */
-  result(sessionId: string): Promise<{ status: VerificationStatus; isAdult: boolean | null }>;
+  result(sessionId: string): Promise<VerificationOutcome>;
   /** Comprobaciones de una sesión en revisión manual, para el personal (TRV-22). */
   checks(sessionId: string): Promise<VerificationChecks>;
 }

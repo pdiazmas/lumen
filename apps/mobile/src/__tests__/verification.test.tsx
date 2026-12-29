@@ -1,8 +1,11 @@
 import type { VerificationState } from '@lumen/contracts';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, signedIn, TEST_ACCOUNT } from '@/testing/router';
+import { openAuthSessionAsync } from 'expo-web-browser';
 import { verificationExit } from '@/features/kyc/exit';
 import { useSession } from '@/state/session';
+
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(async () => ({})) }));
 
 const SESSION_ID = 'sesion-kyc-0123456789';
 
@@ -47,6 +50,20 @@ describe('Verificación de identidad (NUC-05, NUC-06)', () => {
       '/v1/account',
       '/v1/account',
     ]);
+  });
+
+  test('con un proveedor real se hace en su página, sin cámara propia', async () => {
+    const verified = { ...TEST_ACCOUNT, verified: true, verification: 'approved' };
+    const url = 'https://verify.ejemplo/abc';
+    mockServer({
+      '/v1/identity-verification': [{ sessionId: SESSION_ID, url }],
+      [`/v1/identity-verification/${SESSION_ID}/complete`]: [{ verification: 'approved' }],
+      '/v1/account': [verified, verified],
+    });
+    await renderRouter(routes(), { initialUrl: '/verificacion' });
+    await fireEvent.press(screen.getByRole('button', { name: 'Empezar' }));
+    expect(await screen.findByText('Identidad verificada')).toBeTruthy();
+    expect(openAuthSessionAsync).toHaveBeenCalledWith(url, 'lumen://verificacion');
   });
 
   test('un menor de edad no queda verificado', async () => {

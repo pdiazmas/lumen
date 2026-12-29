@@ -131,7 +131,10 @@ export const EnvSchema = z.object({
   SMS_PREFIXES: z.string().default('+34'),
   /** Clave para leer el buzón simulado de SMS y emails. Obligatoria en `preview`. */
   DEV_OUTBOX_KEY: z.string().min(24).optional(),
-  /** Resultado del proveedor de verificación simulado. */
+  /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
+  DIDIT_API_KEY: credential.optional(),
+  DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
+  /** Resultado del proveedor de verificación simulado, si no hay uno real. */
   KYC_FAKE_OUTCOME: z
     .enum(['approved', 'rejected', 'needs_review', 'underage'])
     .default('approved'),
@@ -160,6 +163,8 @@ export interface AppConfig {
     databaseUrl: string;
     masterKey: Uint8Array;
     webauthn: { rpId: string; rpName: string; origins: string[] };
+    /** Sin él, la verificación es simulada. */
+    didit?: DiditConfig;
     fakeKycOutcome: 'approved' | 'rejected' | 'needs_review' | 'underage';
     /** Recuperar la cuenta con el documento: solo en desarrollo mientras la verificación sea simulada. */
     recoveryOpen: boolean;
@@ -219,6 +224,11 @@ export interface S3Config {
   secretAccessKey: string;
 }
 
+export interface DiditConfig {
+  apiKey: string;
+  workflowId: string;
+}
+
 type EnvValues = z.infer<typeof EnvSchema>;
 
 /** ¿Está en internet, delante de personas? */
@@ -253,6 +263,11 @@ function s3Config(e: EnvValues): S3Config | undefined {
     accessKeyId: e.S3_ACCESS_KEY,
     secretAccessKey: e.S3_SECRET_KEY,
   };
+}
+
+function diditConfig(e: EnvValues): DiditConfig | undefined {
+  if (!complete(e, 'verificar identidades', 'DIDIT_API_KEY', 'DIDIT_WORKFLOW_ID')) return undefined;
+  return { apiKey: e.DIDIT_API_KEY, workflowId: e.DIDIT_WORKFLOW_ID };
 }
 
 function emailConfig(e: EnvValues): EmailConfig | undefined {
@@ -304,6 +319,7 @@ function identityConfig(e: EnvValues): AppConfig['identity'] {
     databaseUrl: e.IDENTITY_DATABASE_URL,
     masterKey: masterKey('IDENTITY_MASTER_KEY', e.IDENTITY_MASTER_KEY),
     webauthn: { rpId: e.WEBAUTHN_RP_ID, rpName: 'LUMEN', origins: list(e.WEBAUTHN_ORIGINS) },
+    didit: diditConfig(e),
     fakeKycOutcome: e.KYC_FAKE_OUTCOME,
     recoveryOpen: !hosted(e),
   };

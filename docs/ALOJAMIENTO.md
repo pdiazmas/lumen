@@ -202,6 +202,20 @@ verdad y la app ofrece solo los canales que envían (D-149). Se ponen en el pane
   nombre en el registro de la CNMC. Solo se envía a `SMS_PREFIXES` (por defecto `+34`), para que nadie
   gaste saldo con números de tarificación cara de otros países.
 
+## Verificar identidades de verdad
+
+Sin proveedor la verificación es simulada y la edición de producción no arranca (D-283). Está hecha la
+conexión con [Didit](https://docs.didit.me/getting-started/pricing): el documento y la cara se enseñan
+en su página y a LUMEN solo llega si la persona es mayor de edad.
+
+- Coste en diciembre de 2026: 0,33 $ por comprobación completa, con 10 $ al mes de regalo (unas 30
+  comprobaciones) si la cuenta se abre con un correo de empresa.
+- Pasos: crear la cuenta y un flujo de documento, prueba de vida y parecido con edad mínima de 18,
+  poner la conservación de datos en lo mínimo y copiar la clave y el flujo en `DIDIT_API_KEY` y
+  `DIDIT_WORKFLOW_ID`, los dos a la vez. Antes, probarlo con su entorno de pruebas, que es gratis.
+- Falta antes de abrir al público: firmar su contrato de encargado del tratamiento y nombrarlo en la
+  política de privacidad.
+
 ## Entrar
 
 Mientras un canal no tenga proveedor, el código de acceso está en `https://DOMINIO/v1/dev/outbox`. El navegador pide usuario (cualquiera) y

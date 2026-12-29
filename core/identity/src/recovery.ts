@@ -71,7 +71,7 @@ export class RecoveryService {
     // Sin cuenta que recuperar se abre igualmente una verificación, que no se guarda: la respuesta
     // tiene la misma forma y no dice si el nombre de usuario existe.
     if (account?.verification !== 'approved')
-      return { recoveryId, ...(await this.ctx.verifier.start(randomToken(16))) };
+      return { recoveryId, sessionId: (await this.ctx.verifier.start(randomToken(16))).sessionId };
 
     const { sessionId } = await this.ctx.verifier.start(account.id);
     await this.ctx.db.insert(recoveries).values({

@@ -1,4 +1,8 @@
-import { EnableSecondFactorRequestSchema, type UnfreezeRequest } from '@lumen/contracts';
+import {
+  EnableSecondFactorRequestSchema,
+  type UnfreezeRequest,
+  type VerificationState,
+} from '@lumen/contracts';
 import { Button, EmptyState, StatusText, Text, TextField } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -13,6 +17,7 @@ import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { CheckAgain } from '@/features/access/CheckAgain';
 import { CaptureFlow } from '@/features/kyc/CaptureFlow';
+import { verifyAtProvider } from '@/features/kyc/providerPage';
 import { BackButton } from '@/shell/BackButton';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { Screen, ScreenHeader } from '@/shell/Screen';
@@ -33,8 +38,7 @@ export default function Reactivar() {
   const [review, setReview] = useState<'none' | 'waiting' | 'rejected'>('none');
 
   /** También vale si dice que es menor: reactivada, puede llevarse o borrar sus datos. */
-  const check = useCallback(async (sessionId: string) => {
-    const { verification } = await accountApi.completeVerification(sessionId);
+  const settle = useCallback(async (sessionId: string, verification: VerificationState) => {
     if (verification === 'pending') {
       await pendingSelfie.save({ sessionId });
       return setReview('waiting');
@@ -43,7 +47,15 @@ export default function Reactivar() {
     setReview(verification === 'rejected' ? 'rejected' : 'none');
     if (verification !== 'rejected') setSelfie(sessionId);
   }, []);
-  const takeSelfie = async () => check((await accountApi.startVerification()).sessionId);
+  const check = useCallback(
+    async (sessionId: string) =>
+      settle(sessionId, (await accountApi.completeVerification(sessionId)).verification),
+    [settle],
+  );
+  const takeSelfie = async () => {
+    const { sessionId, url } = await accountApi.startVerification();
+    return url ? settle(sessionId, await verifyAtProvider(url, sessionId)) : check(sessionId);
+  };
   /** Si ya hay uno esperando a una persona, se mira cómo va antes de pedir otro. */
   const resume = useCallback(async () => {
     const saved = await pendingSelfie.load();

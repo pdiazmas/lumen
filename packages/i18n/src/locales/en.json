@@ -331,6 +331,7 @@
     "confirmNoMore": "We’ve already sent you several codes and can’t send another right now."
   },
   "kyc": {
+    "unfinished": "It doesn’t look finished. You can continue whenever you like; if you have finished, the result takes a few minutes.",
     "title": "Verify your identity",
     "intro": "Required for {{pillars}}. Takes about two minutes.",
     "doc": "Your Spanish ID (DNI or NIE)",

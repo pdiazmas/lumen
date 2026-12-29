@@ -190,6 +190,15 @@ async function main() {
       ['pruebas de Social', async () => social?.safety.purgeExpired(holding)],
       ['pruebas de la Tienda', async () => tienda?.moderation.purgeExpired(holding)],
       ['avisos de contenido', async () => moderation?.retention.purgeExpired()],
+      [
+        'verificaciones a medias',
+        async () => {
+          // La simulada contesta siempre, también por quien no llegó a hacerla.
+          if (!identity || !config.identity?.didit) return;
+          for (const accountId of await identity.verification.settle())
+            await citas?.plans.change(accountId, { plan: 'gratis' });
+        },
+      ],
       ['fotos por revisar', async () => moderation?.media.run()],
       ['menores', async () => moderation?.intake.minors((await identity?.staff.underage()) ?? [])],
       ['soporte sin cuenta', async () => support?.cases.purgeExpired()],

@@ -331,6 +331,7 @@
     "confirmNoMore": "Ja t’hem enviat uns quants codis i ara no en podem enviar cap més."
   },
   "kyc": {
+    "unfinished": "No consta que l’hagis acabat. Pots continuar quan vulguis; si ja l’has acabat, el resultat triga uns minuts.",
     "title": "Verifica la teva identitat",
     "intro": "Necessària per a {{pillars}}. Triga uns dos minuts.",
     "doc": "El teu DNI o NIE",
