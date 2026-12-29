@@ -33,7 +33,9 @@ function read(body: Buffer): unknown {
     Buffer.from(
       hkdfSync('sha256', Buffer.from(secret), salt, `Content-Encoding: ${info}\0`, bytes),
     );
-  const decipher = createDecipheriv('aes-128-gcm', part('aes128gcm', 16), part('nonce', 12));
+  const decipher = createDecipheriv('aes-128-gcm', part('aes128gcm', 16), part('nonce', 12), {
+    authTagLength: 16,
+  });
   decipher.setAuthTag(body.subarray(-16));
   const text = Buffer.concat([decipher.update(body.subarray(21 + length, -16)), decipher.final()]);
   expect(text.at(-1)).toBe(2);
