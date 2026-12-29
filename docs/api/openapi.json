@@ -49207,6 +49207,177 @@
         }
       }
     },
+    "/v1/events/crash": {
+      "post": {
+        "summary": "Fallo de la app (se descarta sin consentimiento de analítica)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^\\w{1,60}$"
+                  },
+                  "screen": {
+                    "type": "string",
+                    "pattern": "^[\\w()[\\]/.-]{0,120}$",
+                    "default": ""
+                  },
+                  "fatal": {
+                    "type": "boolean"
+                  },
+                  "platform": {
+                    "type": "string",
+                    "enum": [
+                      "ios",
+                      "android",
+                      "web"
+                    ]
+                  },
+                  "contract": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  },
+                  "frames": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[\\w$.<>[\\]()/@: -]{1,160}$"
+                    },
+                    "maxItems": 5
+                  }
+                },
+                "required": [
+                  "kind",
+                  "fatal",
+                  "platform",
+                  "contract",
+                  "frames"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Hecho"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "RECOVERY_CLOSED",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/support/cases": {
       "get": {
         "summary": "Tus casos de soporte",
@@ -52732,6 +52903,62 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "crashes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "pattern": "^\\w{1,60}$"
+                          },
+                          "screen": {
+                            "type": "string",
+                            "pattern": "^[\\w()[\\]/.-]{0,120}$",
+                            "default": ""
+                          },
+                          "fatal": {
+                            "type": "boolean"
+                          },
+                          "platform": {
+                            "type": "string",
+                            "enum": [
+                              "ios",
+                              "android",
+                              "web"
+                            ]
+                          },
+                          "contract": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "frames": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "pattern": "^[\\w$.<>[\\]()/@: -]{1,160}$"
+                            },
+                            "maxItems": 5
+                          },
+                          "day": {
+                            "type": "string"
+                          },
+                          "count": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "fatal",
+                          "platform",
+                          "contract",
+                          "frames",
+                          "day",
+                          "count"
+                        ],
+                        "additionalProperties": false
+                      }
                     }
                   },
                   "required": [
@@ -52740,7 +52967,8 @@
                     "databases",
                     "databaseLimit",
                     "tasks",
-                    "messages"
+                    "messages",
+                    "crashes"
                   ],
                   "additionalProperties": false
                 }

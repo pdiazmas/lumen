@@ -1266,6 +1266,14 @@ describe('sesión y estado (INT-06, INT-12)', () => {
         databaseLimit: 94_371_840,
         tasks: [outcome('pagos programados', failing)],
         messages: [outcome('email', false)],
+        crashes: failing
+          ? [
+              {
+                ...{ day: '2026-12-29', kind: 'TypeError', screen: 'mensajes/[id]', fatal: true },
+                ...{ platform: 'ios', contract: 1, frames: ['pintar main.jsbundle:1:2'], count: 3 },
+              },
+            ]
+          : [],
       },
     });
     mockApi({
@@ -1281,6 +1289,7 @@ describe('sesión y estado (INT-06, INT-12)', () => {
     expect(screen.getByText('9 MB')).toBeTruthy();
     expect(screen.getByText('Entre todas ocupan 9 MB de 90 MB (10 %).')).toBeTruthy();
     expect(within(screen.getByText('Correo').closest('tr')!).getByText('Bien')).toBeTruthy();
+    expect(within(screen.getByText('mensajes/[id]').closest('tr')!).getByText('3')).toBeTruthy();
     cleanup();
     as('seguridad', <ServiceStatus />);
     expect(await screen.findByText('Funcionando')).toBeTruthy();

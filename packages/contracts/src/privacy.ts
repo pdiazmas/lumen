@@ -102,7 +102,8 @@ export const CROSSING_PURPOSES = ['cross_orders_food'] as const satisfies readon
 
 /** Versión vigente del texto de cada finalidad. Si cambia, la respuesta anterior deja de valer. */
 export const CONSENT_VERSIONS: Record<ConsentPurpose, string> = {
-  analytics: '2026-12',
+  // Desde esta versión también cubre los fallos de la app.
+  analytics: '2026-12-29',
   ads: '2026-12',
   news: '2026-12',
   cross_contacts_dating: '2026-12',

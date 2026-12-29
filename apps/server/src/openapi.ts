@@ -23,6 +23,7 @@ import {
   PlanChangeSchema,
   PlusStatusSchema,
   AnalyticsBatchSchema,
+  CrashReportSchema,
   AnalyticsCountSchema,
   PlusSubscribeSchema,
   InvitationsSchema,
@@ -673,6 +674,13 @@ const ANALYTICS_ROUTES: Route[] = [
     path: '/v1/events',
     summary: 'Eventos de uso (se descartan sin consentimiento de analítica)',
     body: AnalyticsBatchSchema,
+    auth: true,
+  },
+  {
+    method: 'post',
+    path: '/v1/events/crash',
+    summary: 'Fallo de la app (se descarta sin consentimiento de analítica)',
+    body: CrashReportSchema,
     auth: true,
   },
 ];

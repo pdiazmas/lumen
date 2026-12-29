@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CrashCountSchema } from './analytics';
 import { IdSchema, IsoDateTimeSchema, visibleText } from './common';
 import { VerificationStateSchema } from './identity';
 import { PillarSchema } from './pillars';
@@ -286,6 +287,8 @@ export const ServiceStatusSchema = z
     tasks: z.array(OutcomeSchema),
     /** Correo y SMS; vacío si van al buzón simulado. */
     messages: z.array(OutcomeSchema),
+    /** Fallos de la app de los últimos 7 días. */
+    crashes: z.array(CrashCountSchema),
   })
   .strict();
 export type ServiceStatus = z.infer<typeof ServiceStatusSchema>;
