@@ -678,6 +678,9 @@
     "proofPassword": "Escribe la contraseña de la verificación en dos pasos.",
     "away": {
       "title": "En este móvil",
+      "offer": "¿Te avisamos cuando te escriban?",
+      "offerText": "Ahora mismo LUMEN no puede avisarte con la app cerrada. Puedes cambiarlo cuando quieras en Ajustes, Notificaciones.",
+      "allow": "Activar avisos",
       "row": "Notificaciones",
       "off": "LUMEN no puede avisarte con la app cerrada.",
       "collects": "Con la app cerrada, el iPhone mira de vez en cuando si hay algo nuevo y te avisa. Puede tardar, y si quitas LUMEN de las apps abiertas no avisa hasta que vuelvas a entrar.",

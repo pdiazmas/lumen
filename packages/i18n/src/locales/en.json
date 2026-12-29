@@ -678,6 +678,9 @@
     "proofPassword": "Enter your two-step verification password.",
     "away": {
       "title": "On this phone",
+      "offer": "Want to know when someone messages you?",
+      "offerText": "Right now LUMEN can’t notify you when the app is closed. You can change this any time in Settings, Notifications.",
+      "allow": "Turn on notifications",
       "row": "Notifications",
       "off": "LUMEN can’t notify you when the app is closed.",
       "collects": "With the app closed, your iPhone checks for anything new from time to time and notifies you. It may take a while, and if you swipe LUMEN away it won’t notify you until you open it again.",

@@ -678,6 +678,9 @@
     "proofPassword": "Escriu la contrasenya de la verificació en dos passos.",
     "away": {
       "title": "En aquest mòbil",
+      "offer": "T’avisem quan t’escriguin?",
+      "offerText": "Ara mateix LUMEN no et pot avisar amb l’app tancada. Ho pots canviar quan vulguis a Configuració, Notificacions.",
+      "allow": "Activa els avisos",
       "row": "Notificacions",
       "off": "LUMEN no et pot avisar amb l’app tancada.",
       "collects": "Amb l’app tancada, l’iPhone mira de tant en tant si hi ha alguna cosa nova i t’avisa. Pot trigar, i si treus LUMEN de les apps obertes no avisa fins que hi tornis a entrar.",
