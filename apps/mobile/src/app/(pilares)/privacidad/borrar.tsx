@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { ApiError } from '@/api/client';
 import { privacyApi } from '@/api/privacy';
 import { useMessaging } from '@/messaging/state';
-import { compiledPillars } from '@/pillars/registry';
+import { hasPlans, compiledPillars } from '@/pillars/registry';
 import TrabajoBeforeLeaving from '@/pillars/trabajo/BeforeLeaving';
 import { BackButton } from '@/shell/BackButton';
 import { ListSection } from '@/shell/ListSection';
@@ -75,7 +75,7 @@ export default function BorrarCuenta() {
         title={t('privacy.deleteWarn')}
         text={t('privacy.deleteWarnText')}
       />
-      <Text tone="inkMuted">{t('privacy.deleteSubscriptions')}</Text>
+      {hasPlans() ? <Text tone="inkMuted">{t('privacy.deleteSubscriptions')}</Text> : null}
       {closed ? (
         <SecurityAlert
           tone="warning"

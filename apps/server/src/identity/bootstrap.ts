@@ -1,4 +1,4 @@
-import { FakeStoreBilling } from '@lumen/contracts';
+import { FakeStoreBilling, sellsPlans } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import {
   createIdentity,
@@ -54,7 +54,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
     verifier: new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     recoveryOpen: config.identity.recoveryOpen,
     webauthn: config.identity.webauthn,
-    billing: new FakeStoreBilling(),
+    billing: sellsPlans(config.pillars) ? new FakeStoreBilling() : null,
   });
   return { identity, devOutbox, sender, close };
 }

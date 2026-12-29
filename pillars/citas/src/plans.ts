@@ -18,6 +18,9 @@ import { plans } from './schema';
 const LEFT_MS = 365 * 24 * 3600_000;
 const active = isNull(plans.leftAt);
 
+/** Lo que tiene todo el mundo si no se vende ningún plan (D-282). */
+const OPEN_PLAN: DatingPlan = 'plus';
+
 const RANK: Record<DatingPlan, number> = { gratis: 0, plus: 1, premium: 2 };
 const best = (a: DatingPlan, b: DatingPlan) => (RANK[b] > RANK[a] ? b : a);
 
@@ -36,6 +39,7 @@ export class PlanService {
   async current(
     accountId: string,
   ): Promise<{ plan: DatingPlan; fromPlus: boolean; own: DatingPlan }> {
+    if (!this.ctx.billing) return { plan: OPEN_PLAN, fromPlus: false, own: 'gratis' };
     const [[row], tiers] = await Promise.all([
       this.ctx.db
         .select()
@@ -58,7 +62,7 @@ export class PlanService {
 
   /** Quiénes de la lista tienen un plan con prioridad en Descubrir. */
   async prioritized(ids: string[]): Promise<Set<string>> {
-    if (!ids.length) return new Set();
+    if (!ids.length || !this.ctx.billing) return new Set();
     const [rows, tiers] = await Promise.all([
       this.ctx.db
         .select()

@@ -15,6 +15,7 @@ import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { AppState, Linking } from 'react-native';
+import { compileWith } from '@/testing/pillars';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { render } from '@testing-library/react-native';
 import { ReportSheet } from '@/features/messaging/ReportSheet';
@@ -1095,6 +1096,7 @@ describe('Ajustes, ocultarse, planes y likes recibidos (CIT-09, CIT-28, CIT-30, 
   });
 
   test('sin Plus los likes salen difuminados; la compra simulada de Plus los enseña', async () => {
+    compileWith();
     const blurred = {
       profile: null,
       item: null,
@@ -1555,6 +1557,7 @@ describe('Estados de la cuenta y promesas de la app (auditoría de Citas, ronda 
   });
 
   test('sin perfil se puede dejar el plan que se sigue pagando, y no comprar otro', async () => {
+    compileWith();
     const calls = mockServer({
       '/v1/citas/status': [status({ ownPlan: 'plus', plan: 'plus' }), status(), status()],
       '/v1/citas/plan': [status()],
@@ -2110,6 +2113,7 @@ describe('Producto (auditoría de Citas, ronda 6)', () => {
   });
 
   test('con una medida del equipo no se vende ningún plan (INT-08)', async () => {
+    compileWith();
     mockServer({
       '/v1/citas/status': [
         status({ profile: PROFILE, restricted: true, plan: 'plus', ownPlan: 'plus' }),
@@ -2121,6 +2125,7 @@ describe('Producto (auditoría de Citas, ronda 6)', () => {
   });
 
   test('si el plan ya se compró en otro móvil, no se paga otra vez (INT-11)', async () => {
+    compileWith();
     const calls = mockServer({
       '/v1/citas/status': [
         status({ profile: PROFILE }),

@@ -1,4 +1,4 @@
-import { CROSSING_PURPOSES, MODES, type ModeKey } from '@lumen/contracts';
+import { CROSSING_PURPOSES, MODES, sellsPlans, type ModeKey } from '@lumen/contracts';
 import type { IconName } from '@lumen/ui';
 
 /** Pilares de la app (sin el Panel de empresas, que es web). Orden de la barra inferior (TRV-01). */
@@ -31,6 +31,9 @@ export function compiledPillars(): AppPillar[] {
 export function isCompiled(pillar: AppPillar): boolean {
   return compiledPillars().includes(pillar);
 }
+
+/** Si esta edición vende LUMEN Plus y los planes de Citas (D-282). */
+export const hasPlans = (): boolean => sellsPlans(compiledPillars());
 
 type Crossing = (typeof CROSSING_PURPOSES)[number];
 

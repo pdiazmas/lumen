@@ -41,7 +41,8 @@ export interface IdentityContext {
   recoveryOpen: boolean;
   webauthn: WebAuthnConfig;
   /** Tienda que confirma las compras de LUMEN Plus (simulada mientras no haya tiendas). */
-  billing: StoreBilling;
+  /** `null`: esta edición no vende nada (`sellsPlans`). */
+  billing: StoreBilling | null;
 }
 
 export const addSeconds = (date: Date, seconds: number) =>

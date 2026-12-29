@@ -8,6 +8,7 @@ import {
   noneHeld,
   PEOPLE,
   setupCitasWithPeople,
+  setupDaters,
   profileIdOf,
   discoveredBy,
 } from '../testing';
@@ -283,6 +284,27 @@ describe('Planes y quién te ha dado like (CIT-09, CIT-30)', () => {
     expect((await env.citas.profiles.status(marta)).plan).toBe('plus');
     await env.citas.plans.change(marta, buyPlan('gratis'));
     expect((await env.citas.profiles.status(marta)).plan).toBe('gratis');
+  });
+
+  test('sin planes a la venta, todos ven quién les ha dado like y nadie compra ni pasa delante (D-282)', async () => {
+    const open = await setupDaters(false);
+    try {
+      await open.like(laia, marta, { comment: 'Hola' });
+      const { likes, visible } = await open.citas.matches.received(marta);
+      expect(visible).toBe(true);
+      expect(likes).toMatchObject([{ comment: 'Hola' }]);
+      expect(await open.citas.profiles.status(marta)).toMatchObject({
+        plan: 'plus',
+        ownPlan: 'gratis',
+        planFromPlus: false,
+      });
+      expect((await open.citas.plans.prioritized([marta, laia])).size).toBe(0);
+      await expect(open.citas.plans.change(marta, buyPlan('premium'))).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+    } finally {
+      await open.close();
+    }
   });
 
   test('un plan de pago exige una compra válida y LUMEN Plus da su plan de Citas (NUC-21)', async () => {

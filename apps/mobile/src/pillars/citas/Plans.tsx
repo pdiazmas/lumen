@@ -19,6 +19,7 @@ import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
 import { safetyApi } from '@/api/safety';
 import { citasApi } from './api';
+import { hasPlans } from '@/pillars/registry';
 
 /** Ventajas de cada plan, en el orden en que se enseñan. */
 function usePerks() {
@@ -93,7 +94,7 @@ export default function Plans() {
   const paying = !!data?.ownPlan && data.ownPlan !== 'gratis';
   // Sin perfil, retirado o con una medida del equipo, no se compra nada, pero lo que se paga se puede dejar.
   const usable = canUse(data);
-  if (data && !usable && !paying) return <Redirect href="/citas" />;
+  if (!hasPlans() || (data && !usable && !paying)) return <Redirect href="/citas" />;
   return (
     <Screen
       failed={failed && !data}

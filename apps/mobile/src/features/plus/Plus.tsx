@@ -9,12 +9,12 @@ import {
   type PlusTier,
 } from '@lumen/contracts';
 import { Badge, Button, ListItem, ModeSwitcher, SecurityAlert, Text, space } from '@lumen/ui';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useFocusedResource } from '@/api/useFocusedResource';
-import { compiledPillars } from '@/pillars/registry';
+import { hasPlans, compiledPillars } from '@/pillars/registry';
 import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { BackButton } from '@/shell/BackButton';
@@ -39,6 +39,10 @@ function usePerks(tier: PlusTier) {
 
 /** LUMEN Plus (m-nuc-plus, NUC-21): niveles, ventajas por pilar, prueba gratis y cancelación. */
 export default function Plus() {
+  return hasPlans() ? <Tiers /> : <Redirect href="/inicio" />;
+}
+
+function Tiers() {
   const { t } = useTranslation();
   const euros = useEuros();
   const date = useFormatDate({ day: 'numeric', month: 'short', year: 'numeric' });
