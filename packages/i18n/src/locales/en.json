@@ -686,7 +686,7 @@
       "sheet": "Turn on notifications",
       "intro": "Notifications arrive through a page you add to the iPhone’s Home Screen.",
       "step1": "Tap “Open the page”.",
-      "step2": "In the browser, tap share and choose “Add to Home Screen”. On newer iPhones, share is in the “···” menu.",
+      "step2": "In the browser, tap share and choose “Add to Home Screen”; if you don’t see it, tap “More” first. On newer iPhones, share is in the “···” menu.",
       "step3": "Go back to the Home Screen, open “Avisos” and tap “Turn on notifications”.",
       "code": "If the page asks for a code, this is it. It lasts half an hour.",
       "copy": "Copy the code",
