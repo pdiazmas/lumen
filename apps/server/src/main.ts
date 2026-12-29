@@ -142,6 +142,13 @@ async function main() {
         )
       : undefined;
   if (gate) gate.notices = push;
+  if (push && identity)
+    identity.approvals.onAsked = (accountId) =>
+      void push
+        .tellAccount(accountId)
+        .catch((error: unknown) =>
+          logger.warn({ error: safeError(error) }, 'No ha salido el aviso de algo por aprobar'),
+        );
   if (push && hub) hub.onAway = (sessionId) => void push.message(sessionId);
   const server = await app.listen(config.port, config.host);
   // Un vídeo o una copia de chats con mala red pasa de los 5 minutos que da Node por defecto; lo que

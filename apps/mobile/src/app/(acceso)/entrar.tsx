@@ -1,6 +1,7 @@
 import { Button, Logo, StatusText, Text } from '@lumen/ui';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { Platform } from 'react-native';
 import { completeSignIn } from '@/api/completeSignIn';
 import { authApi } from '@/api/identity';
 import { passkeysSupported, signWithPasskey } from '@/api/passkeys';
@@ -38,6 +39,15 @@ export default function Entrar() {
             block
             onPress={() => router.push('/entrar-con-codigo')}
           />
+          {Platform.OS === 'web' ? (
+            <Button
+              label={t('approve.enterTitle')}
+              icon="movil"
+              variant="secondary"
+              block
+              onPress={() => router.push('/entrar-con-movil')}
+            />
+          ) : null}
           <Button
             label={t('auth.cantSignIn')}
             variant="ghost"

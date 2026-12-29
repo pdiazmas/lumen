@@ -76,8 +76,8 @@ export type WebPushSubscription = z.infer<typeof WebPushSubscriptionSchema>;
 /** Avisos gratis en un iPhone (D-287): `linked` si esta sesión ya tiene una web que los recibe. */
 export const PushLinkSchema = z.object({ available: z.boolean(), linked: z.boolean() }).strict();
 export type PushLink = z.infer<typeof PushLinkSchema>;
-/** Lo que se copia de la app a la web de avisos. Sin letras que se confundan con números. */
-export const PUSH_LINK_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+/** Para los códigos que se copian a mano. Sin letras que se confundan con números. */
+export const LINK_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 export const PushLinkCodeSchema = z
   .object({ code: z.string().regex(/^[2-9A-HJKMNP-Z]{8}$/), expiresAt: IsoDateTimeSchema })
   .strict();

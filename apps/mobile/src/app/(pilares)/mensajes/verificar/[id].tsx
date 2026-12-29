@@ -1,8 +1,6 @@
-import { Button, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Button, SecurityAlert, StatusText, Text } from '@lumen/ui';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { useAction } from '@/api/useAction';
 import { useResource } from '@/api/useResource';
 import { MessagingFallback } from '@/features/messaging/MessagingGate';
@@ -12,7 +10,7 @@ import { usePeerName } from '@/features/messaging/usePeerName';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { useChangedIdentity, useMessaging } from '@/messaging/state';
 import { BackButton } from '@/shell/BackButton';
-import { askPermission } from '@/shell/permission';
+import { QrScanner } from '@/shell/QrScanner';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 
 const QR_SIZE = 220;
@@ -20,29 +18,6 @@ const QR_SIZE = 220;
 /** Las 60 cifras en bloques de cinco, cuatro por línea: caben en un móvil estrecho. */
 const formatDigits = (digits: string) =>
   (digits.match(/.{1,20}/g) ?? []).map((line) => line.match(/.{1,5}/g)!.join(' ')).join('\n');
-
-function Scanner({ onScanned }: { onScanned: (data: string) => void }) {
-  const { t } = useTranslation();
-  const [permission, request] = useCameraPermissions();
-  if (!permission?.granted)
-    return (
-      <View style={{ gap: space[3] }}>
-        <Text tone="inkMuted">{t('messages.cameraPermission')}</Text>
-        <Button
-          label={t('messages.allowCamera')}
-          variant="secondary"
-          onPress={() => void askPermission(request, permission)}
-        />
-      </View>
-    );
-  return (
-    <CameraView
-      style={{ height: QR_SIZE, borderRadius: 12 }}
-      barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-      onBarcodeScanned={({ data }) => onScanned(data)}
-    />
-  );
-}
 
 function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: string }) {
   const { t } = useTranslation();
@@ -83,7 +58,7 @@ function VerifyScreen({ runtime, peerId }: { runtime: MessagingRuntime; peerId: 
     >
       <Text tone="inkMuted">{t('messages.verifyIntro', { name })}</Text>
       {scanning ? (
-        <Scanner onScanned={(code) => void check.run(code)} />
+        <QrScanner onScanned={(code) => void check.run(code)} />
       ) : (
         <QrCode value={safety.scannable} size={QR_SIZE} label={t('messages.qr')} />
       )}

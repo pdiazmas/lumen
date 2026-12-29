@@ -36,6 +36,7 @@ export const IDENTITY_COPY: CopyCoverage = {
     webauthn_challenges: 'retos al azar de las passkeys, que caducan en minutos',
     push_tokens:
       'dirección técnica del móvil en quien reparte los avisos: no dice nada de la persona',
+    approvals: 'permisos pedidos al móvil: caducan a los cinco minutos',
     push_links: 'huella de un código de media hora',
     session_tokens: 'huellas de las llaves de cada sesión: no dicen nada y no deben salir',
     closed_contacts: 'huellas de contactos de cuentas que ya no existen',

@@ -127,6 +127,13 @@
       "when": 1798506671414,
       "tag": "0017_avisos_push",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798508803374,
+      "tag": "0018_aprobar_desde_el_movil",
+      "breakpoints": true
     }
   ]
 }

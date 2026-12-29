@@ -1,5 +1,6 @@
-import type { CenterSource, Notice } from '@lumen/contracts';
+import { noticeOf, type CenterSource, type Notice } from '@lumen/contracts';
 import { and, desc, eq, gt, inArray, notExists } from 'drizzle-orm';
+import { waitingFor } from './approvals';
 import type { IdentityContext } from './context';
 import { recoveries, sessions, verifications } from './schema';
 
@@ -34,7 +35,11 @@ export function identityCenterSource(ctx: IdentityContext): CenterSource {
         .orderBy(desc(sessions.createdAt))
         .limit(SESSIONS_MAX);
       const reviewed = await lastReview(ctx, accountId, window);
+      const asked = await waitingFor(ctx, { accountId, sessionId });
       return [
+        ...asked.map(({ id, deviceName, createdAt }) =>
+          noticeOf('seguridad.approval', id, { at: createdAt, detail: deviceName }),
+        ),
         ...rows.map((r) => ({
           id: `seguridad.session:${r.id}`,
           topic: 'seguridad' as const,

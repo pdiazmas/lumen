@@ -24,6 +24,8 @@ interface BackupSettings {
   auto: boolean;
   /** Se ha enseñado el código, o se ha dicho que ahora no: no se vuelve a avisar. */
   codeSeen?: boolean;
+  /** Ha llegado con la clave de otro móvil: al arrancar se recuperan los chats de su copia (D-290). */
+  restore?: boolean;
 }
 
 /** Una clave que se va al cerrar la pestaña dejaría una copia que nadie puede abrir (D-289). */
@@ -210,7 +212,15 @@ async function isFrom(runtime: MessagingRuntime, plain: Uint8Array): Promise<boo
 
 /** Copia automática diaria: si la última tiene más de un día, se hace otra. */
 export async function backupIfDue(runtime: MessagingRuntime, now = Date.now()): Promise<void> {
-  const { auto } = await loadBackupSettings(runtime.accountId);
+  const { auto, restore } = await loadBackupSettings(runtime.accountId);
+  if (restore) {
+    await restoreBackup(runtime).catch(async (error: unknown) => {
+      // Sin red se repite; una copia que no se abre no se va a abrir después.
+      if (error instanceof ApiError) throw error;
+      await update(runtime.accountId, { restore: false });
+    });
+    return;
+  }
   if (!auto) return;
   const info = await backupApi.info();
   if (!info) {
@@ -244,7 +254,40 @@ export async function restoreBackup(
   if (!plain) throw new WrongBackupCodeError();
   const { history, skipped } = readBackup(plain);
   await runtime.restore(history);
-  await update(accountId, code === undefined ? {} : { key, codeSeen: true });
+  await update(accountId, {
+    restore: false,
+    ...(code === undefined ? {} : { key, codeSeen: true }),
+  });
   await runtime.noteBackup({ at: info.updatedAt, mine: !skipped, opens: true });
   return { restored: history.messages.length, skipped };
+}
+
+/** La copia del servidor no es de este móvil: hacer otra la pisaría. */
+export class ForeignBackupError extends Error {}
+
+const linkContext = 'lumen.link.v1';
+
+/** Clave que el navegador enseña en su QR para que el móvil le pase la de los chats (D-290). */
+export async function newLinkKey(): Promise<string> {
+  await initCrypto();
+  return toHex(generateKey());
+}
+
+/** En el móvil: pone la copia al día y devuelve su clave, cifrada para el navegador que se une. */
+export async function shareBackup(runtime: MessagingRuntime, linkKey: string): Promise<string> {
+  const info = await backupApi.info();
+  if (info && !(await checkBackup(runtime, info)).mine) throw new ForeignBackupError();
+  await backupNow(runtime);
+  const { key } = await loadBackupSettings(runtime.accountId);
+  return packSealed(encrypt(fromHex(linkKey), utf8Encode(key), linkContext));
+}
+
+/** En el navegador: guarda esa clave; los chats se recuperan cuando arranque la mensajería. */
+export async function adoptBackup(
+  accountId: string,
+  sealed: string,
+  linkKey: string,
+): Promise<void> {
+  const key = utf8Decode(decrypt(fromHex(linkKey), unpackSealed(sealed), linkContext));
+  await settingsOf(accountId).save({ key, auto: keyLasts(), codeSeen: true, restore: true });
 }

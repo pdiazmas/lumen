@@ -71,6 +71,12 @@ export class PushNotices {
     }
   }
 
+  /** Algo espera respuesta en los móviles de una cuenta: no puede esperar a la ronda. */
+  async tellAccount(accountId: string): Promise<void> {
+    const targets = await this.identity.pushTokens.targets();
+    for (const target of targets.filter((t) => t.accountId === accountId)) await this.tell(target);
+  }
+
   /** Un aviso por móvil si en el centro hay algo que no ha visto ni se le ha avisado. */
   async sweep(): Promise<void> {
     const recent = this.now().getTime() - MESSAGE_EVERY_MS;

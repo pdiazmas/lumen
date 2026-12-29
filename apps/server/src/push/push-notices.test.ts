@@ -61,6 +61,16 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
   jest.spyOn(Logger.prototype, 'warn').mockImplementation();
   afterAll(() => jest.restoreAllMocks());
 
+  test('lo que espera un permiso avisa ya, solo a los móviles de esa cuenta (D-290)', async () => {
+    const { push, send, add } = setup();
+    add(notice('seguridad', '2026-12-29T10:59:00.000Z'));
+    await push.tellAccount('laia');
+    expect(send).not.toHaveBeenCalled();
+    await push.tellAccount('marta');
+    await push.sweep();
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   test('avisa una vez de lo nuevo, sin decir qué es ni de quién', async () => {
     const { push, send, add } = setup();
     await push.sweep();

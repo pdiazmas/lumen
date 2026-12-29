@@ -2,6 +2,7 @@ import {
   type Locale,
   type NotificationPrefs,
   type WebPushSubscription,
+  APPROVAL_KINDS,
   LOCATION_SHARING,
   MESSAGE_PERMISSIONS,
   MODES,
@@ -366,6 +367,42 @@ export const pushTokens = identity.table('push_tokens', {
 });
 
 /** Códigos para unir la web de avisos a la sesión de un móvil: uno por sesión y de un solo uso. */
+/** Lo que un navegador pide y se aprueba desde el móvil (D-290). */
+export const approvals = identity.table(
+  'approvals',
+  {
+    id: uuid('id').primaryKey(),
+    /** Huella del secreto que tiene quien lo pide: con él recoge la respuesta. */
+    digest: text('digest').notNull().unique(),
+    kind: text('kind', { enum: APPROVAL_KINDS }).notNull(),
+    /** Vacío mientras no se sepa de quién es: al entrar lo pone el móvil que lo aprueba. */
+    accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'cascade' }),
+    /** Al entrar con el móvil, huella del código que se escanea o se escribe. */
+    codeDigest: text('code_digest').unique(),
+    /** El paso intermedio de los dos pasos que se da por bueno. */
+    pendingId: text('pending_id')
+      .unique()
+      .references(() => pendingLogins.id, { onDelete: 'cascade' }),
+    /** La sesión que confirma una acción delicada. */
+    sessionId: uuid('session_id')
+      .unique()
+      .references(() => sessions.id, { onDelete: 'cascade' }),
+    deviceName: text('device_name').notNull(),
+    /** Lo que enseña el navegador y hay que escribir en el móvil. */
+    number: integer('number'),
+    status: text('status', { enum: ['waiting', 'approved', 'denied'] })
+      .notNull()
+      .default('waiting'),
+    approvedBy: uuid('approved_by').references(() => sessions.id, { onDelete: 'cascade' }),
+    sealedChats: text('sealed_chats'),
+    createdAt: ts('created_at').notNull(),
+    expiresAt: ts('expires_at').notNull(),
+  },
+  (t) => [
+    index('approvals_account_idx').on(t.accountId),
+    index('approvals_approved_by_idx').on(t.approvedBy),
+  ],
+);
 export const pushLinks = identity.table('push_links', {
   sessionId: uuid('session_id')
     .primaryKey()

@@ -332,6 +332,53 @@
     "confirmUseLast": "Ya te hemos enviado varios códigos. Escribe el último: todavía vale.",
     "confirmNoMore": "Ya te hemos enviado varios códigos y ahora no podemos mandar otro."
   },
+  "approve": {
+    "title": "Aprobar desde este móvil",
+    "sub": "Entrar en un navegador y confirmar cambios",
+    "onlyPhone": "Esto se hace en la app del móvil: Ajustes › Seguridad › Aprobar desde este móvil.",
+    "nothing": "No hay nada por aprobar.",
+    "link": "Entrar en un navegador",
+    "linkIntro": "En el ordenador, abre LUMEN, toca «Entrar» y después «Entrar con tu móvil». Escanea el código que aparece o escríbelo aquí.",
+    "scan": "Escanear el código",
+    "code": "Código del navegador",
+    "notOurs": "Ese código no es de LUMEN. Escanea el que sale en «Entrar con tu móvil».",
+    "codeGone": "Ese código no existe o ha caducado. Pide otro en el navegador.",
+    "warnTitle": "¿Eres tú quien está delante?",
+    "warnText": "Quien tenga ese navegador entrará en tu cuenta. Si te han mandado este código por mensaje o por teléfono, es un fraude: cancela.",
+    "withChats": "Llevar también mis chats",
+    "withChatsHelp": "Se hace una copia cifrada y solo ese navegador recibe la clave.",
+    "withoutChats": "Los chats anteriores no pasan al navegador. Para llevarlos, escanea el código en vez de escribirlo, o recupera allí tu copia.",
+    "foreignBackup": "Tu copia de los chats es de otro móvil y no la hemos tocado. Puedes dejar entrar al navegador sin los chats anteriores.",
+    "letIn": "Dejar entrar",
+    "askedText": "Si has sido tú, escribe el número que ves en ese navegador.",
+    "number": "Número del navegador",
+    "approve": "Aprobar",
+    "notMe": "No he sido yo",
+    "wrongNumber": "Ese no es el número. La petición queda rechazada: pide otra en el navegador.",
+    "gone": "Esta petición ya no vale. Pide otra en el navegador.",
+    "kind": {
+      "login": "Entrar en «{{device}}»",
+      "second_factor": "Entrar en «{{device}}» sin la contraseña",
+      "confirm": "Confirmar un cambio desde «{{device}}»"
+    },
+    "done": {
+      "linked": "Listo: ese navegador ya está dentro.",
+      "approved": "Aprobado.",
+      "rejected": "Rechazado. Si no habías pedido nada, cambia tu contraseña de dos pasos y mira tus sesiones."
+    },
+    "fromPhone": "Aprobar desde tu móvil",
+    "typeNumber": "Escribe este número en tu móvil:",
+    "where": "Abre LUMEN en el móvil y ve a Ajustes › Seguridad › Aprobar desde este móvil.",
+    "noPhone": "Ahora mismo no se puede aprobar desde un móvil. Usa la otra opción.",
+    "denied": "Se ha rechazado desde el móvil.",
+    "expired": "Ha caducado. Pide otro.",
+    "failed": "No se ha podido terminar. Vuelve a probar.",
+    "enterTitle": "Entrar con tu móvil",
+    "enterIntro": "Abre LUMEN en el móvil, ve a Ajustes › Seguridad › Aprobar desde este móvil y escanea este código.",
+    "qrLabel": "Código QR para entrar con tu móvil",
+    "orType": "Si no puedes escanearlo, escribe:",
+    "newCode": "Pedir otro código"
+  },
   "kyc": {
     "unfinished": "No consta que la hayas terminado. Puedes seguir cuando quieras; si ya la has acabado, el resultado tarda unos minutos.",
     "title": "Verifica tu identidad",
@@ -2197,7 +2244,9 @@
       "shopDispatchSub_other": "Mándalas o di que no puedes",
       "shopReturnAskedSub": "Espera a recibirlo antes de devolver el dinero",
       "shopReturnComing": "Un pedido viene de vuelta",
-      "shopReturnComingSub": "Cuando te llegue, devuelve el dinero"
+      "shopReturnComingSub": "Cuando te llegue, devuelve el dinero",
+      "approval": "Aprueba lo que pide «{{device}}»",
+      "approvalSub": "Si no has sido tú, recházalo"
     },
     "home": {
       "moneyRequests_one": "1 petición de dinero",
