@@ -1,9 +1,17 @@
 import type { ExpoConfig } from 'expo/config';
+import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
 
 const CAMERA_TEXT =
   'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
 const MICROPHONE_TEXT =
   'LUMEN usa el micrófono para tus llamadas y para grabar notas de voz y vídeos que envías.';
+
+/** Sin afinidad de tarea, otra app no puede colarse en la pila de LUMEN y suplantarla (SEC-05). */
+const withoutTaskAffinity: ConfigPlugin = (config) =>
+  withAndroidManifest(config, (edited) => {
+    AndroidConfig.Manifest.getMainActivityOrThrow(edited.modResults).$['android:taskAffinity'] = '';
+    return edited;
+  });
 
 const config: ExpoConfig = {
   name: 'LUMEN',
@@ -34,6 +42,11 @@ const config: ExpoConfig = {
       foregroundImage: './assets/images/android-icon-foreground.png',
     },
     allowBackup: false,
+    // Los añaden las librerías y LUMEN no los usa: dibujar sobre otras apps y cambiar la agenda.
+    blockedPermissions: [
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.WRITE_CONTACTS',
+    ],
   },
   // Los permisos, en el idioma del teléfono.
   locales: { ca: './locales/ca.json', en: './locales/en.json' },
@@ -41,7 +54,8 @@ const config: ExpoConfig = {
   plugins: [
     // Sin mapa de rutas: enseñaría la lista de pantallas de la app a cualquiera (SEG-12).
     ['expo-router', { sitemap: false }],
-    'expo-secure-store',
+    // LUMEN no usa Face ID: sin esto iOS declararía un permiso que nunca pide, y en inglés.
+    ['expo-secure-store', { faceIDPermission: false }],
     'expo-localization',
     // Base de datos local de los chats cifrada con SQLCipher (MSG-01, SEC-16).
     ['expo-sqlite', { useSQLCipher: true }],
@@ -100,4 +114,4 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true, reactCompiler: true },
 };
 
-export default config;
+export default withoutTaskAffinity(config);
