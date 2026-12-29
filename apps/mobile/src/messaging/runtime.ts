@@ -78,7 +78,7 @@ import { CLOCK_TOLERANCE_MS, CROSSED_MS, timeOf, uuidTime } from './times';
 export type { OutgoingFile };
 
 /** Nombre visible de una persona; siempre tiene al menos su @usuario. */
-const nameOf = (p: PublicProfile) => p.displayName ?? `@${p.username}`;
+export const nameOf = (p: PublicProfile) => p.displayName ?? `@${p.username}`;
 
 /** En un grupo, falta aceptar la identidad de algún miembro. */
 const UNTRUSTED = { code: 'UNTRUSTED_IDENTITY' } as const;

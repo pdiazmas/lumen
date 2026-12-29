@@ -7,6 +7,7 @@
 
 mod b64;
 mod error;
+mod notice;
 mod olm;
 pub mod safety;
 pub mod sodium;
@@ -66,6 +67,14 @@ struct InboundInput {
 }
 
 #[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct NoticeInput {
+    key: String,
+    sealed: String,
+    vault: notice::Vault,
+}
+
+#[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct SafetyInput {
     local_name: String,
@@ -106,6 +115,10 @@ pub fn call(method: &str, input: &str) -> Result<String> {
         "session.matches" => {
             let i: MessageInput = parse(input)?;
             json(&serde_json::json!({ "matches": olm::matches(&i.session, &i.body)? }))
+        }
+        "notice.open" => {
+            let i: NoticeInput = parse(input)?;
+            json(&notice::open(&i.key, &i.sealed, &i.vault)?)
         }
         "safety.number" => {
             let i: SafetyInput = parse(input)?;

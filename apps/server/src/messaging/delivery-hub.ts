@@ -1,5 +1,5 @@
 import { StreamClientMessageSchema, type StreamServerMessage } from '@lumen/contracts';
-import type { DeliveryNotifier, Messaging } from '@lumen/messaging';
+import type { AwayMessage, DeliveryNotifier, Messaging } from '@lumen/messaging';
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocketServer, type WebSocket } from 'ws';
 import type { AuthVerifier } from '../security/auth';
@@ -37,12 +37,12 @@ export class DeliveryHub implements DeliveryNotifier {
   private readonly silent = new WeakSet<WebSocket>();
 
   /** Qué hacer con un mensaje para un móvil que no está conectado (NUC-16). */
-  onAway: (sessionId: string) => void = () => undefined;
+  onAway: (message: AwayMessage) => void = () => undefined;
 
-  notify(accountId: string, deviceId: number, sessionId?: string): void {
+  notify(accountId: string, deviceId: number, away?: AwayMessage): void {
     const sockets = this.sockets.get(`${accountId}.${deviceId}`);
     for (const socket of sockets ?? []) this.sendTo(socket, { type: 'envelopes' });
-    if (!sockets?.size && sessionId) this.onAway(sessionId);
+    if (!sockets?.size && away) this.onAway(away);
   }
 
   /**

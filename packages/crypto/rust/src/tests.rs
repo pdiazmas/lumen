@@ -335,3 +335,178 @@ fn un_flujo_cifrado_aqui_se_descifra_y_detecta_cambios() {
     assert!(sodium::equal(b"igual", b"igual") && !sodium::equal(b"igual", b"igua1"));
     assert_eq!(sodium::random_bytes(0), Err(CryptoError::BadInput));
 }
+
+/// Un aviso cerrado como lo cierra el servidor.
+fn seal_notice(key: &[u8], envelope: &Value) -> String {
+    let nonce = [7u8; 24];
+    let text = envelope.to_string();
+    let sealed = sodium::aead_encrypt(key, &nonce, text.as_bytes(), b"lumen-notice").unwrap();
+    crate::b64::encode([&nonce[..], &sealed].concat())
+}
+
+/// Laia escribe a Marta con la app cerrada: su móvil tiene una copia de la sesión y sus chats.
+struct Away {
+    laia: String,
+    marta: String,
+}
+
+impl Away {
+    const KEY: [u8; 32] = [9u8; 32];
+
+    fn new() -> Self {
+        let laia = Device::new();
+        let mut marta = Device::new();
+        let key = marta.publish(1).remove(0);
+        let mut session = laia.open(&marta, &key);
+        let first = encrypt(&mut session, "hola");
+        let inbound = olm(
+            "session.inbound",
+            json!({ "account": marta.account, "body": first["body"] }),
+        );
+        Self {
+            laia: session,
+            marta: inbound["session"].as_str().unwrap().into(),
+        }
+    }
+
+    fn envelope(&mut self, content: Value) -> Value {
+        let mut padded = content.to_string().into_bytes();
+        padded.extend([0x80, 0, 0, 0]);
+        let out = olm(
+            "session.encrypt",
+            json!({ "session": self.laia, "plaintext": crate::b64::encode(padded) }),
+        );
+        self.laia = out["session"].as_str().unwrap().into();
+        json!({ "from": "laia", "device": 1, "type": out["type"], "body": out["body"] })
+    }
+
+    fn open(&self, envelope: &Value) -> Result<Value, CryptoError> {
+        let input = json!({
+            "key": crate::b64::encode(Self::KEY),
+            "sealed": seal_notice(&Self::KEY, envelope),
+            "vault": {
+                "me": "marta",
+                "sessions": { "laia.1": [self.marta] },
+                "chats": {
+                    "social:laia": { "title": "Laia", "href": "/mensajes/laia?modo=social" },
+                    "social:g1": {
+                        "title": "Cena",
+                        "href": "/mensajes/g1?modo=social",
+                        "members": { "marta": null, "laia": "Laia" },
+                    },
+                    "social:g2": { "title": "Otro", "href": "/", "members": { "marta": null } },
+                },
+                "texts": {
+                    "attachment": { "image": "Foto", "file": "Documento" },
+                    "viewOnce": { "image": "Foto · Ver una vez" },
+                    "contact": "Contacto: {name}",
+                    "call": "Llamada",
+                    "videoCall": "Videollamada",
+                },
+            },
+        });
+        call("notice.open", &input.to_string()).map(|out| serde_json::from_str(&out).unwrap())
+    }
+
+    fn body_of(&mut self, content: Value) -> Result<String, CryptoError> {
+        let mut full = json!({ "v": 1, "mode": "social", "from": "laia", "to": "marta" });
+        full.as_object_mut()
+            .unwrap()
+            .extend(content.as_object().unwrap().clone());
+        let envelope = self.envelope(full);
+        self.open(&envelope)
+            .map(|notice| notice["body"].as_str().unwrap().into())
+    }
+}
+
+#[test]
+fn un_aviso_dice_quien_escribe_y_que() {
+    let mut away = Away::new();
+    let text = json!({
+        "v": 1, "kind": "text", "mode": "social", "from": "laia", "to": "marta", "text": "¿Cenamos?",
+    });
+    let envelope = away.envelope(text);
+    let expected =
+        json!({ "title": "Laia", "body": "¿Cenamos?", "href": "/mensajes/laia?modo=social" });
+    assert_eq!(away.open(&envelope), Ok(expected.clone()));
+    // No gasta nada: la app lo recibe después con la misma sesión.
+    assert_eq!(away.open(&envelope), Ok(expected));
+    // Y los siguientes se abren aunque la app siga cerrada.
+    assert_eq!(
+        away.body_of(json!({ "kind": "text", "text": "Venga" })),
+        Ok("Venga".into())
+    );
+}
+
+#[test]
+fn un_aviso_resume_lo_que_no_es_texto() {
+    let mut away = Away::new();
+    let photo = json!({ "type": "image" });
+    for (content, body) in [
+        (
+            json!({ "kind": "text", "groupId": "g1", "text": "yo voy" }),
+            "Laia: yo voy",
+        ),
+        (json!({ "kind": "attachment", "attachment": photo }), "Foto"),
+        (
+            json!({ "kind": "attachment", "attachment": photo, "caption": "La playa" }),
+            "La playa",
+        ),
+        (
+            json!({ "kind": "attachment", "attachment": photo, "caption": "x", "viewOnce": true }),
+            "Foto · Ver una vez",
+        ),
+        (
+            json!({ "kind": "attachment", "attachment": { "type": "file", "name": "a\u{202e}fdp.exe" } }),
+            "afdp.exe",
+        ),
+        (
+            json!({ "kind": "contact", "contact": { "username": "pol" } }),
+            "Contacto: @pol",
+        ),
+        (
+            json!({ "kind": "poll", "poll": { "question": "¿Cuándo?" } }),
+            "📊 ¿Cuándo?",
+        ),
+        (
+            json!({ "kind": "event", "event": { "title": "Cena" } }),
+            "📅 Cena",
+        ),
+        (
+            json!({ "kind": "call", "action": "invite", "video": true }),
+            "Videollamada",
+        ),
+    ] {
+        assert_eq!(away.body_of(content), Ok(body.into()));
+    }
+}
+
+#[test]
+fn un_aviso_que_no_se_reconoce_se_queda_generico() {
+    let mut away = Away::new();
+    let text = |extra: Value| {
+        let mut content = json!({ "kind": "text", "text": "hola" });
+        content
+            .as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        content
+    };
+    for content in [
+        // Un chat que no está en la copia: oculto, una solicitud o de Citas.
+        text(json!({ "mode": "dating" })),
+        // Un grupo en el que no está.
+        text(json!({ "groupId": "g2" })),
+        // Un sobre que era para otra persona, o que dice ser de otra.
+        text(json!({ "to": "pol" })),
+        text(json!({ "from": "pol" })),
+        text(json!({ "conversationWith": "pol" })),
+        json!({ "kind": "reaction" }),
+        json!({ "kind": "call", "action": "end", "video": false }),
+    ] {
+        assert_eq!(away.body_of(content), Err(CryptoError::InvalidMessage));
+    }
+    let mut unknown = away.envelope(text(json!({})));
+    unknown["device"] = json!(2);
+    assert_eq!(away.open(&unknown), Err(CryptoError::InvalidMessage));
+}

@@ -5,6 +5,7 @@ import {
   GroupStampsSchema,
   GroupStateSchema,
   MAX_POLL_OPTIONS,
+  MODES,
   PollSchema,
   RsvpSchema,
   IdSchema,
@@ -23,6 +24,9 @@ import type { DeviceStore } from '@lumen/messaging/client';
 import { z } from 'zod';
 
 const TextSchema = z.string().max(MAX_TEXT_LENGTH);
+
+/** Los modos cuyos chats cuentan fuera de Mensajes: los de Citas no se asoman a otros sitios. */
+export const COUNTED_MODES = MODES.filter((mode) => mode !== 'dating');
 
 /** Lo que se ve de un mensaje. Un mensaje borrado para todos se queda sin cuerpo. */
 export const MessageBodySchema = z.discriminatedUnion('kind', [

@@ -1,4 +1,5 @@
 import { NOTIFICATION_DEFAULTS, type Notice, type NotificationPrefs } from '@lumen/contracts';
+import { decrypt, generateKey, initCrypto, splitSealed } from '@lumen/crypto';
 import type { PushTarget } from '@lumen/identity';
 import { Logger } from '@nestjs/common';
 import type { PushSender } from './apns';
@@ -8,8 +9,19 @@ const NOON = '2026-12-29T11:00:00.000Z';
 const NIGHT = '2026-12-29T23:30:00.000Z';
 const notice = (topic: Notice['topic'], at: string) => ({ topic, at }) as Notice;
 
+const envelope = {
+  senderId: 'laia',
+  senderDeviceId: 1,
+  type: 'message' as const,
+  body: 'c29icmU=',
+};
+const to = (sessionId: string) => ({ sessionId, envelope });
+
 /** Un iPhone de Marta, con lo que hay en su centro de avisos. */
-function setup(prefs: Partial<NotificationPrefs> = {}, kind: PushTarget['kind'] = 'apple') {
+function setup(
+  prefs: Partial<NotificationPrefs> = {},
+  { kind = 'apple', previewKey = null }: Partial<PushTarget> = {},
+) {
   let now = new Date(NOON);
   let notices: Notice[] = [];
   let seenAt: Date | null = null;
@@ -20,6 +32,7 @@ function setup(prefs: Partial<NotificationPrefs> = {}, kind: PushTarget['kind'] 
       kind,
       token: 'ab',
       webKeys: null,
+      previewKey,
       language: 'ca' as const,
       noticedAt: new Date('2026-12-29T10:00:00.000Z'),
     },
@@ -101,7 +114,7 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
     at(NIGHT);
     add(notice('social', '2026-12-29T23:00:00.000Z'));
     await push.sweep();
-    await push.message('s1');
+    await push.message(to('s1'));
     expect(send).not.toHaveBeenCalled();
     add(notice('seguridad', '2026-12-29T23:10:00.000Z'));
     await push.sweep();
@@ -110,11 +123,11 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
 
   test('una conversación seguida suena como mucho una vez por minuto', async () => {
     const { push, send, at } = setup();
-    await push.message('s1');
-    await push.message('s1');
-    await push.message('otra-sesion');
+    await push.message(to('s1'));
+    await push.message(to('s1'));
+    await push.message(to('otra-sesion'));
     at('2026-12-29T11:01:00.000Z');
-    await push.message('s1');
+    await push.message(to('s1'));
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[0]![1]).toMatchObject({
       body: 'Tens missatges nous',
@@ -123,19 +136,38 @@ describe('avisos con la app cerrada (NUC-16, TRV-04)', () => {
   });
 
   test('a un buzón le llega cada mensaje: no suena, y el móvil mira la hora del último (D-293)', async () => {
-    const { push, send } = setup({}, 'mailbox');
-    await push.message('s1');
-    await push.message('s1');
+    const { push, send } = setup({}, { kind: 'mailbox' });
+    await push.message(to('s1'));
+    await push.message(to('s1'));
     expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  test('con la clave del móvil, cada mensaje va cerrado para él; seguidos, sin sonar (D-299)', async () => {
+    await initCrypto();
+    const key = generateKey();
+    const { push, send } = setup({}, { previewKey: Buffer.from(key).toString('base64') });
+    await push.message(to('s1'));
+    await push.message(to('s1'));
+    expect(send.mock.calls.map(([, { silent }]) => silent)).toEqual([false, true]);
+    const { sealed, title, body } = send.mock.calls[0]![1];
+    // Fuera del cifrado sigue sin decir de quién es.
+    expect([title, body]).toEqual(['LUMEN', 'Tens missatges nous']);
+    const opened = decrypt(key, splitSealed(Buffer.from(sealed!, 'base64')), 'lumen-notice');
+    expect(JSON.parse(Buffer.from(opened).toString())).toEqual({
+      from: 'laia',
+      device: 1,
+      type: 'message',
+      body: envelope.body,
+    });
   });
 
   test('un móvil sin la app se olvida, y un fallo no rompe el envío del mensaje', async () => {
     const { push, send, at, count } = setup();
     send.mockRejectedValueOnce(new Error('Apple caído'));
-    await expect(push.message('s1')).resolves.toBeUndefined();
+    await expect(push.message(to('s1'))).resolves.toBeUndefined();
     send.mockResolvedValueOnce('gone');
     at('2026-12-29T11:05:00.000Z');
-    await push.message('s1');
+    await push.message(to('s1'));
     expect(count()).toBe(0);
   });
 });

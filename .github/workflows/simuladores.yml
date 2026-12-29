@@ -6,6 +6,10 @@ name: Simuladores
 # (cuentan x10), y las pruebas en simulador se hacen en el Mac de desarrollo.
 on:
   workflow_dispatch:
+    inputs:
+      apple_team:
+        description: Con cualquier valor, compila también la extensión de avisos de Apple (D-299)
+        default: ''
 
 permissions:
   contents: read
@@ -19,6 +23,7 @@ env:
   EXPO_PUBLIC_LUMEN_PILLARS: social,tienda
   EXPO_PUBLIC_API_URL: http://localhost:3000
   EXPO_NO_TELEMETRY: 1
+  LUMEN_APPLE_TEAM: ${{ inputs.apple_team }}
   LANG: en_US.UTF-8
   LC_ALL: en_US.UTF-8
 

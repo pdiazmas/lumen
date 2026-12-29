@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import LumenCryptoCore
 
 /// Puente entre @lumen/crypto y el núcleo en Rust (enlaces UniFFI en `generated/`). Los bytes
 /// cruzan en base64. Olm va en segundo plano; las primitivas, en el acto, porque la API de

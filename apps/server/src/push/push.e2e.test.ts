@@ -50,7 +50,10 @@ describe('avisos con la app cerrada, recogidos por el iPhone (NUC-16, D-293)', (
         .expect(status);
     expect((await ask(key)).body).toEqual({ notice: null });
     env.clock.advance(30);
-    await app.get(PushGate).notices!.message(target!.sessionId);
+    await app.get(PushGate).notices!.message({
+      sessionId: target!.sessionId,
+      envelope: { senderId: 'laia', senderDeviceId: 1, type: 'message', body: '' },
+    });
     expect((await ask(key)).body).toEqual({
       notice: {
         title: 'LUMEN',

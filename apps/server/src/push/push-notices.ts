@@ -1,5 +1,7 @@
 import type { Locale, Notices } from '@lumen/contracts';
+import { encrypt, joinSealed } from '@lumen/crypto';
 import type { Identity, PushTarget } from '@lumen/identity';
+import type { AwayMessage } from '@lumen/messaging';
 import { Logger } from '@nestjs/common';
 import { safeError } from '../security/logging';
 import type { Push, PushSender } from './apns';
@@ -33,9 +35,26 @@ const isNight = (at: Date) => {
   return hour >= 23 || hour < 8;
 };
 
+/** Liga lo cifrado a los avisos: el mismo que en `notice.rs` del núcleo. */
+const SEAL_CONTEXT = 'lumen-notice';
+
+/**
+ * El sobre, tal como lo cifró quien escribe, cerrado otra vez para ese móvil: así Apple tampoco ve de
+ * quién es. El servidor no puede leer el mensaje (D-299).
+ */
+function sealFor(previewKey: string, envelope: AwayMessage['envelope']): string {
+  const { senderId: from, senderDeviceId: device, type, body } = envelope;
+  const text = new TextEncoder().encode(JSON.stringify({ from, device, type, body }));
+  const sealed = joinSealed(encrypt(Buffer.from(previewKey, 'base64'), text, SEAL_CONTEXT));
+  return Buffer.from(sealed).toString('base64');
+}
+
 type PushIdentity = Pick<Identity, 'pushTokens' | 'notificationPrefs' | 'directory'>;
 
-/** Avisos con la app cerrada (NUC-16, TRV-04): dicen que hay algo, nunca qué ni de quién. */
+/**
+ * Avisos con la app cerrada (NUC-16, TRV-04): dicen que hay algo, nunca qué ni de quién. Eso solo lo
+ * puede añadir el móvil, descifrándolo (D-299).
+ */
 export class PushNotices {
   private readonly logger = new Logger('Avisos push');
   private readonly lastMessage = new Map<string, number>();
@@ -48,17 +67,21 @@ export class PushNotices {
   ) {}
 
   /** Ha llegado un mensaje a un móvil que no está conectado. Nunca falla: el mensaje ya está. */
-  async message(sessionId: string): Promise<void> {
+  async message({ sessionId, envelope }: AwayMessage): Promise<void> {
     try {
       const at = this.now();
       const recent = at.getTime() - (this.lastMessage.get(sessionId) ?? 0) < MESSAGE_EVERY_MS;
       const [target] = await this.identity.pushTokens.targets(sessionId);
       // Un buzón no suena: ha de tener la hora del último, o el móvil creería que ya lo enseñó.
-      if (!target || (recent && target.kind !== 'mailbox')) return;
-      this.lastMessage.set(sessionId, at.getTime());
+      // Con nombre y texto, cada mensaje se enseña; seguidos, sin sonar.
+      if (!target || (recent && target.kind !== 'mailbox' && !target.previewKey)) return;
+      if (!recent) this.lastMessage.set(sessionId, at.getTime());
       const { topics, quietHours } = await this.identity.notificationPrefs.get(target.accountId);
       if (!topics.messages || (quietHours && isNight(at))) return;
-      await this.send(target, 'message', '/mensajes');
+      const named = target.previewKey
+        ? { sealed: sealFor(target.previewKey, envelope), silent: recent }
+        : {};
+      await this.send(target, 'message', '/mensajes', named);
     } catch (error) {
       this.logger.warn({ error: safeError(error) }, 'No ha salido el aviso de un mensaje');
     }
@@ -105,8 +128,14 @@ export class PushNotices {
     await this.identity.pushTokens.noticed(target.sessionId, new Date(newest));
   }
 
-  private async send(target: PushTarget, kind: keyof (typeof TEXTS)[Locale], href: string) {
-    const push: Push = { title: 'LUMEN', body: TEXTS[target.language][kind], href, group: kind };
+  private async send(
+    target: PushTarget,
+    kind: keyof (typeof TEXTS)[Locale],
+    href: string,
+    named: Pick<Push, 'sealed' | 'silent'> = {},
+  ) {
+    const body = TEXTS[target.language][kind];
+    const push: Push = { title: 'LUMEN', body, href, group: kind, ...named };
     if ((await this.sender.send(target, push)) === 'gone')
       await this.identity.pushTokens.forget(target.sessionId);
   }

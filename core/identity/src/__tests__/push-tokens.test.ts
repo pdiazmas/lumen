@@ -1,3 +1,4 @@
+import { pushTokens as table } from '../schema';
 import { signUp } from '../testing';
 import { freshIdentity } from './env';
 
@@ -27,6 +28,19 @@ describe('a qué móviles se avisa con la app cerrada (NUC-16)', () => {
     // La dirección no se queda con el historial de la sesión.
     await pushTokens.register(marta.me, { token, language: 'es' });
     expect(await pushTokens.targets()).toHaveLength(1);
+  });
+
+  test('la clave de lo que enseña el aviso se guarda cifrada y se va al cambiar de vía (D-299)', async () => {
+    const { pushTokens } = env.identity;
+    const { me } = await principal('+34600000004');
+    const previewKey = Buffer.alloc(32, 5).toString('base64');
+    await pushTokens.register(me, { token, language: 'es', previewKey });
+    expect(await pushTokens.targets(me.sessionId)).toMatchObject([{ previewKey }]);
+    const [row] = await env.identity.ctx.db.select().from(table);
+    expect(row!.previewKey).not.toContain(previewKey);
+    // Quien apaga el contenido la deja de mandar.
+    await pushTokens.register(me, { token, language: 'es' });
+    expect(await pushTokens.targets(me.sessionId)).toMatchObject([{ previewKey: null }]);
   });
 
   test('un buzón guarda el último aviso para quien tiene su llave, mientras siga la sesión', async () => {

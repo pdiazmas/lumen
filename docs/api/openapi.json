@@ -9018,6 +9018,11 @@
                       "ca",
                       "en"
                     ]
+                  },
+                  "previewKey": {
+                    "type": "string",
+                    "minLength": 44,
+                    "maxLength": 44
                   }
                 },
                 "required": [

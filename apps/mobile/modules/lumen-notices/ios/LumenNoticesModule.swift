@@ -16,6 +16,14 @@ public class LumenNoticesModule: Module {
     }
 
     Function("close") { NoticeStore.clear() }
+
+    Function("canPreview") { NoticeVault.group != nil }
+
+    Function("previewKey") { () throws -> String in try NoticeVault.pushKey() }
+
+    AsyncFunction("keepVault") { (json: String) throws in try NoticeVault.keep(json) }
+
+    Function("dropVault") { NoticeVault.drop() }
   }
 }
 
