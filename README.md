@@ -6,12 +6,12 @@ Código propio. Las reglas de trabajo están en [AGENTS.md](AGENTS.md).
 
 ## Ramas
 
-| Rama    | Qué lleva           | Para qué                                   |
-| ------- | ------------------- | ------------------------------------------ |
-| `beta`  | App completa        | Probar lo nuevo. Es la más avanzada.       |
-| `alpha` | App completa        | La app entera, estable.                    |
-| `test`  | Solo Social y Citas | Ensayar la versión pública.                |
-| `main`  | Solo Social y Citas | La versión pública, lista para distribuir. |
+| Rama    | Qué lleva            | Para qué                                   |
+| ------- | -------------------- | ------------------------------------------ |
+| `beta`  | App completa         | Probar lo nuevo. Es la más avanzada.       |
+| `alpha` | App completa         | La app entera, estable.                    |
+| `test`  | Solo Social y Tienda | Ensayar la versión pública.                |
+| `main`  | Solo Social y Tienda | La versión pública, lista para distribuir. |
 
 El código sube siempre en ese orden y por pull request. Cómo funciona, en [docs/RAMAS.md](docs/RAMAS.md).
 

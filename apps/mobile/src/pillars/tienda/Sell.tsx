@@ -7,11 +7,13 @@ import {
   type Shop,
 } from '@lumen/contracts';
 import { Button, EmptyState, ListItem, SecurityAlert, StatusText, Text, space } from '@lumen/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, usePathname } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useAction } from '@/api/useAction';
 import { useFocusedResource } from '@/api/useFocusedResource';
+import { byCard, visitProvider } from '@/purchases/cardPage';
 import { useEuros } from '@/purchases/useEuros';
 import { ACCOUNT_AND_BACK } from '@/purchases/usePayButton';
 import { BackButton } from '@/shell/BackButton';
@@ -34,23 +36,52 @@ function Todo({
   text,
   go,
   onGo,
+  busy,
+  error,
 }: {
   title: string;
   text: string;
   go: string;
   onGo: () => void;
+  busy?: boolean;
+  error?: string | null;
 }) {
   return (
     <View style={{ gap: space[3] }}>
       <SecurityAlert tone="info" title={title} text={text} />
-      <Button label={go} variant="secondary" block onPress={onGo} />
+      <Button label={go} variant="secondary" block loading={busy} onPress={onGo} />
+      {error ? <StatusText tone="danger" message={error} /> : null}
     </View>
   );
 }
 
-/** Lo que falta para poder vender. */
-function Missing({ need }: { need: SellerNeed }) {
+/** Sin Banco, quien vende dice en la página del proveedor quién es y en qué cuenta cobra (D-297). */
+function MissingPayouts({ onChanged }: { onChanged: () => Promise<void> }) {
   const { t } = useTranslation();
+  const path = usePathname();
+  const { run, busy, error } = useAction(
+    async () => {
+      await visitProvider(path, sellerApi.setUpPayouts);
+      await onChanged();
+    },
+    { ACCOUNT_NOT_FOUND: 'tienda.sell.needs.cobroEmail' },
+  );
+  return (
+    <Todo
+      title={t('tienda.sell.needs.cobro')}
+      text={t('tienda.sell.needs.cobroText')}
+      go={t('tienda.sell.needs.cobroGo')}
+      onGo={() => void run()}
+      busy={busy}
+      error={error}
+    />
+  );
+}
+
+/** Lo que falta para poder vender. */
+function Missing({ need, onChanged }: { need: SellerNeed; onChanged: () => Promise<void> }) {
+  const { t } = useTranslation();
+  if (need === 'cuenta' && byCard()) return <MissingPayouts onChanged={onChanged} />;
   return (
     <Todo
       title={t(`tienda.sell.needs.${need}`)}
@@ -68,7 +99,7 @@ function Missing({ need }: { need: SellerNeed }) {
 }
 
 /** Antes de abrir la tienda: qué se puede hacer y cuánto se queda LUMEN, dicho claro. */
-function NoShop({ need }: { need: SellerNeed | null }) {
+function NoShop({ need, onChanged }: { need: SellerNeed | null; onChanged: () => Promise<void> }) {
   const { t } = useTranslation();
   const start = t('tienda.sell.startText', { percent: SHOP_COMMISSION_PERCENT });
   return (
@@ -86,7 +117,7 @@ function NoShop({ need }: { need: SellerNeed | null }) {
           )
         }
       />
-      {need ? <Missing need={need} /> : null}
+      {need ? <Missing need={need} onChanged={onChanged} /> : null}
     </>
   );
 }
@@ -236,7 +267,7 @@ function Panel({
           text={t('tienda.sell.pausedShopText')}
         />
       ) : null}
-      {panel.needs ? <Missing need={panel.needs} /> : null}
+      {panel.needs ? <Missing need={panel.needs} onChanged={onChanged} /> : null}
       {panel.returnAddress ? null : <MissingAddress onChanged={onChanged} />}
       <StatGrid
         stats={[
@@ -333,7 +364,7 @@ export default function Sell() {
       }
     >
       {data?.shop ? <Panel panel={data} shop={data.shop} sale={sale} onChanged={reload} /> : null}
-      {data && !data.shop ? <NoShop need={data.needs} /> : null}
+      {data && !data.shop ? <NoShop need={data.needs} onChanged={reload} /> : null}
       {data || failed ? null : <RowSkeleton rows={4} />}
     </Screen>
   );

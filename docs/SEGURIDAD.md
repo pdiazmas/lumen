@@ -6,7 +6,7 @@ persona queda marcado: se resume al final y en `docs/LANZAMIENTO.md`.
 
 Estados: **hecho** (cumple lo que pide para el lanzamiento), **en curso** (la parte que se puede
 hacer sin coste está hecha), **pendiente** (falta entera), **no aplica** (en la versión pública con
-Social y Citas no hay nada que proteger con él).
+Social y Tienda no hay nada que proteger con él).
 
 | ID     | Estado    | Qué hay                                                                                                                                                                                    | Falta                                                                                                    |
 | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |

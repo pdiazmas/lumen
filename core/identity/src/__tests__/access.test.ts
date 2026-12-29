@@ -241,3 +241,28 @@ describe('verificación en dos pasos (NUC-04)', () => {
     );
   });
 });
+
+describe('la cuenta de quien revisa la app en las tiendas (D-298)', () => {
+  const email = 'revision@lumen.example';
+  const review = freshIdentity({ reviewer: { email, code: '135790' } });
+  const contact = { channel: 'email', destination: email } as const;
+  const enter = (challengeId: string, code: string) =>
+    review.identity.access.verifyCode({ challengeId, code, device: DEVICE });
+
+  test('entra con su código fijo, sin enviar nada y con los intentos contados', async () => {
+    const { challengeId } = await review.identity.otp.start({ ...signUpRequest, contact });
+    expect(review.sender.sent).toEqual([]);
+    expect(await enter(challengeId, '135790')).toMatchObject({ status: 'authenticated' });
+    const again = await review.identity.otp.start({ contact });
+    for (let i = 0; i < OTP_MAX_ATTEMPTS; i++)
+      await rejectsWith(enter(again.challengeId, '000000'), 'INVALID_CREDENTIALS');
+    await rejectsWith(enter(again.challengeId, '135790'), 'CHALLENGE_EXPIRED');
+  });
+
+  test('ese código no abre ninguna otra cuenta', async () => {
+    const { challengeId } = await review.identity.otp.start(signUpRequest);
+    expect(review.sender.sent).toHaveLength(1);
+    if (review.sender.lastCode() !== '135790')
+      await rejectsWith(enter(challengeId, '135790'), 'INVALID_CREDENTIALS');
+  });
+});

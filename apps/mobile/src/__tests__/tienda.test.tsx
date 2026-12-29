@@ -1,3 +1,5 @@
+import { openAuthSessionAsync } from 'expo-web-browser';
+import { Platform } from 'react-native';
 import type { CartItem, OwnProduct, SellerPanel, ShopOrder } from '@lumen/contracts';
 import { act, fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import {
@@ -7,9 +9,14 @@ import {
   setShipping,
   useShopCart,
 } from '@/pillars/tienda/cartStore';
+import { compileWith } from '@/testing/pillars';
 import { mockServer, routes, serverFailure, signedIn, TEST_ACCOUNT } from '@/testing/router';
 import { PRODUCT, PRODUCT_CARD, SELLER_ORDER, SHOP, SHOP_ORDER } from '@/testing/tiendaFixtures';
 import { useSession } from '@/state/session';
+
+jest.mock('expo-web-browser', () => ({ openAuthSessionAsync: jest.fn(async () => ({})) }));
+const openPage = jest.mocked(openAuthSessionAsync);
+const CARD_PAGE = 'https://checkout.stripe.com/c/pay/1';
 
 const [BLUE, WHITE] = PRODUCT.variants;
 const PRODUCT_PATH = `/v1/tienda/products/${PRODUCT.id}`;
@@ -148,6 +155,84 @@ describe('comprar (TIE-01 a TIE-05)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Abrir mi cuenta de Banco' }));
     expect(screen).toHavePathname('/banco');
     expect(useShopCart.getState().lines).toHaveLength(1);
+  });
+
+  describe('con tarjeta, sin Banco (D-297)', () => {
+    const cart = () => ({
+      '/v1/tienda/cart': [{ items: [item()] }],
+      '/v1/tienda/orders': [{ orders: [SHOP_ORDER], nextPage: null }],
+    });
+    const bodyOf = (calls: ReturnType<typeof mockServer>, path: string) =>
+      calls.find((call) => call.path === `/v1/tienda/${path}`)?.body;
+    beforeEach(() => {
+      compileWith('social,tienda');
+      openPage.mockClear();
+      addToCart(BLUE!, 1800);
+    });
+    afterEach(() => {
+      jest.restoreAllMocks();
+      Reflect.deleteProperty(globalThis, 'location');
+    });
+
+    test('se autoriza en la página del proveedor y se compra con la misma clave', async () => {
+      const calls = mockServer({
+        ...cart(),
+        '/v1/tienda/card-sessions': [{ url: CARD_PAGE }],
+        '/v1/tienda/purchases': [{ orders: [SHOP_ORDER] }],
+        [ORDER_PATH]: [SHOP_ORDER],
+      });
+      await renderRouter(routes(), { initialUrl: '/tienda/carrito' });
+      await fireEvent.press(await screen.findByRole('button', { name: 'Pagar 21,50 €' }));
+      expect(await screen.findByText('Tarjeta')).toBeTruthy();
+      expect(screen.getByText(/página segura de Stripe/)).toBeTruthy();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar y pagar' }));
+      expect(await screen.findByText('Preparándose')).toBeTruthy();
+      expect(openPage).toHaveBeenCalledWith(CARD_PAGE, 'lumen://');
+      const { idempotencyKey } = bodyOf(calls, 'purchases') as { idempotencyKey: string };
+      expect(bodyOf(calls, 'card-sessions')).toEqual({
+        amountCents: 2150,
+        idempotencyKey,
+        back: { path: '/tienda/carrito', app: true },
+      });
+      expect(calls.some((call) => call.path.startsWith('/v1/banco'))).toBe(false);
+    });
+
+    test('si no se completa en esa página, se dice que no se ha cobrado', async () => {
+      mockServer({
+        ...cart(),
+        '/v1/tienda/card-sessions': [{ url: CARD_PAGE }],
+        '/v1/tienda/purchases': [serverFailure(402, 'CARD_DECLINED')],
+      });
+      await pay();
+      expect(await screen.findByText(/no se te ha cobrado nada/)).toBeTruthy();
+      expect(useShopCart.getState().lines).toHaveLength(1);
+    });
+
+    test('en el navegador se sale a pagar y a la vuelta se sigue la misma compra', async () => {
+      const os = jest.replaceProperty(Platform, 'OS', 'web');
+      const assign = jest.fn();
+      Object.assign(globalThis, { location: { search: '', assign } });
+      const calls = mockServer({ ...cart(), '/v1/tienda/card-sessions': [{ url: CARD_PAGE }] });
+      await pay();
+      await waitFor(() => expect(assign).toHaveBeenCalledWith(CARD_PAGE));
+      expect(bodyOf(calls, 'card-sessions')).toMatchObject({
+        back: { path: '/tienda/carrito?vuelta=1', app: false },
+      });
+      expect(bodyOf(calls, 'purchases')).toBeUndefined();
+      os.restore();
+      Reflect.deleteProperty(globalThis, 'location');
+      const again = mockServer({
+        ...cart(),
+        '/v1/tienda/card-sessions': [{ url: null }],
+        '/v1/tienda/purchases': [{ orders: [SHOP_ORDER] }],
+        [ORDER_PATH]: [SHOP_ORDER],
+      });
+      await renderRouter(routes(), { initialUrl: '/tienda/carrito?vuelta=1' });
+      await fireEvent.press(await screen.findByRole('button', { name: 'Confirmar y pagar' }));
+      expect(await screen.findByText('Preparándose')).toBeTruthy();
+      const { idempotencyKey } = bodyOf(calls, 'card-sessions') as { idempotencyKey: string };
+      expect(bodyOf(again, 'purchases')).toMatchObject({ idempotencyKey });
+    });
   });
 
   test('si no se sabe el saldo se puede pagar igual: no se dice que falte la cuenta', async () => {
@@ -499,6 +584,26 @@ describe('vender (TIE-07 a TIE-10)', () => {
     await renderRouter(routes(), { initialUrl: '/tienda/mi-tienda' });
     expect(await screen.findByRole('button', { name: 'Verificar' })).toBeTruthy();
     expect(screen.queryByLabelText('Nombre de la tienda')).toBeNull();
+  });
+
+  test('sin Banco, dice en la página del proveedor dónde cobra (D-297)', async () => {
+    compileWith('social,tienda');
+    openPage.mockClear();
+    const url = 'https://connect.stripe.com/setup/1';
+    const calls = mockServer({
+      '/v1/tienda/seller': [panel({ shop: null, needs: 'cuenta' }), panel({ shop: null })],
+      '/v1/tienda/seller/payout-setup': [serverFailure(404, 'ACCOUNT_NOT_FOUND'), { url }],
+    });
+    await renderRouter(routes(), { initialUrl: '/tienda/vender' });
+    const go = () => screen.findByRole('button', { name: 'Continuar en Stripe' });
+    await fireEvent.press(await go());
+    expect(await screen.findByText(/hace falta un correo/)).toBeTruthy();
+    await fireEvent.press(await go());
+    expect(await screen.findByRole('button', { name: 'Abrir mi tienda' })).toBeTruthy();
+    expect(openPage).toHaveBeenCalledWith(url, 'lumen://');
+    expect(calls.find((call) => call.path.endsWith('payout-setup'))?.body).toEqual({
+      back: { path: '/tienda/vender', app: true },
+    });
   });
 
   test('sin tienda explica la comisión y se abre con sus datos', async () => {

@@ -48,7 +48,7 @@ describe('recorrido de Social', () => {
   });
 
   test('perfil, publicación, feed, interacción, chat cifrado, denuncia y reclamación', async () => {
-    await start('social,citas', { moderation: true, messaging: true, social: true });
+    await start('social,tienda', { moderation: true, messaging: true, social: true });
     const marta = await user('martasoler');
     const laia = await user('laiagiro');
     const jordi = await user('jordipla');

@@ -122,7 +122,7 @@
     "preferences": "Preferences",
     "securitySub": "Passkeys, sessions, two-step",
     "help": "Help",
-    "modesSub": "What each mode shows about you: Social, Dating and Work",
+    "modesSub": "What each mode shows about you: {{modes}}",
     "privacySub": "Your data: permissions, export and account deletion",
     "signOut": "Sign out",
     "signOutText": "Your chats are deleted from this device. Your account and everything else are still there when you sign back in.",
@@ -2291,7 +2291,13 @@
     "missingText": "We can’t load them right now. What you see here is incomplete.",
     "results_one": "{{count}} result",
     "results_other": "{{count}} results",
-    "searchHint": "Find people, jobs, places and products",
+    "searchHint": "Find {{finds}}",
+    "finds": {
+      "lumen": "people",
+      "trabajo": "jobs",
+      "comida": "places",
+      "tienda": "products"
+    },
     "places": "In LUMEN",
     "channels": {
       "volver": "Come back to LUMEN",
@@ -2734,7 +2740,7 @@
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. If you turn on notifications with the app closed, they are delivered by Apple or your browser’s maker, which receives your phone’s address and, at most, a generic text that does not say what the notification is about or who it is from. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; whoever checks your document and selfie if you verify your identity; and Stripe if you pay by card or sell in the Shop: it receives the amount and, from sellers, their email, and asks on its own page for the card or payout details, which LUMEN never sees. If you turn on notifications with the app closed, they are delivered by Apple or your browser’s maker, which receives your phone’s address and, at most, a generic text that does not say what the notification is about or who it is from. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
           },
           {
             "heading": "How long we keep it",
@@ -2800,6 +2806,27 @@
             "pillar": "trabajo",
             "heading": "Job offers",
             "text": "Real jobs, with their salary. Applicants are never asked for money or bank details."
+          }
+        ]
+      },
+      "proteccion-menores": {
+        "title": "Child safety standards",
+        "sections": [
+          {
+            "heading": "Zero tolerance",
+            "text": "LUMEN is only for people aged 18 or over and prohibits any form of child sexual abuse and exploitation (CSAE): images or videos, including those made or altered with artificial intelligence, sexualising minors, asking them for sexual content or contact, sextortion and trafficking."
+          },
+          {
+            "heading": "How to tell us",
+            "text": "In the app, with Report on a profile, a post or a chat. Without an account, in Legal information › Illegal content: if you tick that it is about child sexual abuse, we do not ask for your name or email. Do not copy or share the material. If someone is in danger now, call 112."
+          },
+          {
+            "heading": "What we do",
+            "text": "These reports go to the front of the queue and a person reviews them. If confirmed, we remove the content and close the account, and we report it to the competent authorities as the law requires."
+          },
+          {
+            "heading": "Contact",
+            "text": "The illegal content form is also the child safety point of contact for authorities and organisations."
           }
         ]
       },
@@ -2876,7 +2903,8 @@
     "seeOrder": "See the order",
     "alreadyPlacedKept": "The connection dropped and we didn’t see the reply. We haven’t charged you again. What you added later is still in your cart.",
     "seeCart": "See the cart",
-    "backToPayment": "Back to payment"
+    "backToPayment": "Back to payment",
+    "cardDeclined": "The card payment wasn’t completed and you haven’t been charged. You can try again."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3391,7 +3419,7 @@
     "balanceHidden": "Balance hidden",
     "hideBalance": "Hide balance",
     "showBalance": "Show balance",
-    "uncertain": "We got no answer. Check your activity or try again: it won’t be done twice.",
+    "uncertain": "We got no answer. Try again: it won’t be done twice.",
     "transferFrom": "You can’t transfer to this bank yet. You can from {{date}}; LUMEN accounts already work.",
     "nameMismatch": "The name doesn’t match this account’s holder. Check it before sending: it can’t be undone.",
     "ordinary": "Standard",
@@ -4904,7 +4932,7 @@
     "return": "Return",
     "returnUntil": "You can return it until {{date}}.",
     "returnTitle": "Return order",
-    "returnSteps": "You’ll have 14 days to send it to {{shop}}. Once they receive it, we refund {{amount}} to your balance. You pay for return shipping unless it arrived faulty.",
+    "returnSteps": "You’ll have 14 days to send it to {{shop}}. Once they receive it, we refund {{amount}}. You pay for return shipping unless it arrived faulty.",
     "returnSend": "Request return",
     "homeTitle": "Discover products",
     "homeText": "From LUMEN shops and people",
@@ -4929,7 +4957,7 @@
       "adsText": "You only pay if they sell: {{percent}}% extra",
       "preview": "See it as others do",
       "howPaid": "How you get paid",
-      "howPaidText": "The money reaches your balance when the return period ends. LUMEN keeps {{percent}}% of the product price, plus {{ads}}% if the sale comes from an ad in reels. Shipping is all yours.",
+      "howPaidText": "You get paid when the return period ends. LUMEN keeps {{percent}}% of the product price, plus {{ads}}% if the sale comes from an ad in reels. Shipping is all yours.",
       "status": {
         "preparando": "To ship",
         "enviado": "On its way",
@@ -5005,7 +5033,7 @@
         "noAddress": "The buyer wants to return it and doesn’t know where. Add your address by {{date}} or we’ll refund the money.",
         "decided": "LUMEN reviewed it and considers the order delivered. You get paid when the return period ends.",
         "review": "The LUMEN team is reviewing it. You can still explain your side.",
-        "paid": "You’ve been paid: the money is in your balance.",
+        "paid": "You’ve been paid.",
         "returnLapsed": "The buyer asked to return it but didn’t send it in time: you get paid for this sale.",
         "upheldSent": "LUMEN sided with you: the sale is yours. If the product has already come back to you, send it to the buyer again."
       },
@@ -5019,7 +5047,11 @@
         "identidadGo": "Verify my identity",
         "cuenta": "Open your Bank account to sell",
         "cuentaText": "That’s where the money from your sales arrives.",
-        "cuentaGo": "Go to Bank"
+        "cuentaGo": "Go to Bank",
+        "cobro": "Tell us where to pay you",
+        "cobroText": "Stripe, which handles payments, asks for your details and the account where your sales are paid. You can stop halfway and continue another day.",
+        "cobroGo": "Continue on Stripe",
+        "cobroEmail": "You need an email to get paid. Add it in Settings, Email and phone."
       },
       "priceError": "The price must be between {{min}} and {{max}}",
       "youGet": "You’ll get {{amount}} for each, minus LUMEN’s {{percent}}%",
@@ -5068,7 +5100,7 @@
       "untrackedText": "If they say it never arrived, you won’t be able to prove you sent it. You can add it later while it’s on its way.",
       "untrackedGo": "Ship without tracking",
       "addTracking": "Add the number",
-      "steps": "It takes three steps: verify your identity, open your Bank account and create the shop.",
+      "steps": "It takes three steps: verify your identity, say where you get paid and create the shop.",
       "saleLost": "We couldn’t open the sale.",
       "latinName": "Write it in Latin letters."
     },
@@ -5132,8 +5164,8 @@
       "devolucion": "Send it to {{shop}} by {{date}} at the latest and tap “I’ve sent it”. We refund you {{amount}} when they receive it.",
       "noAddress": "{{shop}} has until {{date}} to tell you where to send it. If they don’t, we refund you {{amount}}.",
       "returning": "You sent it on {{day}}. We refund you {{amount}} when {{shop}} receives it or, if they don’t reply, on {{date}}.",
-      "refunded": "We refunded {{amount}} to your balance.",
-      "refunding": "We are refunding {{amount}} to your balance.",
+      "refunded": "We refunded {{amount}}.",
+      "refunding": "We are refunding {{amount}}.",
       "cancelledBy": {
         "comprador": "You cancelled it.",
         "tienda": "{{shop}} couldn’t ship it.",
@@ -5229,7 +5261,9 @@
     "claimPhotos": "Photos (optional)",
     "claimPhotosText": "Up to {{count}}. The shop sees them and, if needed, so does LUMEN.",
     "photosSent": "Photos from the claim",
-    "claimPhotoOf": "Photo {{n}} from the claim"
+    "claimPhotoOf": "Photo {{n}} from the claim",
+    "card": "Card",
+    "cardNote": "You pay on Stripe’s secure page: LUMEN never sees your card details. The seller is paid when the return period ends."
   },
   "contacts": {
     "title": "Email and phone",

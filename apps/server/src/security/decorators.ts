@@ -4,6 +4,7 @@ import type { Pillar } from '@lumen/contracts';
 export const IS_PUBLIC = 'lumen:public';
 export const PILLAR = 'lumen:pillar';
 export const NEEDED_PILLAR = 'lumen:needed-pillar';
+export const PAUSED_WITH = 'lumen:paused-with';
 export const WHILE_PAUSED = 'lumen:while-paused';
 export const ALLOW_FROZEN = 'lumen:allow-frozen';
 export const ALLOW_CLOSED = 'lumen:allow-closed';
@@ -24,6 +25,9 @@ export const PillarRoute = (pillar: Pillar) => SetMetadata(PILLAR, pillar);
  * Tienda o Trabajo (D-184).
  */
 export const NeedsPillar = (pillar: Pillar) => SetMetadata(NEEDED_PILLAR, pillar);
+
+/** Se para con otro pilar si está en esta edición; sin él, tiene otra forma de hacerse (D-297). */
+export const PausedWith = (pillar: Pillar) => SetMetadata(PAUSED_WITH, pillar);
 
 /**
  * Rutas para salir de un pilar o protegerse en él: siguen con el pilar en pausa, no si no está. Una

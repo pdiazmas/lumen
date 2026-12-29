@@ -9,7 +9,7 @@ describe('métricas por pilar (NFR-12)', () => {
     expect(areaOf('/v1/citas/discover')).toBe('citas');
     expect(areaOf('/v1/account')).toBe('nucleo');
 
-    await start('social,citas', { social: true });
+    await start('social,tienda', { social: true });
     const { auth } = await user('metricas');
     await http().get('/v1/social/feed?mode=para-ti').set(auth).expect(200);
     const text = await metricsRegistry.metrics();

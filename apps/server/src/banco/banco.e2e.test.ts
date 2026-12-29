@@ -203,7 +203,7 @@ describe('rutas de Banco (BAN-01, BAN-02, BAN-09, BAN-11, BAN-34)', () => {
   });
 
   test('con el pilar apagado las rutas de Banco no existen', async () => {
-    await start('social,citas', { banco: true });
+    await start('social,tienda', { banco: true });
     const marta = await user('martasoler');
     const off = await http().get('/v1/banco/account').set(marta.auth).expect(404);
     expect(off.body.error.code).toBe('PILLAR_DISABLED');

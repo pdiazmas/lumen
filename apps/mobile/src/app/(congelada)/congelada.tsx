@@ -8,6 +8,7 @@ import { safetyApi } from '@/api/safety';
 import { signOutHere } from '@/api/signOutHere';
 import { useFocusedResource } from '@/api/useFocusedResource';
 import { RecoveryAlert } from '@/features/access/RecoveryAlert';
+import { citasApi } from '@/pillars/citas/api';
 import { hasPlans, compiledPillars } from '@/pillars/registry';
 import { ConfirmSheet } from '@/shell/ConfirmSheet';
 import { ListSection } from '@/shell/ListSection';
@@ -121,7 +122,7 @@ export default function Congelada() {
           title={t('safety.leaveDating')}
           text={t('safety.leaveDatingText')}
           onConfirm={async () => {
-            await safetyApi.leaveDatingPlan();
+            await citasApi.leavePlan();
             setLeavingPlan(false);
           }}
           onClose={() => setLeavingPlan(false)}

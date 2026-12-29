@@ -1,6 +1,7 @@
 /** Ajustes y las partes de LUMEN que encuentra la búsqueda (NUC-16, TRV-05). */
 import { act, fireEvent, renderHook, renderRouter, screen } from '@/testing/render';
 import { useSettingsGroups } from '@/shell/settingsGroups';
+import { compileWith } from '@/testing/pillars';
 import '@/shell/i18n';
 import { mockServer, routes, signedIn } from '@/testing/router';
 import { useSession } from '@/state/session';
@@ -11,6 +12,7 @@ beforeEach(() => {
 });
 
 test('cada fila de Ajustes lleva a lo suyo, y la primera dice quién eres', async () => {
+  compileWith();
   const { result } = await renderHook(() => useSettingsGroups());
   const rows = result.current.flatMap(({ entries }) => entries);
   expect(rows[0]!.subtitle).toBe(`@${useSession.getState().account!.username}`);

@@ -41,7 +41,7 @@ describe('tiempo de respuesta de la API (NFR-03)', () => {
   const { start, http, seed, listen } = citasAppHarness();
 
   test(`p95 por debajo de ${P95_BUDGET_MS} ms en las lecturas principales y sin fallos con carga`, async () => {
-    await start('social,citas', { social: true, messaging: true });
+    await start('social,tienda', { social: true, messaging: true });
     const people: Person[] = [];
     for (let i = 0; i < PEOPLE; i++) {
       const username = `carga${i}`;

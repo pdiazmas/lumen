@@ -31,6 +31,7 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   beforeEach(signedIn);
 
   test('al empezar se eligen los modos y se guardan todos', async () => {
+    compileWith();
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/modos' });
     expect(!!screen.queryByRole('switch', { name: 'Trabajo' })).toBe(isCompiled('trabajo'));
@@ -49,6 +50,7 @@ describe('Modos y privacidad (NUC-09, NUC-10)', () => {
   });
 
   test('en Citas el perfil solo lo ven personas verificadas y no se puede cambiar', async () => {
+    compileWith();
     mockServer({ '/v1/modes': [modes], '/v1/consents': [consents()] });
     await renderRouter(routes(), { initialUrl: '/ajustes/modos' });
     expect(await screen.findByText('Estás viendo los ajustes del modo Social.')).toBeTruthy();

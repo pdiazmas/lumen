@@ -17,7 +17,6 @@ import { PurchaseSheet } from '@/purchases/PurchaseSheet';
 import { useEuros } from '@/purchases/useEuros';
 import { Screen, ScreenHeader } from '@/shell/Screen';
 import { useFormatDate } from '@/shell/useFormatDate';
-import { safetyApi } from '@/api/safety';
 import { citasApi } from './api';
 import { hasPlans } from '@/pillars/registry';
 
@@ -156,7 +155,7 @@ export default function Plans() {
                 : 'citas.downgradeText',
           )}
           onConfirm={async () => {
-            await safetyApi.leaveDatingPlan();
+            await citasApi.leavePlan();
             await reload();
             setLeaving(false);
           }}

@@ -12,8 +12,11 @@ import { HEADERS, QUERIES } from './openapi-queries';
 import { ZodPipe } from './security/validation';
 import { citasAppHarness } from './testing/citas-app';
 
-/** Las tres que `buildOpenApi` escribe aparte y las que solo existen en desarrollo. */
-const UNDOCUMENTED = [/^get \/v1\/(health|flags|dev)\b/];
+/**
+ * Las tres que `buildOpenApi` escribe aparte, las que solo existen en desarrollo y la vuelta desde la
+ * página de pago, que la abre el navegador y no la app.
+ */
+const UNDOCUMENTED = [/^get \/v1\/(health|flags|dev|tienda\/provider-return)\b/];
 
 interface Served {
   status: number;

@@ -6,6 +6,7 @@ import { useAction, type ErrorMessages } from '@/api/useAction';
 import { bancoApi } from '@/pillars/banco/api';
 import { secureValue } from '@/state/secureValue';
 import { onSignOut, useSession } from '@/state/session';
+import { byCard } from './cardPage';
 
 /** Clave de una operación de dinero: se crea una vez y se repite en los reintentos. */
 export const newOperationKey = () => randomUUID();
@@ -76,7 +77,9 @@ const scopeOf = async (name: string) => (await printOf(name)).slice(0, SCOPE_LEN
 const hasCode = (error: unknown, code: ApiError['code']): error is ApiError =>
   error instanceof ApiError && error.code === code;
 
-const hasAccount = () =>
+/** Si tiene con qué pagar. Con tarjeta no hace falta cuenta. */
+const hasAccount = async () =>
+  byCard() ||
   bancoApi.status().then(
     ({ account }) => !!account,
     () => false,

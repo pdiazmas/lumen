@@ -643,15 +643,20 @@ export class ShopOrderService {
     return new Set(rows.filter((row) => deliveryOf(row.order, now)).map((row) => row.productId));
   }
 
-  /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
-  private async refund(row: OrderRow): Promise<void> {
-    if (row.refundId) return;
+  /** El cobro con el que se pagó un pedido. */
+  private async paymentOf({ purchaseId }: OrderRow): Promise<string> {
     const [purchase] = await this.ctx.db
       .select({ paymentId: purchases.paymentId })
       .from(purchases)
-      .where(eq(purchases.id, row.purchaseId));
+      .where(eq(purchases.id, purchaseId));
+    return purchase!.paymentId!;
+  }
+
+  /** Devuelve el pedido entero. Si la Cartera falla, lo reintenta el repaso de cada hora. */
+  private async refund(row: OrderRow): Promise<void> {
+    if (row.refundId) return;
     const paid = await this.ctx.wallet.refund(row.buyerId, {
-      movementId: purchase!.paymentId!,
+      movementId: await this.paymentOf(row),
       amountCents: totalOf(row),
       idempotencyKey: row.id,
       rewardCents: row.subtotalCents,
@@ -1063,16 +1068,23 @@ export class ShopOrderService {
     if (!payable(row, now)) return;
     // Salvo si se cerró por estafa: hasta que soporte lo apruebe, no se ingresa.
     if ((await this.ctx.people.fundsHeld([row.sellerId])).size) return;
+    const paymentId = await this.paymentOf(row);
     // Con la fila bloqueada: mientras se ingresa no se puede devolver.
     await this.ctx.db.transaction(async (tx) => {
       const [latest] = await tx.select().from(orders).where(eq(orders.id, row.id)).for('update');
       if (!latest || latest.payoutId || !payable(latest, now)) return;
-      const paid = await this.ctx.wallet.payout(latest.sellerId, {
-        amountCents: netOf(latest),
-        feeCents: latest.commissionCents + latest.adCommissionCents,
-        merchant: 'LUMEN Tienda',
-        idempotencyKey: latest.id,
-      });
+      const paid = await this.ctx.wallet.payout(
+        latest.sellerId,
+        {
+          amountCents: netOf(latest),
+          feeCents: latest.commissionCents + latest.adCommissionCents,
+          merchant: 'LUMEN Tienda',
+          idempotencyKey: latest.id,
+          paymentId,
+        },
+        tx,
+      );
+      if (!paid) return;
       await tx
         .update(orders)
         .set({ payoutId: paid.id, settledAt: now })

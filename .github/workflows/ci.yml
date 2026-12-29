@@ -103,13 +103,13 @@ jobs:
           sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pnpm build
       - run: ${{ matrix.orden }}
-      # En test y main la app y el servidor solo llevan Social y Citas: lo que mira qué pilares hay
+      # En test y main la app y el servidor solo llevan Social y Tienda: lo que mira qué pilares hay
       # se prueba también así. En alpha ya, para que lo que falle no se descubra al publicar.
-      - name: Lo mismo con solo Social y Citas, como en test y main (TRV-18)
+      - name: Lo mismo con solo Social y Tienda, como en test y main (TRV-18)
         if: >-
           contains(fromJSON('["alpha", "test", "main"]'), github.base_ref || github.ref_name)
           && matrix.parte != 'pilares'
-        env: { LUMEN_PILLARS: 'social,citas', EXPO_PUBLIC_LUMEN_PILLARS: 'social,citas' }
+        env: { LUMEN_PILLARS: 'social,tienda', EXPO_PUBLIC_LUMEN_PILLARS: 'social,tienda' }
         run: ${{ matrix.orden }}
 
   arranque:
@@ -137,7 +137,7 @@ jobs:
         run: |
           pnpm test:postgres
           url=postgres://postgres:postgres@localhost:5432
-          export NODE_ENV=development LUMEN_PILLARS=social,citas
+          export NODE_ENV=development LUMEN_PILLARS=social,tienda
           for module in identity messaging social citas moderation support analytics staff ledger comida trabajo tienda; do
             sudo -u postgres createdb "lumen_$module"
             export "${module^^}_DATABASE_URL=$url/lumen_$module"
