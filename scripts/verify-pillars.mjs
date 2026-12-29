@@ -1,4 +1,4 @@
-// Comprueba que el binario compilado con LUMEN_PILLARS=social,citas no contiene el código
+// Comprueba que el binario compilado de la edición pública no contiene el código
 // de los demás pilares (TRV-18, sección 12 de AGENTS.md) y que el código y los recursos de la app
 // caben en su presupuesto de tamaño (NFR-17). Exporta la app para web e iOS.
 import { execFileSync } from 'node:child_process';
@@ -6,7 +6,9 @@ import { mkdtempSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const PUBLIC = ['social', 'citas'];
+const PUBLIC = JSON.parse(readFileSync('packages/contracts/src/edition.json', 'utf8')).public.split(
+  ',',
+);
 const ALL = ['social', 'banco', 'trabajo', 'citas', 'comida', 'tienda'];
 const platforms = (process.env.VERIFY_PLATFORMS ?? 'web,ios').split(',');
 const MB = 1024 * 1024;

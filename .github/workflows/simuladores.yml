@@ -15,8 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LUMEN_PILLARS: social,citas
-  EXPO_PUBLIC_LUMEN_PILLARS: social,citas
+  LUMEN_PILLARS: social,tienda
+  EXPO_PUBLIC_LUMEN_PILLARS: social,tienda
   EXPO_PUBLIC_API_URL: http://localhost:3000
   EXPO_NO_TELEMETRY: 1
   LANG: en_US.UTF-8

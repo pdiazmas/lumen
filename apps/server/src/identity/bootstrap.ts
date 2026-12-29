@@ -1,4 +1,4 @@
-import { FakeStoreBilling, sellsPlans } from '@lumen/contracts';
+import { FakeStoreBilling, paysByCard, sellsPlans } from '@lumen/contracts';
 import { initCrypto } from '@lumen/crypto';
 import {
   createIdentity,
@@ -36,6 +36,9 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
   const simulated = [
     ...(didit ? [] : ['la verificación de identidad']),
     ...(sellsPlans(config.pillars) ? ['las compras'] : []),
+    ...(config.pillars.includes('tienda') && paysByCard(config.pillars) && !config.stripe
+      ? ['el cobro de la Tienda']
+      : []),
     ...(config.email || config.sms ? [] : ['el envío de códigos']),
   ];
   if (!config.devOutbox && simulated.length > 0)
@@ -59,6 +62,7 @@ export async function bootstrapIdentity(config: AppConfig): Promise<IdentityRunt
       ? new DiditVerifier(didit)
       : new FakeIdentityVerifier(config.identity.fakeKycOutcome),
     recoveryOpen: config.identity.recoveryOpen,
+    reviewer: config.identity.reviewer,
     webauthn: config.identity.webauthn,
     billing: sellsPlans(config.pillars) ? new FakeStoreBilling() : null,
   });

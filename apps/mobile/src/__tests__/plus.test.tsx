@@ -28,7 +28,7 @@ const complete = () => {
 
 describe('sin planes a la venta (D-282)', () => {
   beforeEach(() => {
-    compileWith('social,citas');
+    compileWith('social,tienda');
     signedIn();
   });
 

@@ -93,6 +93,7 @@ import { ComidaOwnerController } from './comida/owner.controller';
 import { COMIDA } from './comida/tokens';
 import { TiendaSellerController } from './tienda/seller.controller';
 import { TiendaController } from './tienda/tienda.controller';
+import { TiendaCardsController } from './tienda/cards.controller';
 import { TIENDA } from './tienda/tokens';
 import { TRABAJO } from './trabajo/tokens';
 import { TrabajoDocumentsController } from './trabajo/documents.controller';
@@ -318,7 +319,9 @@ export class AppModule {
         ...(comida && identity
           ? [ComidaController, ComidaHomeController, ComidaOwnerController]
           : []),
-        ...(tienda && identity ? [TiendaController, TiendaSellerController] : []),
+        ...(tienda && identity
+          ? [TiendaController, TiendaSellerController, TiendaCardsController]
+          : []),
         ...(trabajo && identity
           ? [TrabajoController, TrabajoCompanyController, TrabajoDocumentsController]
           : []),

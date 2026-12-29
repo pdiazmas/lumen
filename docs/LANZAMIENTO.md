@@ -1,8 +1,9 @@
 # Lo que haría falta para publicar LUMEN
 
 La versión de prueba (rama `test`) no cuesta nada: corre en tu Mac, con proveedores simulados y datos
-de prueba (`docs/PROBAR.md`). Para publicarla en las tiendas con Social y Citas haría falta lo de esta
+de prueba (`docs/PROBAR.md`). Para publicarla en las tiendas con Social y Tienda (D-296) haría falta lo de esta
 lista. Nada está contratado: cada punto lo decides tú.
+No se publica nada hasta tener hecha la prueba de seguridad externa.
 
 Los precios son aproximados, de diciembre de 2026, sin IVA. Compruébalos antes de contratar.
 
@@ -14,18 +15,19 @@ Los precios son aproximados, de diciembre de 2026, sin IVA. Compruébalos antes 
 | Google Play Console          | Publicar en Google Play, Play Integrity                       | 25 $ una vez                                |
 | Dominio (`lumen.app` u otro) | Enlaces, passkeys, correo y páginas legales                   | 15 a 60 € al año                            |
 | Marca en la OEPM o la EUIPO  | Proteger el nombre «Lumen» (antes, comprobar que está libre)  | Unos 150 € (OEPM) o 850 € (EUIPO) por clase |
-| Sociedad y alta fiscal       | Facturar las suscripciones y firmar con proveedores           | Según gestoría                              |
+| Sociedad y alta fiscal       | Titular de las cuentas, de los cobros y de los contratos      | Según gestoría                              |
 
 ## 2. Proveedores reales (sustituyen a los simulados)
 
 Los códigos por correo (Brevo) y por SMS (Twilio) ya son reales en la versión online: `docs/ALOJAMIENTO.md`.
 
-| Simulado hoy               | Real                                          | Coste aproximado                                          |
-| -------------------------- | --------------------------------------------- | --------------------------------------------------------- |
-| Planes de prueba (códigos) | Envío de SMS y correo para los códigos        | 0,05 a 0,10 € por SMS en España; correo con plan gratuito |
-| Verificación de identidad  | Proveedor de KYC con documento, selfie y edad | 1 a 2 € por verificación                                  |
-| Tienda de compras simulada | Compras dentro de la app de Apple y Google    | Comisión del 15 al 30 % de cada suscripción               |
-| Sin notificaciones push    | APNs (con la cuenta de Apple) y FCM           | Gratis                                                    |
+| Simulado hoy                  | Real                                          | Coste aproximado                                                                           |
+| ----------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Planes de prueba (códigos)    | Envío de SMS y correo para los códigos        | 0,05 a 0,10 € por SMS en España; correo con plan gratuito                                  |
+| Verificación de identidad     | Proveedor de KYC con documento, selfie y edad | 1 a 2 € por verificación                                                                   |
+| Tienda de compras simulada    | Compras dentro de la app de Apple y Google    | Comisión del 15 al 30 % de cada suscripción                                                |
+| Cobros de la Tienda simulados | Stripe Connect (D-297, `docs/ALOJAMIENTO.md`) | 1,5 % + 0,25 € por pago con tarjeta europea normal, y 2 € al mes por cada tienda que cobre |
+| Sin notificaciones push       | APNs (con la cuenta de Apple) y FCM           | Gratis                                                                                     |
 
 ## 3. Servidores (en la Unión Europea, NFR-10)
 
@@ -51,12 +53,13 @@ Los códigos por correo (Brevo) y por SMS (Twilio) ya son reales en la versión 
 
 ## 5. Legal y cumplimiento
 
-| Qué                                                                   | Requisito   | Coste aproximado                      |
-| --------------------------------------------------------------------- | ----------- | ------------------------------------- |
-| Términos, privacidad y normas definitivos (hoy son borradores, D-108) | CUM, TRV-16 | 1.500 a 5.000 € con una asesoría      |
-| Titular, dirección y correo de contacto en `/legal` y al entrar       | CUM, TRV-16 | Lo dice Pau; sin coste                |
-| Evaluación de impacto de Citas (datos sensibles)                      | CUM, SEC-15 | Incluido en la asesoría o DPO externo |
-| Delegado de protección de datos (DPO) externo                         | CUM         | 100 a 300 € al mes                    |
+| Qué                                                                           | Requisito   | Coste aproximado                      |
+| ----------------------------------------------------------------------------- | ----------- | ------------------------------------- |
+| Términos, privacidad y normas definitivos (hoy son borradores, D-108)         | CUM, TRV-16 | 1.500 a 5.000 € con una asesoría      |
+| Titular, dirección y correo de contacto en `/legal` y al entrar               | CUM, TRV-16 | Lo dice Pau; sin coste                |
+| Evaluación de impacto de Citas (datos sensibles)                              | CUM, SEC-15 | Incluido en la asesoría o DPO externo |
+| Datos de quienes venden: modelo 238 (DAC7) y comprobación de su negocio (DSA) | CUM, TIE    | Asesoría fiscal                       |
+| Delegado de protección de datos (DPO) externo                                 | CUM         | 100 a 300 € al mes                    |
 
 ## 6. Personas
 

@@ -21,11 +21,11 @@ describe('Bienvenida (NUC-15)', () => {
   beforeEach(signedIn);
 
   test('presenta los pilares de esta versión y sigue a los modos', async () => {
-    compileWith('social,citas');
+    compileWith('social,tienda');
     await renderRouter(routes(), { initialUrl: '/pilares' });
     expect(screen.getByText('Tus pilares, una sola cuenta')).toBeTruthy();
-    expect(screen.getByText('Solo personas verificadas')).toBeTruthy();
-    expect(screen.queryByText('Pedidos y reservas de mesa')).toBeNull();
+    expect(screen.getByText('Compra y vende productos')).toBeTruthy();
+    expect(screen.queryByText('Solo personas verificadas')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Continuar' }));
     expect(screen).toHavePathname('/modos');
   });

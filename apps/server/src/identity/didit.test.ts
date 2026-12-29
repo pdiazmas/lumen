@@ -1,4 +1,4 @@
-import { Logger } from '@nestjs/common';
+import { mockProvider } from '../testing/provider';
 import { DiditVerifier } from './didit';
 
 const SESSION = '11111111-1111-4111-8111-111111111111';
@@ -24,12 +24,7 @@ const decision = (status: string, birthDate: string | null, face = 'Approved', r
 });
 
 describe('verificación real con Didit (NUC-05, NUC-06, SEC-15)', () => {
-  const fetchMock = jest.spyOn(globalThis, 'fetch');
-  const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation();
-  const answers = (body: unknown, status = 200) =>
-    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(body), { status }));
-  beforeEach(() => jest.clearAllMocks());
-  afterAll(() => jest.restoreAllMocks());
+  const { fetchMock, logged, answers } = mockProvider();
 
   test('empieza en la página de Didit sin mandar más que la referencia de la cuenta', async () => {
     answers({ session_id: SESSION, url: 'https://verify.didit.me/session/abc', extra: 1 }, 201);

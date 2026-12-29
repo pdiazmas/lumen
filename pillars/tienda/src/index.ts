@@ -8,10 +8,12 @@ import { TiendaModeration } from './moderation';
 import { ShopOrderService } from './orders';
 import { PhotoService } from './photos';
 import { ProductReviewService } from './reviews';
-import { reviews, saved } from './schema';
+import { reviews, saved, sellerAccounts } from './schema';
 import { SellerService } from './seller';
 
+export * from './cards';
 export * from './context';
+export { FakeCardProcessor } from './fake-cards';
 export type { AdsOfProducts } from './orders';
 export type { ReportedKind } from './moderation';
 export { TIENDA_COPY } from './export';
@@ -36,9 +38,13 @@ export function createTienda(ctx: TiendaContext) {
     seller,
     reviews: opinions,
     moderation,
+    /** Solo en la edición sin Banco. */
+    cards: ctx.cards,
     center: tiendaCenterSource(ctx),
     /** Plazos, devoluciones e ingresos pendientes. Se llama cada hora desde el servidor. */
     settle: () => orders.settle(),
+    /** Tarjetas autorizadas o a medias con las que no se llegó a comprar. */
+    releaseCards: async () => ctx.cards?.release(),
     /** Fotos que ya no usa nadie ni guarda una denuncia. */
     purgeUnusedPhotos: () => photos.purgeUnused(),
 
@@ -71,6 +77,7 @@ export function createTienda(ctx: TiendaContext) {
       await orders.purge(accountId);
       await photos.purge(accountId);
       await moderation.purge(accountId);
+      await ctx.db.delete(sellerAccounts).where(eq(sellerAccounts.ownerId, accountId));
       await ctx.db.delete(reviews).where(eq(reviews.authorId, accountId));
       await ctx.db.delete(saved).where(eq(saved.accountId, accountId));
     },

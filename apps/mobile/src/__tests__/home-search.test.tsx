@@ -70,6 +70,7 @@ describe('Inicio', () => {
     ['pending', false],
     ['approved', false],
   ])('con la verificación «%s», invitar a hacerla: %s', async (verification, invited) => {
+    compileWith();
     useSession.setState({ account: { ...TEST_ACCOUNT, verification } as never });
     mockServer({});
     await open();

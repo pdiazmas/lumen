@@ -1,5 +1,8 @@
 import type { ExpoConfig } from 'expo/config';
 import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
+import edition from '../../packages/contracts/src/edition.json';
+import ca from './locales/ca.json';
+import en from './locales/en.json';
 
 const CAMERA_TEXT =
   'LUMEN usa la cámara para tus videollamadas, para escanear códigos de seguridad y para hacer fotos y vídeos que publicas o envías en un chat.';
@@ -13,6 +16,32 @@ const withoutTaskAffinity: ConfigPlugin = (config) =>
     return edited;
   });
 
+/**
+ * La agenda y la ubicación solo las usa Citas. Sin ella, Android no las pide; iOS exige un texto por
+ * llevar la librería, aunque nunca se llegue a preguntar (CUM-02).
+ */
+const hasDating = /all|citas/.test(process.env.LUMEN_PILLARS || edition.pillars);
+const DATING_PERMISSIONS = [
+  'android.permission.READ_CONTACTS',
+  'android.permission.ACCESS_COARSE_LOCATION',
+  'android.permission.ACCESS_FINE_LOCATION',
+];
+const withoutDating = ({ ios }: typeof ca, location: string, contacts: string) => ({
+  ios: {
+    ...ios,
+    NSLocationWhenInUseUsageDescription: location,
+    NSContactsUsageDescription: contacts,
+  },
+});
+
+/**
+ * Las tiendas guardan para siempre el identificador con el que se publica la app y piden un número
+ * mayor en cada subida. Sin ellos es la app de desarrollo, que convive con la publicada.
+ */
+const APP_ID = process.env.LUMEN_APP_ID ?? 'app.lumen.dev';
+const BUILD = Number(process.env.LUMEN_BUILD ?? 1);
+if (!Number.isInteger(BUILD) || BUILD < 1) throw new Error('LUMEN_BUILD tiene que ser un entero');
+
 const config: ExpoConfig = {
   name: 'LUMEN',
   slug: 'lumen',
@@ -23,7 +52,8 @@ const config: ExpoConfig = {
   userInterfaceStyle: 'automatic',
   backgroundColor: '#000000',
   ios: {
-    bundleIdentifier: 'app.lumen.dev',
+    bundleIdentifier: APP_ID,
+    buildNumber: String(BUILD),
     supportsTablet: false,
     config: { usesNonExemptEncryption: true },
     // Los idiomas de la app: sin esto iOS la trata como solo en inglés y VoiceOver lee en inglés
@@ -38,7 +68,8 @@ const config: ExpoConfig = {
     },
   },
   android: {
-    package: 'app.lumen.dev',
+    package: APP_ID,
+    versionCode: BUILD,
     adaptiveIcon: {
       backgroundColor: '#000000',
       foregroundImage: './assets/images/android-icon-foreground.png',
@@ -48,10 +79,24 @@ const config: ExpoConfig = {
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
       'android.permission.WRITE_CONTACTS',
+      ...(hasDating ? [] : DATING_PERMISSIONS),
     ],
   },
   // Los permisos, en el idioma del teléfono.
-  locales: { ca: './locales/ca.json', en: './locales/en.json' },
+  locales: hasDating
+    ? { ca, en }
+    : {
+        ca: withoutDating(
+          ca,
+          'Aquesta versió de LUMEN no fa servir la teva ubicació.',
+          'Aquesta versió de LUMEN no fa servir la teva agenda.',
+        ),
+        en: withoutDating(
+          en,
+          'This version of LUMEN does not use your location.',
+          'This version of LUMEN does not use your address book.',
+        ),
+      },
   web: { output: 'single', favicon: './assets/images/favicon.png', bundler: 'metro' },
   plugins: [
     // Sin mapa de rutas: enseñaría la lista de pantallas de la app a cualquiera (SEG-12).
@@ -82,15 +127,17 @@ const config: ExpoConfig = {
     [
       'expo-location',
       {
-        locationWhenInUsePermission:
-          'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas, y la exacta solo si envías tu posición a tu contacto de confianza.',
+        locationWhenInUsePermission: hasDating
+          ? 'LUMEN usa tu ubicación aproximada para mostrar a qué distancia está la gente en Citas, y la exacta solo si envías tu posición a tu contacto de confianza.'
+          : 'Esta versión de LUMEN no usa tu ubicación.',
       },
     ],
     [
       'expo-contacts',
       {
-        contactsPermission:
-          'LUMEN usa los teléfonos de tu agenda solo para ocultarte de esas personas en Citas. No se guardan.',
+        contactsPermission: hasDating
+          ? 'LUMEN usa los teléfonos de tu agenda solo para ocultarte de esas personas en Citas. No se guardan.'
+          : 'Esta versión de LUMEN no usa tu agenda.',
       },
     ],
     // Transcripción de notas de voz solo en el móvil (MSG-04): el audio no sale del dispositivo.

@@ -122,7 +122,7 @@
     "preferences": "Preferències",
     "securitySub": "Passkeys, sessions, dos passos",
     "help": "Ajuda",
-    "modesSub": "Què veu de tu cada mode: Social, Cites i Feina",
+    "modesSub": "Què veu de tu cada mode: {{modes}}",
     "privacySub": "Les teves dades: permisos, còpia i baixa del compte",
     "signOut": "Tanca la sessió",
     "signOutText": "Els teus xats s’esborren d’aquest dispositiu. El teu compte i tota la resta continuen allà quan tornis a entrar.",
@@ -2291,7 +2291,13 @@
     "missingText": "Ara mateix no els podem carregar. El que veus aquí no és complet.",
     "results_one": "{{count}} resultat",
     "results_other": "{{count}} resultats",
-    "searchHint": "Troba persones, feines, locals i productes",
+    "searchHint": "Troba {{finds}}",
+    "finds": {
+      "lumen": "persones",
+      "trabajo": "feines",
+      "comida": "locals",
+      "tienda": "productes"
+    },
     "places": "A LUMEN",
     "channels": {
       "volver": "Per tornar a LUMEN",
@@ -2734,7 +2740,7 @@
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Si actives els avisos amb l’app tancada, els reparteix Apple o el fabricant del teu navegador, que rep l’adreça del teu mòbil i, com a molt, un text genèric, sense dir de què ni de qui és l’avís. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, qui comprova el teu document i el teu selfie si verifiques la teva identitat, i Stripe si pagues amb targeta o vens a Botiga: rep l’import i, de qui ven, el correu, i demana a la seva pàgina la targeta o les dades de cobrament, que LUMEN no veu. Si actives els avisos amb l’app tancada, els reparteix Apple o el fabricant del teu navegador, que rep l’adreça del teu mòbil i, com a molt, un text genèric, sense dir de què ni de qui és l’avís. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
           },
           {
             "heading": "Quant de temps les desem",
@@ -2800,6 +2806,27 @@
             "pillar": "trabajo",
             "heading": "Ofertes de feina",
             "text": "Feines reals, amb el seu salari. Mai no es demanen diners ni dades bancàries a qui s’hi inscriu."
+          }
+        ]
+      },
+      "proteccion-menores": {
+        "title": "Protecció de menors",
+        "sections": [
+          {
+            "heading": "Tolerància zero",
+            "text": "LUMEN és només per a majors de 18 anys i prohibeix qualsevol forma d’abús o explotació sexual infantil: imatges o vídeos, també els creats o alterats amb intel·ligència artificial, sexualitzar menors, demanar-los contingut o contacte sexual, el xantatge sexual i el tràfic de persones."
+          },
+          {
+            "heading": "Com avisar-nos",
+            "text": "A l’app, amb Denuncia en un perfil, una publicació o un xat. Sense compte, a Informació legal › Contingut il·legal: si marques que tracta d’abús sexual infantil no et demanem nom ni correu. No copiïs ni comparteixis el material. Si algú corre perill ara, truca al 112."
+          },
+          {
+            "heading": "Què fem",
+            "text": "Aquests avisos van els primers a la cua i els revisa una persona. Si es confirma, retirem el contingut i tanquem el compte, i ho comuniquem a les autoritats competents com mana la llei."
+          },
+          {
+            "heading": "Contacte",
+            "text": "El formulari de contingut il·legal és també el punt de contacte sobre protecció de menors per a autoritats i organitzacions."
           }
         ]
       },
@@ -2876,7 +2903,8 @@
     "seeOrder": "Mostra la comanda",
     "alreadyPlacedKept": "Es va tallar la connexió i no vam veure la resposta. No t’hem cobrat una altra vegada. Al cistell hi queda el que vas afegir després.",
     "seeCart": "Mostra el cistell",
-    "backToPayment": "Torna al pagament"
+    "backToPayment": "Torna al pagament",
+    "cardDeclined": "El pagament amb targeta no s’ha completat i no se t’ha cobrat res. Pots tornar-ho a provar."
   },
   "plus": {
     "title": "LUMEN Plus",
@@ -3391,7 +3419,7 @@
     "balanceHidden": "Saldo amagat",
     "hideBalance": "Amaga el saldo",
     "showBalance": "Mostra el saldo",
-    "uncertain": "No hem rebut resposta. Mira els teus moviments o torna-ho a provar: no es farà dues vegades.",
+    "uncertain": "No hem rebut resposta. Torna-ho a provar: no es farà dues vegades.",
     "transferFrom": "Encara no pots transferir a aquest banc. Podràs a partir del {{date}}; a comptes de LUMEN ja pots.",
     "nameMismatch": "El nom no coincideix amb el del titular d’aquest compte. Comprova-ho abans d’enviar: no es pot anul·lar.",
     "ordinary": "Ordinària",
@@ -4904,7 +4932,7 @@
     "return": "Torna la comanda",
     "returnUntil": "La pots tornar fins al {{date}}.",
     "returnTitle": "Torna la comanda",
-    "returnSteps": "Tindràs 14 dies per enviar-la a {{shop}}. Quan la rebi, et tornem {{amount}} al teu saldo. L’enviament de tornada el pagues tu, tret que hagi arribat malament.",
+    "returnSteps": "Tindràs 14 dies per enviar-la a {{shop}}. Quan la rebi, et tornem {{amount}}. L’enviament de tornada el pagues tu, tret que hagi arribat malament.",
     "returnSend": "Demana la devolució",
     "homeTitle": "Descobreix productes",
     "homeText": "De botigues i persones de LUMEN",
@@ -4929,7 +4957,7 @@
       "adsText": "Només pagues si venen: un {{percent}} % més",
       "preview": "Mostra com la veuen els altres",
       "howPaid": "Com cobres",
-      "howPaidText": "Els diners arriben al teu saldo quan acaba el termini de devolució. LUMEN es queda el {{percent}} % del preu dels productes i un {{ads}} % més si la venda ve d’un anunci als reels. L’enviament és tot teu.",
+      "howPaidText": "Cobres quan acaba el termini de devolució. LUMEN es queda el {{percent}} % del preu dels productes i un {{ads}} % més si la venda ve d’un anunci als reels. L’enviament és tot teu.",
       "status": {
         "preparando": "Per enviar",
         "enviado": "En camí",
@@ -5005,7 +5033,7 @@
         "noAddress": "Qui va comprar ho vol tornar i no sap on. Afegeix la teva adreça com a molt tard el {{date}} o tornem els diners.",
         "decided": "LUMEN ho ha revisat i dona la comanda per lliurada. Cobres quan acaba el termini de devolució.",
         "review": "Ho està revisant l’equip de LUMEN. Encara pots explicar la teva versió.",
-        "paid": "Ja l’has cobrat: els diners són al teu saldo.",
+        "paid": "Ja l’has cobrat.",
         "returnLapsed": "Qui va comprar va demanar tornar-la i no la va enviar a temps: cobres aquesta venda.",
         "upheldSent": "LUMEN t’ha donat la raó: la venda és teva. Si el producte ja t’ha arribat de tornada, torna’l a enviar a qui el va comprar."
       },
@@ -5019,7 +5047,11 @@
         "identidadGo": "Verifica la meva identitat",
         "cuenta": "Obre el teu compte de Banc per vendre",
         "cuentaText": "Allà arriben els diners de les teves vendes.",
-        "cuentaGo": "Ves a Banc"
+        "cuentaGo": "Ves a Banc",
+        "cobro": "Digues on vols cobrar",
+        "cobroText": "Stripe, que gestiona els pagaments, et demana les teves dades i el compte on ingressar les vendes. Ho pots deixar a mitges i continuar un altre dia.",
+        "cobroGo": "Continua a Stripe",
+        "cobroEmail": "Per cobrar cal un correu. Afegeix-lo a Ajustos, Correu i telèfon."
       },
       "priceError": "El preu ha d’estar entre {{min}} i {{max}}",
       "youGet": "Rebràs {{amount}} per cada un, sense el {{percent}} % de LUMEN",
@@ -5068,7 +5100,7 @@
       "untrackedText": "Si diuen que no ha arribat, no podràs demostrar que la vas enviar. El pots afegir després, mentre va de camí.",
       "untrackedGo": "Envia sense seguiment",
       "addTracking": "Afegeix el número",
-      "steps": "Són tres passos: verificar la teva identitat, obrir el teu compte de Banc i crear la botiga.",
+      "steps": "Són tres passos: verificar la teva identitat, dir on cobres i crear la botiga.",
       "saleLost": "No s’ha pogut obrir la venda.",
       "latinName": "Escriu-lo amb lletres llatines."
     },
@@ -5132,8 +5164,8 @@
       "devolucion": "Envia-la a {{shop}} com a molt tard el {{date}} i toca «Ja l’he enviada». Et tornem {{amount}} quan la rebi.",
       "noAddress": "{{shop}} té fins al {{date}} per dir-te on enviar-la. Si no ho fa, et tornem {{amount}}.",
       "returning": "La vas enviar el {{day}}. Et tornem {{amount}} quan {{shop}} la rebi o, si no diu res, el {{date}}.",
-      "refunded": "T’hem tornat {{amount}} al teu saldo.",
-      "refunding": "T’estem tornant {{amount}} al teu saldo.",
+      "refunded": "T’hem tornat {{amount}}.",
+      "refunding": "T’estem tornant {{amount}}.",
       "cancelledBy": {
         "comprador": "La vas cancel·lar tu.",
         "tienda": "{{shop}} no la podia enviar.",
@@ -5229,7 +5261,9 @@
     "claimPhotos": "Fotos (opcional)",
     "claimPhotosText": "Fins a {{count}}. Les veuen la botiga i, si cal, LUMEN.",
     "photosSent": "Fotos de la reclamació",
-    "claimPhotoOf": "Foto {{n}} de la reclamació"
+    "claimPhotoOf": "Foto {{n}} de la reclamació",
+    "card": "Targeta",
+    "cardNote": "Pagues a la pàgina segura de Stripe: LUMEN no veu les dades de la teva targeta. El venedor cobra quan acaba el termini de devolució."
   },
   "contacts": {
     "title": "Correu i telèfon",

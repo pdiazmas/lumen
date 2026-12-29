@@ -92,6 +92,8 @@ export const citasApi = {
     authedRequest(`${BASE}/hidden/${encodeURIComponent(accountId)}`, { method: 'DELETE' }),
   /** Compra simulada: no se cobra nada (CIT-30). */
   setPlan: (body: PlanChange) => authedRequest(`${BASE}/plan`, { method: 'PUT', body }),
+  /** Dejar el plan de pago, también con la cuenta congelada. */
+  leavePlan: () => authedRequest(`${BASE}/plan`, { method: 'DELETE' }),
 };
 
 /** Foto o nota de voz de Citas; se pide con la sesión en la cabecera. */

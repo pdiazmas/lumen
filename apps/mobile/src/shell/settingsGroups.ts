@@ -1,6 +1,7 @@
 import type { IconName } from '@lumen/ui';
 import type { Href } from 'expo-router';
 import { useTranslation } from 'react-i18next';
+import { modeList } from '@/pillars/names';
 import { hasPlans } from '@/pillars/registry';
 import { useSession } from '@/state/session';
 
@@ -35,7 +36,7 @@ export function useSettingsGroups(): SettingsGroup[] {
         {
           icon: 'social',
           title: t('modes.privacyTitle'),
-          subtitle: t('settings.modesSub'),
+          subtitle: t('settings.modesSub', { modes: modeList(t) }),
           keywords: t('settings.keywords.modes'),
           href: '/ajustes/modos',
         },
