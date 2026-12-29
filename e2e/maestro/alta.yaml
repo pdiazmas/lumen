@@ -12,19 +12,19 @@ env:
 - tapOn: 'Crear cuenta'
 - takeScreenshot: 02-registro
 - tapOn: 'Número de teléfono'
-- inputText: '+34600000101'
+# Sin prefijo: el teclado de teléfono no trae el «+» a la vista.
+- inputText: '600000101'
 - hideKeyboard
 - tapOn: 'Acepto los Términos.*'
 - tapOn: 'Confirmo que tengo 18 años o más.'
 - tapOn: 'Continuar'
 - extendedWaitUntil:
-    visible: 'Verificar'
+    visible: 'Introduce el código'
     timeout: 30000
-- runScript: scripts/codigo.js
-- tapOn: 'Código de verificación, 1 de 6'
-- inputText: ${output.code}
 - takeScreenshot: 03-codigo
-- tapOn: 'Verificar'
+- runScript: scripts/codigo.js
+# El campo ya tiene el foco, y con la sexta cifra se comprueba solo.
+- inputText: ${output.code}
 - extendedWaitUntil:
     visible: 'Nombre de usuario'
     timeout: 30000
@@ -36,25 +36,20 @@ env:
 - takeScreenshot: 04-usuario
 - tapOn: 'Continuar'
 - extendedWaitUntil:
-    visible: 'Ahora no'
+    visible: 'Tus pilares, una sola cuenta'
     timeout: 30000
-- takeScreenshot: 05-passkey
-- tapOn: 'Ahora no'
-- extendedWaitUntil:
-    visible: 'Continuar'
-    timeout: 30000
-- takeScreenshot: 06-pilares
+- takeScreenshot: 05-pilares
 - tapOn: 'Continuar'
 - extendedWaitUntil:
     visible: 'Activa tus modos'
     timeout: 30000
-- takeScreenshot: 07-modos
+- takeScreenshot: 06-modos
 - tapOn: 'Continuar'
 - extendedWaitUntil:
     visible: 'Rechazar todo lo opcional'
     timeout: 30000
-- takeScreenshot: 08-consentimientos
+- takeScreenshot: 07-consentimientos
 - tapOn: 'Rechazar todo lo opcional'
 - waitForAnimationToEnd:
     timeout: 10000
-- takeScreenshot: 09-inicio
+- takeScreenshot: 08-inicio
