@@ -57,6 +57,7 @@ const summary = (config: AppConfig) => ({
   sms: config.sms?.prefixes ?? false,
   s3: Boolean(config.s3),
   calls: Boolean(config.livekit),
+  push: Boolean(config.apns),
   metrics: Boolean(config.metrics),
   dualControl: config.staff?.dualControl ?? false,
   confirmSensitive: config.confirmSensitive,
