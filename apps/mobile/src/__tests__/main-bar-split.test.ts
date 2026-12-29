@@ -13,14 +13,21 @@ test('el resto va a la órbita por orden, y un pilar que no está en la lista, a
     'tienda',
     'comida',
     'social',
+    'mensajes',
     'inicio',
   );
-  expect(keys(bar)).toBe('inicio social comida tienda');
-  expect(keys(more)).toBe('banco citas trabajo nuevo');
+  expect(keys(bar)).toBe('inicio social mensajes tienda');
+  expect(keys(more)).toBe('comida banco citas trabajo nuevo');
 });
 
-test('si falta uno de la barra, su hueco lo ocupa Banco', () => {
-  expect(keys(of('trabajo', 'banco', 'comida', 'social', 'inicio').bar)).toBe(
-    'inicio social comida banco',
+test('si falta uno de la barra, su hueco lo ocupa Comida, la primera de «Más»', () => {
+  expect(keys(of('trabajo', 'banco', 'comida', 'mensajes', 'social', 'inicio').bar)).toBe(
+    'inicio social mensajes comida',
   );
+});
+
+test('en la edición pública, con Social y Tienda, la barra queda llena', () => {
+  const { bar, more } = of('tienda', 'social', 'mensajes', 'inicio');
+  expect(keys(bar)).toBe('inicio social mensajes tienda');
+  expect(more).toHaveLength(0);
 });

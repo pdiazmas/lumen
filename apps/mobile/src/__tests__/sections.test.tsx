@@ -84,8 +84,8 @@ test('en Inicio, que no tiene secciones, los pilares van abajo', async () => {
   await renderRouter(routes(), { initialUrl: '/inicio' });
   expect(screen.getAllByTestId('tab-inicio')).toHaveLength(1);
   expect(floating().some(inside('tab-inicio'))).toBe(false);
-  await fireEvent.press(screen.getByTestId('tab-comida'));
-  expect(screen).toHavePathname('/comida');
+  await fireEvent.press(screen.getByTestId('tab-tienda'));
+  expect(screen).toHavePathname('/tienda');
   expect(floating().some(inside('tab-inicio'))).toBe(true);
 });
 
@@ -100,15 +100,15 @@ test('el resalte va detrás de la sección abierta', async () => {
 
 test('la barra de pilares va dentro de su pantalla, con el pilar resaltado sin medir nada', async () => {
   compileWith();
-  await renderRouter(routes(), { initialUrl: '/comida' });
+  await renderRouter(routes(), { initialUrl: '/tienda' });
   // Va dentro para entrar y salir con ella, también al deslizar para volver: la de debajo la conserva.
-  await act(async () => router.push('/comida/reservas'));
+  await act(async () => router.push('/tienda/comprar'));
   expect(screen.queryByTestId('tab-inicio')).toBeNull();
   expect(screen.getAllByTestId('tab-inicio', { includeHiddenElements: true })).toHaveLength(1);
   await act(async () => router.back());
-  // El botón del centro ocupa el tercer hueco de los cinco.
+  // El botón del centro ocupa el tercer hueco de los cinco, y la Tienda, el último.
   const highlight = within(screen.getByLabelText('Pilares')).getByTestId('highlight');
-  expect(highlight).toHaveStyle({ left: '60%', width: '20%' });
+  expect(highlight).toHaveStyle({ left: '80%', width: '20%' });
 });
 
 test('en un detalle siguen las secciones, con la de origen marcada, y no hay barra de pilares', async () => {

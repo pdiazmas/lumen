@@ -96,14 +96,12 @@ describe('Inicio', () => {
     expect(await screen.findByRole('button', { name: 'Notificaciones, 2 sin ver' })).toBeTruthy();
   });
 
-  test('los chats sin leer se ven y se oyen en la cabecera', async () => {
+  test('Mensajes no está en la cabecera: sus chats sin leer los marca la barra', async () => {
     jest.mocked(useUnreadChats).mockReturnValue(2);
     mockServer({});
     await open();
-    expect(
-      screen.getByRole('button', { name: 'Mensajes, 2 conversaciones sin leer' }),
-    ).toBeTruthy();
-    expect(screen.getAllByTestId('icon-button-dot')).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /^Mensajes/ })).toBeNull();
+    expect(screen.queryByTestId('icon-button-dot')).toBeNull();
   });
 
   test('se pide una vez al abrir y, al tirar para recargar, se piden todas sus tarjetas', async () => {
