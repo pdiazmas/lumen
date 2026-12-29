@@ -603,7 +603,7 @@
     "frozenSignOut": "Your account stays frozen. You can sign in again with your code to reactivate it.",
     "recoverOngoing": "Continue recovery",
     "recoverOngoingSub": "You already started one on this device",
-    "recoverClosed": "This recovery is no longer valid. It was cancelled or it expired.",
+    "recoverClosed": "This test version can’t recover an account with an ID document. Contact support.",
     "passkeyOnlyTitle": "Is your passkey on the lost phone?",
     "passkeyOnlyText": "Then you won’t be able to reactivate the account with it. First turn on the two-step password, which works on any device.",
     "noProofAction": "Recover with my ID document",
@@ -622,7 +622,6 @@
     "recoverSame": "Checked just now: nothing has changed.",
     "leaveDating": "Leave my Dating plan",
     "leaveDatingText": "If you pay for a Dating plan, it won’t renew and you’ll lose its benefits now.",
-    "recoverClosed": "This test version can’t recover an account with an ID document. Contact support.",
     "recoverNotTold": "We couldn’t let the account’s contacts know, and recovery can’t start without that. Try again in a few minutes.",
     "proofPasskey": "Use your passkey.",
     "proofPassword": "Enter your two-step verification password."
@@ -2650,11 +2649,15 @@
           },
           {
             "heading": "What for",
-            "text": "To provide the service, keep it safe and comply with the law. We do not sell your data. We only count how the app is used if you allow it, and without storing who you are."
+            "text": "To provide the service, keep it safe and comply with the law. We do not sell your data. We only count how the app is used if you allow it, and without storing who you are. If you give us that permission, the app also sends us its crashes: which error it was, on which screen and at which point in the code, without what you were writing; they are erased after 90 days."
+          },
+          {
+            "heading": "Automatic review",
+            "text": "A program inside our own server looks at the photos and videos you post, and at those in your profile, to find nudity; it also checks public text. They are not sent to any other company. The program only raises a flag: a person always decides whether to remove something, and you can appeal. What you send in a chat is not reviewed."
           },
           {
             "heading": "Who we share it with",
-            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity."
+            "text": "With the companies that provide services on our behalf: hosting for the server, the databases and the photos and files, within the European Union; sending codes by email (Brevo) and text message (Twilio), who receive your email or phone number and the text of what we send you, including support replies to people who write without signing in; and whoever checks your document and selfie if you verify your identity. Every few days we store a backup of the data, encrypted with a key only we hold, on GitHub, which may keep it outside the European Union; it cannot read it, and the backup is erased after 14 days."
           },
           {
             "heading": "How long we keep it",
@@ -2750,6 +2753,27 @@
             "pillar": "tienda",
             "heading": "Selling in the Shop",
             "text": "The seller pays {{shopCommission}}% of the price of the products, not counting delivery, and, if the purchase comes from an ad, {{adCommission}}% more. Buyers pay no commission."
+          }
+        ]
+      },
+      "borrar-cuenta": {
+        "title": "Delete your account",
+        "sections": [
+          {
+            "heading": "From the app or the web",
+            "text": "Sign in and go to Settings › Privacy centre › Delete my account. We will ask you to confirm it is you. It is erased straight away and cannot be undone. Before that, you can download a copy of your data on the same screen."
+          },
+          {
+            "heading": "If you cannot sign in",
+            "text": "Write to us with the button below, which works without signing in. Tell us your @username and an email where we can reply. We will check that the account is yours before erasing anything."
+          },
+          {
+            "heading": "What is erased",
+            "text": "Your profile, your contacts, your posts, your photos and videos, your chats kept on the server, your Dating profile and your settings."
+          },
+          {
+            "heading": "What is kept, and for how long",
+            "text": "Evidence in a report, until it is decided and up to six months more. If your account was closed for breaking the rules, a fingerprint of your contact for one year. In Dating, if there was a report, a block or a removal, one year and encrypted. Backups are erased after 14 days. The details are in the Privacy policy."
           }
         ]
       }

@@ -603,7 +603,7 @@
     "frozenSignOut": "El teu compte continuarà congelat. Podràs tornar a entrar amb el teu codi per reactivar-lo.",
     "recoverOngoing": "Continua la recuperació",
     "recoverOngoingSub": "Ja n’has començat una en aquest dispositiu",
-    "recoverClosed": "Aquesta recuperació ja no val. S’ha cancel·lat o ha caducat.",
+    "recoverClosed": "En aquesta versió de prova no es pot recuperar el compte amb el document. Escriu a suport.",
     "passkeyOnlyTitle": "La teva passkey és al mòbil perdut?",
     "passkeyOnlyText": "Aleshores no podràs reactivar el compte amb ella. Activa abans la contrasenya de dos passos, que serveix en qualsevol dispositiu.",
     "noProofAction": "Recupera amb el meu document",
@@ -622,7 +622,6 @@
     "recoverSame": "Comprovat ara mateix: continua igual.",
     "leaveDating": "Deixa el meu pla de Cites",
     "leaveDatingText": "Si pagues un pla de Cites, no es renovarà i en perdràs els avantatges ara.",
-    "recoverClosed": "En aquesta versió de prova no es pot recuperar el compte amb el document. Escriu a suport.",
     "recoverNotTold": "No hem pogut avisar els contactes del compte, i sense això la recuperació no comença. Torna-ho a provar d’aquí a uns minuts.",
     "proofPasskey": "Fes servir la teva passkey.",
     "proofPassword": "Escriu la contrasenya de la verificació en dos passos."
@@ -2650,11 +2649,15 @@
           },
           {
             "heading": "Per a què",
-            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets."
+            "text": "Per donar-te el servei, mantenir la seguretat i complir la llei. No venem les teves dades. Només comptem com es fa servir l’app si ens hi dones permís, i sense desar qui ets. Si ens dones aquest permís, l’app també ens envia les seves fallades: quin error ha estat, en quina pantalla i en quin punt del codi, sense el que estaves escrivint; s’esborren al cap de 90 dies."
+          },
+          {
+            "heading": "Revisió automàtica",
+            "text": "Les fotos i els vídeos que publiques, i els del teu perfil, els mira un programa dins del nostre servidor per buscar-hi nus; també revisa així els textos públics. No surten a cap altra empresa. El programa només avisa: retirar alguna cosa ho decideix sempre una persona, i pots reclamar. El que envies en un xat no es revisa."
           },
           {
             "heading": "Amb qui les compartim",
-            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat."
+            "text": "Amb les empreses que ens presten el servei per encàrrec: l’allotjament del servidor, de les bases de dades i de les fotos i els arxius, dins de la Unió Europea; l’enviament de codis per correu (Brevo) i SMS (Twilio), que reben el teu correu o el teu telèfon i el text del que t’enviem, també les respostes de suport a qui escriu sense entrar al seu compte, i qui comprova el teu document i el teu selfie si verifiques la teva identitat. Cada pocs dies desem una còpia de seguretat de les dades, xifrada amb una clau que només tenim nosaltres, a GitHub, que la pot tenir fora de la Unió Europea; no la pot llegir i s’esborra al cap de 14 dies."
           },
           {
             "heading": "Quant de temps les desem",
@@ -2750,6 +2753,27 @@
             "pillar": "tienda",
             "heading": "Vendre a la Botiga",
             "text": "Qui ven paga el {{shopCommission}} % del preu dels productes, sense comptar l’enviament, i, si la compra arriba des d’un anunci, un {{adCommission}} % més. Qui compra no paga comissió."
+          }
+        ]
+      },
+      "borrar-cuenta": {
+        "title": "Esborrar el teu compte",
+        "sections": [
+          {
+            "heading": "Des de l’app o el web",
+            "text": "Entra al teu compte i ves a Configuració › Centre de privadesa › Esborra el meu compte. Et demanarem que confirmis que ets tu. S’esborra al moment i no es pot desfer. Abans pots descarregar una còpia de les teves dades a la mateixa pantalla."
+          },
+          {
+            "heading": "Si no hi pots entrar",
+            "text": "Escriu-nos amb el botó de sota, que funciona sense entrar al compte. Digues-nos el teu @usuari i un correu on respondre’t. Abans d’esborrar res comprovarem que el compte és teu."
+          },
+          {
+            "heading": "Què s’esborra",
+            "text": "El teu perfil, els teus contactes, les teves publicacions, les teves fotos i vídeos, els xats desats al servidor, el teu perfil de Cites i la teva configuració."
+          },
+          {
+            "heading": "Què es desa i quant de temps",
+            "text": "Les proves d’una denúncia, fins que es decideix i com a molt sis mesos més. Si el teu compte es va tancar per incomplir les normes, una empremta del teu contacte durant un any. A Cites, si hi va haver una denúncia, un bloqueig o una retirada, un any i xifrat. Les còpies de seguretat s’esborren al cap de 14 dies. El detall és a la Política de privadesa."
           }
         ]
       }
