@@ -9141,404 +9141,6 @@
         }
       }
     },
-    "/v1/push-link": {
-      "get": {
-        "summary": "Si este móvil puede recibir avisos por la web, y si ya los recibe",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "available": {
-                      "type": "boolean"
-                    },
-                    "linked": {
-                      "type": "boolean"
-                    }
-                  },
-                  "required": [
-                    "available",
-                    "linked"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "ACCOUNT_CLOSED",
-                            "MODE_DISABLED",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "FUNDS_HELD",
-                            "WAGES_OWED",
-                            "PAYROLL_LIMIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "OWN_ACCOUNT",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "PROFILE_REQUIRED",
-                            "JOB_CLOSED",
-                            "LIMIT_REACHED",
-                            "CONTENT_REJECTED",
-                            "PAYEE_UNAVAILABLE",
-                            "PAYER_UNAVAILABLE",
-                            "QUESTION_NOT_ALLOWED",
-                            "SHIFT_OVERLAP",
-                            "SHIFTS_UNPAID",
-                            "SALARY_BELOW_MINIMUM",
-                            "JOB_HAS_APPLICANTS",
-                            "COMPANY_UNSEEN",
-                            "VENUE_EXISTS",
-                            "RECOVERY_CLOSED",
-                            "APP_OUTDATED",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "summary": "Código para unir la web de avisos a esta sesión",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "string",
-                      "pattern": "^[2-9A-HJKMNP-Z]{8}$"
-                    },
-                    "expiresAt": {
-                      "type": "string",
-                      "format": "date-time"
-                    }
-                  },
-                  "required": [
-                    "code",
-                    "expiresAt"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "ACCOUNT_CLOSED",
-                            "MODE_DISABLED",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "FUNDS_HELD",
-                            "WAGES_OWED",
-                            "PAYROLL_LIMIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "OWN_ACCOUNT",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "PROFILE_REQUIRED",
-                            "JOB_CLOSED",
-                            "LIMIT_REACHED",
-                            "CONTENT_REJECTED",
-                            "PAYEE_UNAVAILABLE",
-                            "PAYER_UNAVAILABLE",
-                            "QUESTION_NOT_ALLOWED",
-                            "SHIFT_OVERLAP",
-                            "SHIFTS_UNPAID",
-                            "SALARY_BELOW_MINIMUM",
-                            "JOB_HAS_APPLICANTS",
-                            "COMPANY_UNSEEN",
-                            "VENUE_EXISTS",
-                            "RECOVERY_CLOSED",
-                            "APP_OUTDATED",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "summary": "Dejar de recibir avisos con la app cerrada en este móvil",
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Hecho"
-          },
-          "default": {
-            "description": "Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "enum": [
-                            "BAD_REQUEST",
-                            "VALIDATION_FAILED",
-                            "UNAUTHENTICATED",
-                            "FORBIDDEN",
-                            "NOT_FOUND",
-                            "CONFLICT",
-                            "PAYLOAD_TOO_LARGE",
-                            "RATE_LIMITED",
-                            "PILLAR_DISABLED",
-                            "INVALID_CREDENTIALS",
-                            "CHALLENGE_EXPIRED",
-                            "ACCOUNT_NOT_FOUND",
-                            "DELIVERY_FAILED",
-                            "USERNAME_TAKEN",
-                            "ACCOUNT_FROZEN",
-                            "ACCOUNT_CLOSED",
-                            "MODE_DISABLED",
-                            "DEVICES_CHANGED",
-                            "INSUFFICIENT_FUNDS",
-                            "CARD_DECLINED",
-                            "PAYMENTS_HELD",
-                            "SPENDING_LIMIT",
-                            "TRANSFER_WAIT",
-                            "FUNDS_HELD",
-                            "WAGES_OWED",
-                            "PAYROLL_LIMIT",
-                            "BALANCE_REMAINING",
-                            "ORDERS_OPEN",
-                            "PASSKEY_REQUIRED",
-                            "CONFIRMATION_REQUIRED",
-                            "OWN_ACCOUNT",
-                            "RESERVATIONS_LIMIT",
-                            "SLOT_FULL",
-                            "PROFILE_REQUIRED",
-                            "JOB_CLOSED",
-                            "LIMIT_REACHED",
-                            "CONTENT_REJECTED",
-                            "PAYEE_UNAVAILABLE",
-                            "PAYER_UNAVAILABLE",
-                            "QUESTION_NOT_ALLOWED",
-                            "SHIFT_OVERLAP",
-                            "SHIFTS_UNPAID",
-                            "SALARY_BELOW_MINIMUM",
-                            "JOB_HAS_APPLICANTS",
-                            "COMPANY_UNSEEN",
-                            "VENUE_EXISTS",
-                            "RECOVERY_CLOSED",
-                            "APP_OUTDATED",
-                            "INTERNAL"
-                          ]
-                        },
-                        "message": {
-                          "type": "string"
-                        },
-                        "requestId": {
-                          "type": "string"
-                        },
-                        "fields": {
-                          "type": "array",
-                          "items": {
-                            "type": "object",
-                            "properties": {
-                              "path": {
-                                "type": "string"
-                              },
-                              "message": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "path",
-                              "message"
-                            ],
-                            "additionalProperties": false
-                          }
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ],
-                      "additionalProperties": false
-                    }
-                  },
-                  "required": [
-                    "error"
-                  ],
-                  "additionalProperties": false
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/v1/push-key": {
       "get": {
         "summary": "Llave pública de los avisos por la web",
@@ -9671,53 +9273,20 @@
         }
       }
     },
-    "/v1/push-link/claim": {
+    "/v1/notice-mailbox": {
       "post": {
-        "summary": "Recibir en este navegador los avisos de la sesión que dio el código",
-        "security": [],
+        "summary": "Llave para que este móvil recoja sus avisos con la app cerrada",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "code": {
-                    "type": "string",
-                    "pattern": "^[2-9A-HJKMNP-Z]{8}$"
-                  },
-                  "subscription": {
-                    "type": "object",
-                    "properties": {
-                      "endpoint": {
-                        "type": "string",
-                        "maxLength": 1000,
-                        "format": "uri"
-                      },
-                      "keys": {
-                        "type": "object",
-                        "properties": {
-                          "p256dh": {
-                            "type": "string",
-                            "pattern": "^[\\w-]{87}$"
-                          },
-                          "auth": {
-                            "type": "string",
-                            "pattern": "^[\\w-]{22}$"
-                          }
-                        },
-                        "required": [
-                          "p256dh",
-                          "auth"
-                        ],
-                        "additionalProperties": false
-                      }
-                    },
-                    "required": [
-                      "endpoint",
-                      "keys"
-                    ],
-                    "additionalProperties": false
-                  },
                   "language": {
                     "type": "string",
                     "enum": [
@@ -9728,8 +9297,6 @@
                   }
                 },
                 "required": [
-                  "code",
-                  "subscription",
                   "language"
                 ],
                 "additionalProperties": false
@@ -9738,8 +9305,199 @@
           }
         },
         "responses": {
-          "204": {
-            "description": "Hecho"
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "key": {
+                      "type": "string",
+                      "pattern": "^[\\w-]{43}$"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "enum": [
+                            "BAD_REQUEST",
+                            "VALIDATION_FAILED",
+                            "UNAUTHENTICATED",
+                            "FORBIDDEN",
+                            "NOT_FOUND",
+                            "CONFLICT",
+                            "PAYLOAD_TOO_LARGE",
+                            "RATE_LIMITED",
+                            "PILLAR_DISABLED",
+                            "INVALID_CREDENTIALS",
+                            "CHALLENGE_EXPIRED",
+                            "ACCOUNT_NOT_FOUND",
+                            "DELIVERY_FAILED",
+                            "USERNAME_TAKEN",
+                            "ACCOUNT_FROZEN",
+                            "ACCOUNT_CLOSED",
+                            "MODE_DISABLED",
+                            "DEVICES_CHANGED",
+                            "INSUFFICIENT_FUNDS",
+                            "CARD_DECLINED",
+                            "PAYMENTS_HELD",
+                            "SPENDING_LIMIT",
+                            "TRANSFER_WAIT",
+                            "FUNDS_HELD",
+                            "WAGES_OWED",
+                            "PAYROLL_LIMIT",
+                            "BALANCE_REMAINING",
+                            "ORDERS_OPEN",
+                            "PASSKEY_REQUIRED",
+                            "CONFIRMATION_REQUIRED",
+                            "OWN_ACCOUNT",
+                            "RESERVATIONS_LIMIT",
+                            "SLOT_FULL",
+                            "PROFILE_REQUIRED",
+                            "JOB_CLOSED",
+                            "LIMIT_REACHED",
+                            "CONTENT_REJECTED",
+                            "PAYEE_UNAVAILABLE",
+                            "PAYER_UNAVAILABLE",
+                            "QUESTION_NOT_ALLOWED",
+                            "SHIFT_OVERLAP",
+                            "SHIFTS_UNPAID",
+                            "SALARY_BELOW_MINIMUM",
+                            "JOB_HAS_APPLICANTS",
+                            "COMPANY_UNSEEN",
+                            "VENUE_EXISTS",
+                            "RECOVERY_CLOSED",
+                            "APP_OUTDATED",
+                            "INTERNAL"
+                          ]
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "requestId": {
+                          "type": "string"
+                        },
+                        "fields": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "message": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "path",
+                              "message"
+                            ],
+                            "additionalProperties": false
+                          }
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "El aviso que espera al móvil de la llave",
+        "security": [],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "required": true,
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "x-lumen-notices",
+            "in": "header"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "notice": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "href": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "body",
+                        "href",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "notice"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",

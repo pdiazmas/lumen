@@ -134,6 +134,13 @@
       "when": 1798508803374,
       "tag": "0018_aprobar_desde_el_movil",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798550657213,
+      "tag": "0019_recoger_avisos",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import type { Identity } from '@lumen/identity';
 import type { AppConfig } from '../config';
 import { ApnsSender, type Push, type PushAddress, type PushResult, type PushSender } from './apns';
 import type { PushNotices } from './push-notices';
@@ -7,7 +8,8 @@ import { WebPushSender } from './web-push';
 export class PushGate implements PushSender {
   readonly apns: ApnsSender | undefined;
   readonly web: WebPushSender | undefined;
-  /** Se pone al arrancar: necesita los pilares ya en marcha. */
+  /** Donde espera lo de quien recoge sus avisos. Los dos se ponen al arrancar. */
+  mailbox: Pick<Identity['pushTokens'], 'leave'> | undefined;
   notices: PushNotices | undefined;
 
   constructor(config: Pick<AppConfig, 'apns' | 'identity' | 'publicUrl' | 'webDir'>) {
@@ -18,12 +20,13 @@ export class PushGate implements PushSender {
         : undefined;
   }
 
-  get open(): boolean {
-    return !!(this.apns ?? this.web);
-  }
-
   async send(to: PushAddress, push: Push): Promise<PushResult> {
-    const sender = to.webKeys ? this.web : this.apns;
+    if (to.kind === 'mailbox') {
+      const { title, body, href } = push;
+      await this.mailbox?.leave(to.sessionId, { title, body, href });
+      return 'sent';
+    }
+    const sender = to.kind === 'web' ? this.web : this.apns;
     // Se quitó de la configuración: esa dirección no sirve hasta que la app la vuelva a dar.
     return sender ? sender.send(to, push) : 'gone';
   }

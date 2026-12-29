@@ -1,5 +1,6 @@
 import { Image } from 'expo-image';
 import { cancelEveryReminder, cancelMostReminders } from '@/shell/comeBack';
+import { stopAwayNotices } from '@/shell/awayNotices';
 import { onSignOut, useSession } from './session';
 
 /**
@@ -11,6 +12,7 @@ import { onSignOut, useSession } from './session';
 onSignOut(() => {
   const { expelled } = useSession.getState();
   void (expelled ? cancelMostReminders() : cancelEveryReminder()).catch(() => undefined);
+  stopAwayNotices();
   void Image.clearMemoryCache().catch(() => undefined);
   void Image.clearDiskCache().catch(() => undefined);
 });

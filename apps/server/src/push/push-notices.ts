@@ -7,21 +7,18 @@ import type { Push, PushSender } from './apns';
 /** Una conversación seguida no hace sonar el móvil a cada mensaje. */
 const MESSAGE_EVERY_MS = 60_000;
 
-const TEXTS: Record<Locale, { message: string; notices: string; welcome: string }> = {
+const TEXTS: Record<Locale, { message: string; notices: string }> = {
   es: {
     message: 'Tienes mensajes nuevos',
     notices: 'Tienes avisos nuevos',
-    welcome: 'Listo: los avisos llegarán aquí',
   },
   ca: {
     message: 'Tens missatges nous',
     notices: 'Tens avisos nous',
-    welcome: 'Fet: els avisos arribaran aquí',
   },
   en: {
     message: 'You have new messages',
     notices: 'You have new notifications',
-    welcome: 'Done: notifications will arrive here',
   },
 };
 
@@ -50,19 +47,15 @@ export class PushNotices {
     private readonly now: () => Date = () => new Date(),
   ) {}
 
-  /** El primero, al unir la web de avisos: así se ve en el momento si llegan. */
-  welcome(target: PushTarget): Promise<void> {
-    return this.send(target, 'welcome', '/notificaciones');
-  }
-
   /** Ha llegado un mensaje a un móvil que no está conectado. Nunca falla: el mensaje ya está. */
   async message(sessionId: string): Promise<void> {
     try {
       const at = this.now();
-      if (at.getTime() - (this.lastMessage.get(sessionId) ?? 0) < MESSAGE_EVERY_MS) return;
-      this.lastMessage.set(sessionId, at.getTime());
+      const recent = at.getTime() - (this.lastMessage.get(sessionId) ?? 0) < MESSAGE_EVERY_MS;
       const [target] = await this.identity.pushTokens.targets(sessionId);
-      if (!target) return;
+      // Un buzón no suena: ha de tener la hora del último, o el móvil creería que ya lo enseñó.
+      if (!target || (recent && target.kind !== 'mailbox')) return;
+      this.lastMessage.set(sessionId, at.getTime());
       const { topics, quietHours } = await this.identity.notificationPrefs.get(target.accountId);
       if (!topics.messages || (quietHours && isNight(at))) return;
       await this.send(target, 'message', '/mensajes');
@@ -93,7 +86,8 @@ export class PushNotices {
     if (failure) throw failure;
   }
 
-  private async tell(target: PushTarget): Promise<void> {
+  /** Avisa a un móvil si en el centro hay algo que no ha visto ni se le ha dicho. */
+  async tell(target: PushTarget): Promise<void> {
     if (!(await this.identity.directory.isActive(target.accountId))) return;
     const [{ notices }, seenAt, { quietHours }] = await Promise.all([
       this.noticesOf(target),

@@ -40,6 +40,8 @@ import {
   ProductReviewQuerySchema,
   SalesQuerySchema,
   ShopOrderNumberSchema,
+  NOTICE_KEY_HEADER,
+  WaitingNoticeQuerySchema,
 } from '@lumen/contracts';
 import { z } from 'zod';
 
@@ -97,6 +99,7 @@ export const QUERIES: Record<string, z.ZodObject> = {
   'get /v1/trabajo/contracts': RankedPageQuerySchema,
   'get /v1/trabajo/jobs': JobSearchSchema,
   'get /v1/trabajo/profile/cv': CvQuerySchema,
+  'get /v1/notice-mailbox': WaitingNoticeQuerySchema,
   'put /v1/social/media': PhotoUploadQuerySchema,
   'put /v1/social/media/video': VideoUploadQuerySchema,
 };
@@ -109,6 +112,7 @@ export const HEADERS: Record<string, z.ZodObject> = {
   'get /v1/citas/media/{id}': Range,
   'get /v1/flags/pillars': City,
   'get /v1/home': City,
+  'get /v1/notice-mailbox': z.object({ [NOTICE_KEY_HEADER]: z.string() }),
   'get /v1/notices': City,
   'get /v1/social/media/{id}': Range,
   'get /v1/trabajo/employer/companies/{id}/activity': z.object({

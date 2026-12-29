@@ -129,7 +129,7 @@ async function main() {
   }
   const gate = identity && app.get(PushGate);
   const push =
-    identity && gate?.open
+    identity && gate
       ? new PushNotices(identity, gate, async (target) =>
           (
             await centerFor(
@@ -141,7 +141,7 @@ async function main() {
           ).notices(target),
         )
       : undefined;
-  if (gate) gate.notices = push;
+  if (gate) Object.assign(gate, { notices: push, mailbox: identity?.pushTokens });
   if (push && identity)
     identity.approvals.onAsked = (accountId) =>
       void push

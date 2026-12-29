@@ -29,10 +29,12 @@ const config: ExpoConfig = {
     // Los idiomas de la app: sin esto iOS la trata como solo en inglés y VoiceOver lee en inglés
     // los rasgos de los controles («radio button») aunque el teléfono esté en castellano.
     // `audio`: una llamada sigue oyéndose al bloquear el móvil o abrir otra app (MSG-17).
+    // `fetch` y su tarea: mirar si hay avisos con la app cerrada (módulo `lumen-notices`, D-293).
     infoPlist: {
       CFBundleDevelopmentRegion: 'es',
       CFBundleLocalizations: ['es', 'ca', 'en'],
-      UIBackgroundModes: ['audio'],
+      UIBackgroundModes: ['audio', 'fetch'],
+      BGTaskSchedulerPermittedIdentifiers: ['app.lumen.avisos'],
     },
   },
   android: {

@@ -38,7 +38,7 @@ describe('avisos a iPhone con Apple (NUC-16)', () => {
 
   test('manda el texto genérico, a dónde lleva y una llave que Apple puede comprobar', async () => {
     answer = { status: 200 };
-    expect(await sender.send({ token, webKeys: null }, push)).toBe('sent');
+    expect(await sender.send({ token }, push)).toBe('sent');
     const { headers, body } = received[0]!;
     expect(headers).toMatchObject({
       ':method': 'POST',
@@ -65,19 +65,19 @@ describe('avisos a iPhone con Apple (NUC-16)', () => {
     { status: 400, reason: 'BadDeviceToken' },
   ])('un móvil que ya no tiene la app: $reason', async (reply) => {
     answer = reply;
-    expect(await sender.send({ token, webKeys: null }, push)).toBe('gone');
+    expect(await sender.send({ token }, push)).toBe('gone');
   });
 
   test('un fallo del servicio se dice, sin la dirección del móvil', async () => {
     answer = { status: 403, reason: 'InvalidProviderToken' };
-    await expect(sender.send({ token, webKeys: null }, push)).rejects.toThrow(
+    await expect(sender.send({ token }, push)).rejects.toThrow(
       'Apple ha rechazado el aviso: 403 InvalidProviderToken',
     );
   });
 
   test('si no se puede conectar, falla y no se queda esperando', async () => {
     await expect(
-      new ApnsSender(config, 'http://127.0.0.1:1').send({ token, webKeys: null }, push),
+      new ApnsSender(config, 'http://127.0.0.1:1').send({ token }, push),
     ).rejects.toThrow();
   });
 });

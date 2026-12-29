@@ -677,21 +677,12 @@
     "proofPasskey": "Use your passkey.",
     "proofPassword": "Enter your two-step verification password.",
     "away": {
-      "title": "With the app closed",
-      "row": "Notifications on this phone",
-      "off": "They don’t arrive right now. It takes a minute to turn them on.",
-      "on": "On. They only say there is something new, never what or from whom.",
-      "turnOn": "Turn on",
-      "turnOff": "Remove",
-      "sheet": "Turn on notifications",
-      "intro": "Notifications arrive through a page you add to the iPhone’s Home Screen.",
-      "step1": "Tap “Open the page”.",
-      "step2": "In the browser, tap share and choose “Add to Home Screen”; if you don’t see it, tap “More” first. On newer iPhones, share is in the “···” menu.",
-      "step3": "Go back to the Home Screen, open “Avisos” and tap “Turn on notifications”.",
-      "code": "If the page asks for a code, this is it. It lasts half an hour.",
-      "copy": "Copy the code",
-      "open": "Open the page",
-      "failed": "That didn’t work. Check your connection and try again."
+      "title": "On this phone",
+      "row": "Notifications",
+      "off": "LUMEN can’t notify you when the app is closed.",
+      "collects": "With the app closed, your iPhone checks for anything new from time to time and notifies you. It may take a while, and if you swipe LUMEN away it won’t notify you until you open it again.",
+      "checked": "Last checked: {{when}}.",
+      "reminders": "Allowed. With the app closed, only reminders arrive for now."
     }
   },
   "messages": {
