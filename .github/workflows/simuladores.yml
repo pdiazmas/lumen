@@ -87,11 +87,15 @@ jobs:
           # Los recorridos buscan los textos en castellano, y el Mac de GitHub viene en inglés.
           xcrun simctl spawn "$device" defaults write 'Apple Global Domain' AppleLanguages -array es-ES
           xcrun simctl spawn "$device" defaults write 'Apple Global Domain' AppleLocale es_ES
+          # Sin la presentación del teclado, que la primera vez tapa la pantalla con otro «Continuar».
+          xcrun simctl spawn "$device" defaults write com.apple.keyboard.preferences \
+            DidShowContinuousPathIntroduction -bool true
           xcrun simctl shutdown "$device"
           xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device"
           xcrun simctl install "$device" build/Build/Products/Release-iphonesimulator/*.app
 
+      # Si uno falla, lo que se ve en ese momento va al log del job: se lee sin descargar nada.
       - name: Recorridos con Maestro
         run: |
           curl -fsSL https://get.maestro.mobile.dev | MAESTRO_VERSION=2.13.0 bash
@@ -102,22 +106,23 @@ jobs:
             (cd "$RUNNER_TEMP/capturas/$flow" && maestro --device "$SIMULATOR" test \
               "$GITHUB_WORKSPACE/e2e/maestro/$flow.yaml" \
               --test-output-dir "$RUNNER_TEMP/maestro/$flow" \
-              --debug-output "$RUNNER_TEMP/maestro/$flow") || status=1
+              --debug-output "$RUNNER_TEMP/maestro/$flow") && continue
+            status=1
+            echo "::group::Pantalla al fallar $flow"
+            maestro --device "$SIMULATOR" hierarchy | jq -r '.. | .attributes? // empty
+              | [.text, .hintText, .["accessibilityText"], .["resource-id"]] | map(select(. != null and . != "")) | join(" | ")
+              | select(. != "")' | head -80 || true
+            echo "::endgroup::"
           done
           exit $status
 
-      # Lo que se ve en pantalla y el registro de la app, en el log del job: se lee sin descargar nada.
-      - name: Pantalla y registro de la app si algo falla
+      - name: Registro de la app y del servidor si algo falla
         if: failure()
         run: |
-          export PATH="$HOME/.maestro/bin:$PATH"
-          xcrun simctl io "$SIMULATOR" screenshot "$RUNNER_TEMP/capturas/fallo.png" || true
-          maestro --device "$SIMULATOR" hierarchy | jq -r '.. | .attributes? // empty
-            | [.text, .["accessibilityText"], .["resource-id"]] | map(select(. != null and . != "")) | join(" | ")
-            | select(. != "")' | head -80 || true
+          tail -60 "$RUNNER_TEMP/server.log" | cut -c1-400 || true
           xcrun simctl spawn "$SIMULATOR" log show --last 15m --style compact \
-            --predicate 'process == "LUMEN" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "javascript" OR eventMessage CONTAINS[c] "exception")' \
-            | tail -120 || true
+            --predicate 'process == "LUMEN" AND (messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "javascript" OR eventMessage CONTAINS[c] "exception") AND NOT eventMessage CONTAINS "aptic"' \
+            | tail -60 || true
 
       - name: Capturas y registros
         if: always()

@@ -56,6 +56,7 @@ export function ContactField({
   return (
     <TextField
       ref={ref}
+      testID="campo-contacto"
       label={t(field.label)}
       help={t('auth.codeHelp')}
       error={invalid ? t(field.invalid) : (error ?? undefined)}

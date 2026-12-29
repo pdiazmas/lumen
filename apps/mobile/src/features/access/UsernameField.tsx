@@ -60,6 +60,7 @@ export function UsernameField({
   return (
     <TextField
       ref={ref}
+      testID="campo-usuario"
       label={t('auth.usernameLabel')}
       value={value}
       onChangeText={onChangeText}
