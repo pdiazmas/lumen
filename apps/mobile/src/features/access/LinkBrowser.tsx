@@ -23,7 +23,8 @@ const MESSAGES = { CHALLENGE_EXPIRED: 'approve.codeGone' };
 export function LinkBrowser({ onLinked }: { onLinked: () => void }) {
   const { t } = useTranslation();
   const [scanning, setScanning] = useState(false);
-  const [code, setCode] = useState('');
+  const [typed, setTyped] = useState('');
+  const code = cleanCode(typed);
   const [found, setFound] = useState<Found | null>(null);
   const [unread, setUnread] = useState(false);
   const find = useAction(async (read: Omit<Found, 'deviceName'>) => {
@@ -38,7 +39,7 @@ export function LinkBrowser({ onLinked }: { onLinked: () => void }) {
         onCancel={() => setFound(null)}
         onLinked={() => {
           setFound(null);
-          setCode('');
+          setTyped('');
           onLinked();
         }}
       />
@@ -69,8 +70,9 @@ export function LinkBrowser({ onLinked }: { onLinked: () => void }) {
       )}
       <TextField
         label={t('approve.code')}
-        value={code}
-        onChangeText={(text) => setCode(cleanCode(text).slice(0, LINK_CODE_LENGTH))}
+        value={typed}
+        // Tal como se teclea: corregirlo a cada letra hace que el iPhone se coma algunas.
+        onChangeText={setTyped}
         mono
         autoCapitalize="characters"
         autoCorrect={false}
@@ -80,7 +82,7 @@ export function LinkBrowser({ onLinked }: { onLinked: () => void }) {
         label={t('common.continue')}
         variant="secondary"
         block
-        disabled={code.length < LINK_CODE_LENGTH}
+        disabled={code.length !== LINK_CODE_LENGTH}
         loading={find.busy}
         onPress={() => {
           setUnread(false);

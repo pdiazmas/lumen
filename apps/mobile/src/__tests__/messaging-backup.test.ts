@@ -1,6 +1,7 @@
 import { decrypt, encrypt, packSealed, unpackSealed } from '@lumen/crypto';
 import { utf8Decode, utf8Encode } from '@lumen/messaging/client';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 import { ApiError } from '@/api/client';
 import { backupApi } from '@/messaging/api';
 import {
@@ -10,7 +11,9 @@ import {
   backupNow,
   checkBackup,
   ForeignBackupError,
+  forgetBackupKey,
   loadBackupSettings,
+  markBackupCodeSeen,
   newLinkKey,
   NewerBackupError,
   removeBackup,
@@ -208,4 +211,16 @@ test('la copia de otro móvil no se pisa para pasar los chats', async () => {
   const other = await server.runtime(MARTA, TRIO);
   await expect(shareBackup(other, await newLinkKey())).rejects.toThrow(ForeignBackupError);
   expect(uploads).toBe(1);
+});
+
+test('al salir en un navegador se va la clave de la copia, si la persona ya la tiene (D-291)', async () => {
+  await forgetBackupKey(MARTA);
+  expect(await SecureStore.getItemAsync(KEYCHAIN)).not.toBeNull();
+  jest.replaceProperty(Platform, 'OS', 'web');
+  await markBackupCodeSeen(marta);
+  await forgetBackupKey(MARTA);
+  expect(await SecureStore.getItemAsync(KEYCHAIN)).not.toBeNull();
+  await markBackupCodeSeen(marta, true);
+  await forgetBackupKey(MARTA);
+  expect(await SecureStore.getItemAsync(KEYCHAIN)).toBeNull();
 });

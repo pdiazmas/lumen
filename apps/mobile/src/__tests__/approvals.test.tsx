@@ -50,6 +50,20 @@ describe('en el móvil (D-290)', () => {
     expect(sent?.body).toEqual({ number: 42 });
   });
 
+  test('con otro número la petición se va y se dice por qué', async () => {
+    const path = `${PENDING}/${approval('confirm').id}`;
+    mockServer({
+      [PENDING]: [[approval('confirm')], [], [], []],
+      [path]: [serverFailure(401, 'INVALID_CREDENTIALS')],
+    });
+    await renderRouter(routes(), { initialUrl: '/seguridad/aprobar' });
+    await fireEvent.changeText(await screen.findByLabelText('Número del navegador'), '41');
+    await press('Aprobar');
+    expect(await screen.findByText(/Ese no es el número/)).toBeTruthy();
+    expect(await screen.findByText('No hay nada por aprobar.')).toBeTruthy();
+    expect(screen.getByText(/Ese no es el número/)).toBeTruthy();
+  });
+
   test('deja entrar a un navegador con el código escrito, tras avisar del fraude', async () => {
     const calls = mockServer({
       [PENDING]: [[], [], [], []],

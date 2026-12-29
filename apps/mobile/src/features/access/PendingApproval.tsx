@@ -4,9 +4,12 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { approvalsApi } from '@/api/approvals';
+import { ApiError } from '@/api/client';
 import { useAction } from '@/api/useAction';
 
 const NUMBER_LENGTH = 2;
+
+export type Decision = 'approved' | 'rejected' | 'wrongNumber';
 
 /** Algo que un navegador ha pedido con esta cuenta. Se aprueba con el número que enseña él. */
 export function PendingApproval({
@@ -14,21 +17,24 @@ export function PendingApproval({
   onDecided,
 }: {
   approval: Approval;
-  onDecided: (approved: boolean) => void;
+  onDecided: (as: Decision) => void;
 }) {
   const { t } = useTranslation();
   const [number, setNumber] = useState('');
-  const messages = {
-    INVALID_CREDENTIALS: 'approve.wrongNumber',
-    CHALLENGE_EXPIRED: 'approve.gone',
-  };
+  const messages = { CHALLENGE_EXPIRED: 'approve.gone' };
   const approve = useAction(async () => {
-    await approvalsApi.approve(id, Number(number));
-    onDecided(true);
+    try {
+      await approvalsApi.approve(id, Number(number));
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.code !== 'INVALID_CREDENTIALS') throw error;
+      // La petición ya no existe y esta tarjeta se va: lo dice la pantalla.
+      return onDecided('wrongNumber');
+    }
+    onDecided('approved');
   }, messages);
   const deny = useAction(async () => {
     await approvalsApi.deny(id);
-    onDecided(false);
+    onDecided('rejected');
   }, messages);
   return (
     <Card>

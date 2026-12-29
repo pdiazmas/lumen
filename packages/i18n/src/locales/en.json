@@ -354,7 +354,6 @@
     "number": "Browser number",
     "approve": "Approve",
     "notMe": "It wasn’t me",
-    "wrongNumber": "That isn’t the number. The request has been rejected: ask again in the browser.",
     "gone": "This request is no longer valid. Ask again in the browser.",
     "kind": {
       "login": "Sign in to “{{device}}”",
@@ -362,6 +361,7 @@
       "confirm": "Confirm a change from “{{device}}”"
     },
     "done": {
+      "wrongNumber": "That isn’t the number. The request has been rejected: ask again in the browser.",
       "linked": "Done: that browser is now signed in.",
       "approved": "Approved.",
       "rejected": "Rejected. If you hadn’t asked for anything, change your two-step password and check your sessions."
@@ -1075,7 +1075,7 @@
     "pendingBackup": "You have a backup of your chats",
     "pendingBackupText": "You have not restored it on this device yet. No new backup will be made until you restore or replace it.",
     "seeBackup": "See backup",
-    "restoreHere": "This phone has its code: you don’t need to type it.",
+    "restoreHere": "Its code is saved here: you don’t need to type it.",
     "restoreNewer": "This backup was made with a newer version of LUMEN. Update the app and try again.",
     "restoreSkipped_one": "{{count}} item is missing because this version can’t read it. Update the app and restore the backup again.",
     "restoreSkipped_other": "{{count}} items are missing because this version can’t read them. Update the app and restore the backup again.",
