@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { startAwayNotices, stopAwayNotices } from '@/shell/awayNotices';
+import { usePreferences } from '@/state/preferences';
 import { noticeCollector } from '../../modules/lumen-notices';
 
 const permission = jest.mocked(Notifications.getPermissionsAsync);
@@ -102,5 +103,26 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     await screen.findByText('LUMEN no puede avisarte con la app cerrada.');
     await fireEvent.press(screen.getByRole('switch', { name: 'Notificaciones' }));
     expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  test('sin permiso, Mensajes ofrece activarlos y descartarlo se recuerda', async () => {
+    permission.mockResolvedValue({ granted: false, canAskAgain: true } as never);
+    const ask = jest.mocked(Notifications.requestPermissionsAsync);
+    ask.mockClear();
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    await fireEvent.press(await screen.findByRole('button', { name: 'Activar avisos' }));
+    expect(ask).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ahora no' }));
+    expect(screen.queryByText('¿Te avisamos cuando te escriban?')).toBeNull();
+    expect(usePreferences.getState().offerNotices).toBe(false);
+  });
+
+  test('con permiso, Mensajes no ofrece nada', async () => {
+    usePreferences.getState().setOfferNotices(true);
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/mensajes' });
+    await waitFor(() => expect(permission).toHaveBeenCalled());
+    expect(screen.queryByText('¿Te avisamos cuando te escriban?')).toBeNull();
   });
 });

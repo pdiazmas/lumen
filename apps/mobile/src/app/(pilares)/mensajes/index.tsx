@@ -21,6 +21,7 @@ import { BackupNotice } from '@/features/messaging/BackupNotice';
 import { chatTitle, ConversationRow } from '@/features/messaging/ConversationRow';
 import { MatchesEmpty } from '@/features/messaging/MatchesEmpty';
 import { MessagingGate } from '@/features/messaging/MessagingGate';
+import { AllowNotices } from '@/features/notifications/AllowNotices';
 import type { MessagingRuntime } from '@/messaging/runtime';
 import { chatKey } from '@/messaging/store';
 import { useMessagingData, usePeerNotice } from '@/messaging/state';
@@ -216,6 +217,7 @@ export default function Mensajes() {
         onChange={(key) => setMode(key as ModeKey)}
         note={t('messages.modeNote')}
       />
+      <AllowNotices />
       <MessagingGate>{(runtime) => <Inbox runtime={runtime} mode={mode} />}</MessagingGate>
       {/* Lo que se toca pocas veces va al final de la bandeja, no en la cabecera. */}
       <ListSection title={t('settings.title')}>
