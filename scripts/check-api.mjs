@@ -8,11 +8,6 @@ import { resolve } from 'node:path';
 const CONTRACT = 'docs/api/openapi.json';
 /** Listas en las que la app salta los valores que no conoce (`knownOnly`): añadir uno no rompe nada. */
 const OPEN_LISTS = [/^GET \/v1\/notices .*\.kind$/, /^GET \/v1\/moderation .*\.target$/];
-/**
- * Lo retirado a propósito que la app repartida sabe no encontrar. `/v1/push-link` (D-293): si no
- * contesta, 701f31e no enseña esa parte de Ajustes. Se quita de aquí al repartir una app sin ella.
- */
-const RETIRED = [/^\/v1\/push-link(\/claim)?$/];
 
 const types = (schema) => [schema.type ?? []].flat();
 const isSubtype = (type, accepted) =>
@@ -67,7 +62,6 @@ const answerOf = ({ responses }) =>
 export function breaks(app, today) {
   return Object.entries(app.paths)
     .filter(([path]) => !path.startsWith('/v1/admin')) // El panel se despliega con el servidor.
-    .filter(([path]) => today.paths[path] || !RETIRED.some((retired) => retired.test(path)))
     .flatMap(([path, methods]) =>
       Object.entries(methods).flatMap(([method, before]) => {
         const at = `${method.toUpperCase()} ${path}`;
