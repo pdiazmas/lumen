@@ -19,8 +19,8 @@ El mismo servidor sirve la app en la raíz: <https://lumen-p8rz.onrender.com>. L
 API no hace falta CORS. Es una versión de prueba y pide a los buscadores que no la enseñen, pero quien
 tenga la dirección puede abrirla y crear una cuenta, igual que desde la app.
 
-En la web se chatea como en el móvil, con el mismo cifrado (D-288); llamadas todavía no, y los avisos con
-la app cerrada son los de `/avisos/` (D-287). La sesión sigue abierta al cerrar el navegador, salvo que al
+En la web se chatea como en el móvil, con el mismo cifrado (D-288). Los avisos con la pestaña
+cerrada se activan en Ajustes, Notificaciones (D-294); llamadas, todavía no. La sesión sigue abierta al cerrar el navegador, salvo que al
 entrar se diga que no (D-289). El móvil no hace falta, pero sirve de llave: deja entrar a un navegador
 leyendo su código y aprueba los dos pasos y los cambios delicados (D-290).
 
@@ -221,14 +221,18 @@ en su página y a LUMEN solo llega si la persona es mayor de edad.
 
 ## Avisos con la app cerrada, sin la cuenta de Apple
 
-Funcionan desde D-287 y no hay nada que configurar en Render: la llave sale de `IDENTITY_MASTER_KEY` y
-la dirección la pone Render (en otro sitio, `PUBLIC_URL`). Los recibe la web `/avisos/`, añadida a la
-pantalla de inicio del iPhone (iOS 16.4 o posterior): LUMEN, Ajustes, Notificaciones, «Activar». Quien
-escribe también necesita una app con este cambio, que es la que dice qué mensajes merecen un aviso.
+No hay nada que configurar (D-293). Con el permiso dado en LUMEN, Ajustes, Notificaciones, el propio
+iPhone pregunta de vez en cuando si hay algo nuevo (`GET /v1/notice-mailbox`) y enseña el aviso.
+
+- Cuándo pregunta lo decide iOS: a los pocos segundos de dejar la app y después entre minutos y horas.
+- Si se quita LUMEN de las apps abiertas, no pregunta hasta que se vuelve a abrir.
+- Ajustes, Notificaciones dice cuándo miró por última vez.
+- Quien escribe necesita una app que diga qué mensajes merecen un aviso (la del PR 161 o posterior).
+- En Android no están: harían falta los de Google, con un proyecto de Firebase.
 
 ## Avisos en el iPhone con la app cerrada, por Apple
 
-Hechos y apagados (D-285); al encenderlos sustituyen a los de la web: piden la cuenta de desarrollador de Apple (99 € al año), porque sin ella el
+Hechos y apagados (D-285); al encenderlos sustituyen a los de arriba y llegan al momento: piden la cuenta de desarrollador de Apple (99 € al año), porque sin ella el
 iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empresa y sin más coste.
 
 1. En developer.apple.com, «Keys», crear una con «Apple Push Notifications service» y bajar el `.p8`.

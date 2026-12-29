@@ -1,9 +1,9 @@
-/** Enseña cada aviso, aunque la página esté cerrada, y al tocarlo abre LUMEN (D-287). */
+/** Enseña cada aviso del navegador, aunque la pestaña esté cerrada, y al tocarlo abre LUMEN (D-294). */
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('push', (event) => {
-  // Uno sin enseñar basta para que el iPhone retire el permiso: siempre sale algo.
+  // Recibir uno sin enseñar nada puede costar el permiso: siempre sale algo.
   let push = {};
   try {
     push = event.data.json();
@@ -15,7 +15,7 @@ self.addEventListener('push', (event) => {
       body: push.body,
       tag: push.group,
       renotify: Boolean(push.group),
-      icon: 'icono-180.png',
+      icon: '/aviso.png',
       data: { href: push.href ?? '/notificaciones' },
     }),
   );
@@ -23,13 +23,13 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL(`./#${event.notification.data.href.slice(1)}`, self.registration.scope).href;
+  const { href } = event.notification.data;
   const open = async () => {
     const [page] = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (!page) return self.clients.openWindow(url);
-    await page.focus();
-    // Una página abierta de antes puede no dejarse mover: entonces, otra.
-    return page.navigate(url).catch(() => self.clients.openWindow(url));
+    if (!page) return self.clients.openWindow(href);
+    // La página abierta cambia de pantalla ella misma: recargarla perdería lo que se esté escribiendo.
+    page.postMessage({ href });
+    return page.focus();
   };
   event.waitUntil(open());
 });

@@ -1,4 +1,4 @@
-import { WebPushSubscriptionSchema } from '@lumen/contracts';
+import { NOTICE_KEY_HEADER, WebPushSubscriptionSchema } from '@lumen/contracts';
 import { setupIdentity } from '@lumen/identity/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,80 +8,125 @@ import request from 'supertest';
 import { loadConfig } from '../config';
 import { createApp } from '../create-app';
 import { signUpUser } from '../testing/e2e';
-import type { PushSender } from './apns';
 import { PushGate } from './push-gate';
 import { PushNotices } from './push-notices';
 
-const subscription = {
-  endpoint: 'https://web.push.apple.com/abc',
-  keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
-};
-
-describe('avisos con la app cerrada, sin la cuenta de Apple (NUC-16, D-287)', () => {
+describe('avisos con la app cerrada, recogidos por el iPhone (NUC-16, D-293)', () => {
   let env: Awaited<ReturnType<typeof setupIdentity>>;
   let app: NestExpressApplication;
-  let dir: string;
-  const send = jest.fn<ReturnType<PushSender['send']>, Parameters<PushSender['send']>>(
-    async () => 'sent',
-  );
   const http = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'lumen-web-'));
-    writeFileSync(join(dir, 'index.html'), '');
     env = await setupIdentity();
     const config = loadConfig({
       NODE_ENV: 'test',
       LOG_LEVEL: 'silent',
-      WEB_DIR: dir,
-      PUBLIC_URL: 'https://lumen.test',
       IDENTITY_DATABASE_URL: 'postgres://nadie@localhost/nada',
       IDENTITY_MASTER_KEY: Buffer.alloc(32, 7).toString('base64'),
     });
     app = await createApp({ config, identity: env.identity });
     await app.init();
-    app.get(PushGate).notices = new PushNotices(env.identity, { send }, async () => ({
-      notices: [],
-      unread: 0,
-    }));
+    const gate = app.get(PushGate);
+    gate.mailbox = env.identity.pushTokens;
+    gate.notices = new PushNotices(env.identity, gate, async () => ({ notices: [], unread: 0 }));
   });
   afterAll(async () => {
     await app.close();
     await env.close();
-    rmSync(dir, { recursive: true });
   });
 
-  test('con el código de la app, la web del móvil recibe los avisos de esa sesión', async () => {
+  test('con su llave, y sin sesión, el móvil sabe que le han escrito', async () => {
     const marta = await signUpUser(app, env, 'martasoler');
-    const link = () => http().get('/v1/push-link').set(marta.auth).expect(200);
-    expect((await link()).body).toEqual({ available: true, linked: false });
-    expect((await http().get('/v1/push-key').expect(200)).body.key).toMatch(/^[\w-]{87}$/);
-
-    const { code } = (await http().post('/v1/push-link').set(marta.auth).expect(200)).body;
-    const claim = (typed: string, status: number) =>
+    const { key } = (
+      await http().post('/v1/notice-mailbox').set(marta.auth).send({ language: 'es' }).expect(200)
+    ).body;
+    const [target] = await env.identity.pushTokens.targets();
+    const after = env.clock.now().toISOString();
+    const ask = (typed: string, status = 200) =>
       http()
-        .post('/v1/push-link/claim')
-        .send({ code: typed, subscription, language: 'es' })
+        .get('/v1/notice-mailbox')
+        .query({ after })
+        .set(NOTICE_KEY_HEADER, typed)
         .expect(status);
-    await claim('22222222', 404);
-    await claim(code, 204);
-    expect(send.mock.calls[0]).toMatchObject([
-      { token: subscription.endpoint, webKeys: subscription.keys },
-      { body: 'Listo: los avisos llegarán aquí' },
+    expect((await ask(key)).body).toEqual({ notice: null });
+    env.clock.advance(30);
+    await app.get(PushGate).notices!.message(target!.sessionId);
+    expect((await ask(key)).body).toEqual({
+      notice: {
+        title: 'LUMEN',
+        body: 'Tienes mensajes nuevos',
+        href: '/mensajes',
+        at: env.clock.now().toISOString(),
+      },
+    });
+    await ask('otra', 404);
+  });
+
+  test('sin la cuenta de Apple, su dirección no se admite y la app lo sabe', async () => {
+    const laia = await signUpUser(app, env, 'laiapuig');
+    const address = { token: 'ab'.repeat(32), language: 'es' };
+    await http().put('/v1/push-token').set(laia.auth).send(address).expect(404);
+  });
+
+  test('sin sesión no se consigue una llave, y sin llave no se pregunta', async () => {
+    await http().post('/v1/notice-mailbox').send({ language: 'es' }).expect(401);
+    await http().get('/v1/notice-mailbox').query({ after: '2026-12-29T12:00:00.000Z' }).expect(404);
+  });
+});
+
+describe('avisos del navegador con la pestaña cerrada (NUC-16, D-294)', () => {
+  let env: Awaited<ReturnType<typeof setupIdentity>>;
+  let app: NestExpressApplication;
+  const web = mkdtempSync(join(tmpdir(), 'lumen-web-'));
+
+  beforeAll(async () => {
+    writeFileSync(join(web, 'index.html'), '');
+    env = await setupIdentity();
+    const config = loadConfig({
+      NODE_ENV: 'test',
+      LOG_LEVEL: 'silent',
+      IDENTITY_DATABASE_URL: 'postgres://nadie@localhost/nada',
+      IDENTITY_MASTER_KEY: Buffer.alloc(32, 7).toString('base64'),
+      WEB_DIR: web,
+      PUBLIC_URL: 'https://lumen.test',
+    });
+    app = await createApp({ config, identity: env.identity });
+    await app.init();
+  });
+  afterAll(async () => {
+    await app.close();
+    await env.close();
+    rmSync(web, { recursive: true });
+  });
+
+  test('el navegador se apunta con la llave del servidor y sus avisos van a esa sesión', async () => {
+    const http = () => request(app.getHttpServer());
+    const { key } = (await http().get('/v1/push-key').expect(200)).body;
+    expect(key).toMatch(/^[\w-]{87}$/);
+    const marta = await signUpUser(app, env, 'martasoler');
+    const subscription = {
+      endpoint: 'https://fcm.googleapis.com/fcm/send/abc',
+      keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+    };
+    const body = { subscription, language: 'ca' };
+    await http().put('/v1/push-subscription').send(body).expect(401);
+    await http().put('/v1/push-subscription').set(marta.auth).send(body).expect(204);
+    expect(await env.identity.pushTokens.targets()).toEqual([
+      expect.objectContaining({
+        kind: 'web',
+        token: subscription.endpoint,
+        webKeys: subscription.keys,
+        language: 'ca',
+      }),
     ]);
-    // Un código sirve una vez.
-    await claim(code, 404);
-    expect((await link()).body).toEqual({ available: true, linked: true });
-
-    await http().delete('/v1/push-link').set(marta.auth).expect(204);
-    expect((await link()).body).toEqual({ available: true, linked: false });
   });
+});
 
-  test('sin sesión no se consigue un código', async () => {
-    await http().get('/v1/push-link').expect(401);
-    await http().post('/v1/push-link').expect(401);
-  });
-
+describe('a quién llama el servidor para avisar a un navegador', () => {
+  const subscription = {
+    endpoint: 'https://web.push.apple.com/abc',
+    keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+  };
   test.each([
     'http://web.push.apple.com/abc',
     'https://web.push.apple.com.malo.test/abc',

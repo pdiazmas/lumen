@@ -1,26 +1,29 @@
 import {
   LumenError,
   type Locale,
-  type PushLinkClaim,
-  type PushLinkCode,
+  type NoticeMailbox,
+  type NoticeMailboxRequest,
+  type PushSubscriptionRequest,
   type PushToken,
+  type WaitingNotice,
   type WebPushSubscription,
 } from '@lumen/contracts';
-import { and, eq, gt, isNull, ne } from 'drizzle-orm';
-import { addSeconds, type IdentityContext } from './context';
-import { pushLinks, pushTokens, sessions } from './schema';
-import { linkCode } from './link-code';
+import { randomBytes } from 'node:crypto';
+import { and, eq, isNull, ne, type SQL } from 'drizzle-orm';
+import type { IdentityContext } from './context';
+import { pushTokens, sessions } from './schema';
 import { digestOf } from './sealing';
 import type { Principal } from './sessions';
 
-/** Da tiempo a añadir la web a la pantalla de inicio sin prisas. */
-const LINK_SECONDS = 30 * 60;
-const LINK_LENGTH = 8;
+const KEY_BYTES = 32;
+
+type Waiting = NonNullable<WaitingNotice['notice']>;
 
 export interface PushTarget {
   sessionId: string;
   accountId: string;
-  /** La dirección del iPhone en Apple o, con `webKeys`, la del navegador. */
+  kind: (typeof pushTokens.$inferSelect)['kind'];
+  /** La dirección del iPhone en Apple, la del navegador o la huella de la llave de quien los recoge. */
   token: string;
   webKeys: WebPushSubscription['keys'] | null;
   language: Locale;
@@ -33,45 +36,58 @@ export class PushTokenService {
   constructor(private readonly ctx: IdentityContext) {}
 
   register(me: Principal, { token, language }: PushToken): Promise<void> {
-    return this.save({ sessionId: me.sessionId, token, webKeys: null, language });
+    return this.save({ sessionId: me.sessionId, kind: 'apple', token, language });
   }
 
-  /** Código para que la web de avisos de ese mismo móvil reciba los de esta sesión (D-287). */
-  async offer(me: Principal): Promise<PushLinkCode> {
-    const code = linkCode(LINK_LENGTH);
-    const link = {
-      digest: this.digest(code),
-      expiresAt: addSeconds(this.ctx.clock.now(), LINK_SECONDS),
-    };
-    await this.ctx.db
-      .insert(pushLinks)
-      .values({ sessionId: me.sessionId, ...link })
-      .onConflictDoUpdate({ target: pushLinks.sessionId, set: link });
-    return { code, expiresAt: link.expiresAt.toISOString() };
+  /** Los avisos van al navegador de esta sesión, cifrados con sus claves (D-294). */
+  registerBrowser(
+    me: Principal,
+    { subscription: { endpoint, keys }, language }: PushSubscriptionRequest,
+  ): Promise<void> {
+    const { sessionId } = me;
+    return this.save({ sessionId, kind: 'web', token: endpoint, webKeys: keys, language });
   }
 
-  /** La web de avisos trae el código. No tiene sesión: lo único que consigue es recibirlos. */
-  async claim({ code, subscription, language }: PushLinkClaim): Promise<PushTarget> {
-    const [link] = await this.ctx.db
-      .delete(pushLinks)
-      .where(
-        and(eq(pushLinks.digest, this.digest(code)), gt(pushLinks.expiresAt, this.ctx.clock.now())),
-      )
-      .returning({ sessionId: pushLinks.sessionId });
-    if (!link) throw new LumenError('NOT_FOUND');
-    const { endpoint: token, keys: webKeys } = subscription;
-    await this.save({ sessionId: link.sessionId, token, webKeys, language });
-    const [target] = await this.targets(link.sessionId);
+  /** Un buzón para un móvil al que no se puede avisar: la llave nueva anula la anterior (D-293). */
+  async openMailbox(me: Principal, { language }: NoticeMailboxRequest): Promise<NoticeMailbox> {
+    const key = randomBytes(KEY_BYTES).toString('base64url');
+    const token = this.digest(key);
+    await this.save({ sessionId: me.sessionId, kind: 'mailbox', token, language });
+    return { key };
+  }
+
+  /** De quién es el buzón de esa llave, si su sesión sigue abierta. */
+  async mailbox(key: string): Promise<PushTarget> {
+    const [target] = await this.find(eq(pushTokens.token, this.digest(key)));
     if (!target) throw new LumenError('NOT_FOUND');
     return target;
   }
 
-  private digest(code: string): string {
-    return digestOf(this.ctx.keys, 'push-link', code);
+  async leave(sessionId: string, notice: Omit<Waiting, 'at'>): Promise<void> {
+    const waiting = { ...notice, at: this.ctx.clock.now().toISOString() };
+    await this.ctx.db
+      .update(pushTokens)
+      .set({ waiting })
+      .where(eq(pushTokens.sessionId, sessionId));
+  }
+
+  /** Lo que espera desde `after`. No se borra: si la respuesta se pierde, la siguiente lo trae. */
+  async waiting(sessionId: string, after: Date): Promise<WaitingNotice> {
+    const [row] = await this.ctx.db
+      .select({ notice: pushTokens.waiting })
+      .from(pushTokens)
+      .where(eq(pushTokens.sessionId, sessionId));
+    const notice = row?.notice ?? null;
+    return { notice: notice && Date.parse(notice.at) > after.getTime() ? notice : null };
+  }
+
+  private digest(key: string): string {
+    return digestOf(this.ctx.keys, 'notice-mailbox', key);
   }
 
   private async save(row: Omit<typeof pushTokens.$inferInsert, 'noticedAt'>): Promise<void> {
-    const { sessionId, ...address } = row;
+    // Lo de antes no se queda: un móvil que cambia de vía no arrastra claves ni avisos.
+    const { sessionId, ...address } = { webKeys: null, waiting: null, ...row };
     await this.ctx.db.transaction(async (tx) => {
       // Un móvil que cambia de cuenta deja de recibir los avisos de la anterior.
       await tx
@@ -85,11 +101,16 @@ export class PushTokenService {
   }
 
   /** Las sesiones abiertas que reciben avisos, o solo una. */
-  async targets(sessionId?: string): Promise<PushTarget[]> {
+  targets(sessionId?: string): Promise<PushTarget[]> {
+    return this.find(sessionId === undefined ? undefined : eq(pushTokens.sessionId, sessionId));
+  }
+
+  private async find(which: SQL | undefined): Promise<PushTarget[]> {
     return this.ctx.db
       .select({
         sessionId: pushTokens.sessionId,
         accountId: sessions.accountId,
+        kind: pushTokens.kind,
         token: pushTokens.token,
         webKeys: pushTokens.webKeys,
         language: pushTokens.language,
@@ -97,12 +118,7 @@ export class PushTokenService {
       })
       .from(pushTokens)
       .innerJoin(sessions, eq(sessions.id, pushTokens.sessionId))
-      .where(
-        and(
-          isNull(sessions.revokedAt),
-          sessionId === undefined ? undefined : eq(pushTokens.sessionId, sessionId),
-        ),
-      );
+      .where(and(isNull(sessions.revokedAt), which));
   }
 
   async noticed(sessionId: string, at: Date): Promise<void> {

@@ -677,20 +677,20 @@
     "proofPasskey": "Usa tu passkey.",
     "proofPassword": "Escribe la contraseña de la verificación en dos pasos.",
     "away": {
-      "title": "Con la app cerrada",
-      "row": "Avisos en este móvil",
-      "off": "Ahora mismo no llegan. Se activan en dos minutos.",
-      "on": "Activados. Solo dicen que hay algo nuevo, nunca qué ni de quién.",
-      "turnOn": "Activar",
-      "turnOff": "Quitar",
-      "sheet": "Activar los avisos",
-      "intro": "Los avisos llegan a través de una página que se añade a la pantalla de inicio del iPhone.",
-      "step1": "Copia este código. Vale media hora.",
-      "step2": "Abre la página, toca compartir y elige «Añadir a pantalla de inicio».",
-      "step3": "Abre «Avisos» desde la pantalla de inicio, pega el código y permite los avisos.",
-      "copy": "Copiar el código",
-      "open": "Abrir la página",
-      "failed": "No se ha podido. Comprueba la conexión y prueba otra vez."
+      "title": "En este móvil",
+      "row": "Notificaciones",
+      "off": "LUMEN no puede avisarte con la app cerrada.",
+      "collects": "Con la app cerrada, el iPhone mira de vez en cuando si hay algo nuevo y te avisa. Puede tardar, y si quitas LUMEN de las apps abiertas no avisa hasta que vuelvas a entrar.",
+      "checked": "Última vez que miró: {{when}}.",
+      "reminders": "Permitidas. Con la app cerrada, de momento solo llegan los recordatorios."
+    },
+    "browser": {
+      "title": "En este navegador",
+      "off": "LUMEN no te avisa con la pestaña cerrada.",
+      "on": "Te avisamos aunque la pestaña esté cerrada. En el ordenador, el navegador tiene que seguir abierto.",
+      "denied": "El navegador no permite las notificaciones de LUMEN. Cámbialo en los ajustes de esta página.",
+      "unsupported": "Este navegador no admite avisos.",
+      "failed": "No se han podido cambiar los avisos. Vuelve a intentarlo."
     }
   },
   "messages": {

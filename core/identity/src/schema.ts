@@ -8,6 +8,7 @@ import {
   MODES,
   PROFILE_VISIBILITIES,
   RECORDED_PURPOSES,
+  type WaitingNotice,
 } from '@lumen/contracts';
 import { sql } from 'drizzle-orm';
 import {
@@ -354,19 +355,24 @@ export const notificationPrefs = identity.table('notification_prefs', {
   updatedAt: ts('updated_at').notNull(),
 });
 
-/** Dirección de Apple del móvil de una sesión, para avisarle con la app cerrada (NUC-16). */
+/** A dónde avisar a una sesión con la app cerrada (NUC-16). Si los recoge él, la huella de su llave. */
 export const pushTokens = identity.table('push_tokens', {
   sessionId: uuid('session_id')
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
-  /** Claves del navegador, si los avisos van por la web (D-287); sin ellas, es un iPhone con la app. */
+  /** Por dónde le llegan: Apple, su navegador o los recoge el propio móvil (D-293). */
+  kind: text('kind', { enum: ['apple', 'web', 'mailbox'] })
+    .notNull()
+    .default('apple'),
+  /** Claves del navegador, si los avisos van por la web. */
   webKeys: jsonb('web_keys').$type<WebPushSubscription['keys']>(),
   language: text('language').$type<Locale>().notNull(),
   noticedAt: ts('noticed_at').notNull(),
+  /** El último aviso para un móvil que los recoge él: genérico, como todos. */
+  waiting: jsonb('waiting').$type<NonNullable<WaitingNotice['notice']>>(),
 });
 
-/** Códigos para unir la web de avisos a la sesión de un móvil: uno por sesión y de un solo uso. */
 /** Lo que un navegador pide y se aprueba desde el móvil (D-290). */
 export const approvals = identity.table(
   'approvals',
@@ -403,14 +409,6 @@ export const approvals = identity.table(
     index('approvals_approved_by_idx').on(t.approvedBy),
   ],
 );
-export const pushLinks = identity.table('push_links', {
-  sessionId: uuid('session_id')
-    .primaryKey()
-    .references(() => sessions.id, { onDelete: 'cascade' }),
-  digest: text('digest').notNull().unique(),
-  expiresAt: ts('expires_at').notNull(),
-});
-
 /** Recuperaciones de cuenta (NUC-14). El identificador que tiene el usuario solo se guarda como huella. */
 export const recoveries = identity.table(
   'recoveries',

@@ -53,11 +53,6 @@ export function webApp(dir: string): express.Router {
     res.setHeader('Cache-Control', 'no-cache');
     next();
   });
-  // La web de avisos es una página suelta: ni la app ni su sesión (D-287).
-  router.get(/^\/avisos$/, (_req, res) => res.redirect('/avisos/'));
-  router.get('/avisos/', (_req, res) =>
-    res.sendFile(join(dir, 'avisos', 'index.html'), { cacheControl: false }),
-  );
   router.use(
     express.static(dir, {
       index: false,

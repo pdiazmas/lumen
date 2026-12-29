@@ -73,23 +73,13 @@ export const WebPushSubscriptionSchema = z
   .strict();
 export type WebPushSubscription = z.infer<typeof WebPushSubscriptionSchema>;
 
-/** Avisos gratis en un iPhone (D-287): `linked` si esta sesión ya tiene una web que los recibe. */
-export const PushLinkSchema = z.object({ available: z.boolean(), linked: z.boolean() }).strict();
-export type PushLink = z.infer<typeof PushLinkSchema>;
 /** Para los códigos que se copian a mano. Sin letras que se confundan con números. */
 export const LINK_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-export const PushLinkCodeSchema = z
-  .object({ code: z.string().regex(/^[2-9A-HJKMNP-Z]{8}$/), expiresAt: IsoDateTimeSchema })
+/** El navegador que quiere avisos con la pestaña cerrada (D-294). */
+export const PushSubscriptionRequestSchema = z
+  .object({ subscription: WebPushSubscriptionSchema, language: LocaleSchema })
   .strict();
-export type PushLinkCode = z.infer<typeof PushLinkCodeSchema>;
-export const PushLinkClaimSchema = z
-  .object({
-    code: PushLinkCodeSchema.shape.code,
-    subscription: WebPushSubscriptionSchema,
-    language: LocaleSchema,
-  })
-  .strict();
-export type PushLinkClaim = z.infer<typeof PushLinkClaimSchema>;
+export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequestSchema>;
 export const PushKeySchema = z.object({ key: z.string() }).strict();
 
 /** El móvil que quiere avisos con la app cerrada, con la cuenta de desarrollador de Apple. */
@@ -97,6 +87,28 @@ export const PushTokenSchema = z
   .object({ token: z.string().regex(/^[0-9a-f]{64,200}$/), language: LocaleSchema })
   .strict();
 export type PushToken = z.infer<typeof PushTokenSchema>;
+
+/**
+ * Un iPhone sin la cuenta de desarrollador de Apple no recibe avisos: los recoge él (D-293). Con la
+ * llave, que no abre nada más, pregunta si hay algo nuevo aunque la app no esté en marcha.
+ */
+export const NoticeMailboxRequestSchema = z.object({ language: LocaleSchema }).strict();
+export type NoticeMailboxRequest = z.infer<typeof NoticeMailboxRequestSchema>;
+export const NoticeMailboxSchema = z.object({ key: z.string().regex(/^[\w-]{43}$/) }).strict();
+export type NoticeMailbox = z.infer<typeof NoticeMailboxSchema>;
+export const NOTICE_KEY_HEADER = 'x-lumen-notices';
+/** Lo que ya se ha enseñado o visto no vuelve a salir. */
+export const WaitingNoticeQuerySchema = z.object({ after: IsoDateTimeSchema }).strict();
+export type WaitingNoticeQuery = z.infer<typeof WaitingNoticeQuerySchema>;
+export const WaitingNoticeSchema = z
+  .object({
+    notice: z
+      .object({ title: z.string(), body: z.string(), href: z.string(), at: IsoDateTimeSchema })
+      .strict()
+      .nullable(),
+  })
+  .strict();
+export type WaitingNotice = z.infer<typeof WaitingNoticeSchema>;
 
 export type NotificationPrefs = z.infer<typeof NotificationPrefsSchema>;
 export const NOTIFICATION_DEFAULTS: NotificationPrefs = {

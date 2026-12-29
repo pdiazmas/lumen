@@ -677,20 +677,20 @@
     "proofPasskey": "Fes servir la teva passkey.",
     "proofPassword": "Escriu la contrasenya de la verificació en dos passos.",
     "away": {
-      "title": "Amb l’app tancada",
-      "row": "Avisos en aquest mòbil",
-      "off": "Ara mateix no arriben. S’activen en dos minuts.",
-      "on": "Activats. Només diuen que hi ha alguna cosa nova, mai què ni de qui.",
-      "turnOn": "Activar",
-      "turnOff": "Treure",
-      "sheet": "Activar els avisos",
-      "intro": "Els avisos arriben a través d’una pàgina que s’afegeix a la pantalla d’inici de l’iPhone.",
-      "step1": "Copia aquest codi. Val mitja hora.",
-      "step2": "Obre la pàgina, toca compartir i tria «Afegir a la pantalla d’inici».",
-      "step3": "Obre «Avisos» des de la pantalla d’inici, enganxa el codi i permet els avisos.",
-      "copy": "Copiar el codi",
-      "open": "Obrir la pàgina",
-      "failed": "No s’ha pogut. Comprova la connexió i torna-ho a provar."
+      "title": "En aquest mòbil",
+      "row": "Notificacions",
+      "off": "LUMEN no et pot avisar amb l’app tancada.",
+      "collects": "Amb l’app tancada, l’iPhone mira de tant en tant si hi ha alguna cosa nova i t’avisa. Pot trigar, i si treus LUMEN de les apps obertes no avisa fins que hi tornis a entrar.",
+      "checked": "Última vegada que ho va mirar: {{when}}.",
+      "reminders": "Permeses. Amb l’app tancada, de moment només arriben els recordatoris."
+    },
+    "browser": {
+      "title": "En aquest navegador",
+      "off": "LUMEN no t’avisa amb la pestanya tancada.",
+      "on": "T’avisem encara que la pestanya estigui tancada. A l’ordinador, el navegador ha de continuar obert.",
+      "denied": "El navegador no permet les notificacions de LUMEN. Canvia-ho als ajustos d’aquesta pàgina.",
+      "unsupported": "Aquest navegador no admet avisos.",
+      "failed": "No s’han pogut canviar els avisos. Torna-ho a provar."
     }
   },
   "messages": {

@@ -28,18 +28,33 @@ describe('a qué móviles se avisa con la app cerrada (NUC-16)', () => {
     await pushTokens.register(marta.me, { token, language: 'es' });
     expect(await pushTokens.targets()).toHaveLength(1);
   });
-  test('un código de la web caduca a la media hora, y el nuevo anula el anterior', async () => {
-    const { pushTokens } = env.identity;
-    const { me } = await principal('+34600000003');
-    const keys = { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) };
-    const subscription = { endpoint: 'https://web.push.apple.com/abc', keys };
-    const claim = (code: string) => pushTokens.claim({ code, subscription, language: 'es' });
-    const first = await pushTokens.offer(me);
-    const second = await pushTokens.offer(me);
-    await expect(claim(first.code)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    env.clock.advance(31 * 60);
-    await expect(claim(second.code)).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    const { code } = await pushTokens.offer(me);
-    expect(await claim(code)).toMatchObject({ sessionId: me.sessionId, webKeys: keys });
+
+  test('un buzón guarda el último aviso para quien tiene su llave, mientras siga la sesión', async () => {
+    const { pushTokens, sessions } = env.identity;
+    const { me, account } = await principal('+34600000003');
+    const { key: old } = await pushTokens.openMailbox(me, { language: 'es' });
+    const { key } = await pushTokens.openMailbox(me, { language: 'ca' });
+    await expect(pushTokens.mailbox(old)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(await pushTokens.mailbox(key)).toMatchObject({ kind: 'mailbox', language: 'ca' });
+    const notice = { title: 'LUMEN', body: 'Tens missatges nous', href: '/mensajes' };
+    const left = env.clock.now();
+    expect(await pushTokens.waiting(me.sessionId, left)).toEqual({ notice: null });
+    env.clock.advance(60);
+    await pushTokens.leave(me.sessionId, notice);
+    const at = env.clock.now();
+    // Preguntar dos veces trae lo mismo: la primera respuesta pudo perderse.
+    for (let i = 0; i < 2; i += 1)
+      expect(await pushTokens.waiting(me.sessionId, left)).toEqual({
+        notice: { ...notice, at: at.toISOString() },
+      });
+    expect(await pushTokens.waiting(me.sessionId, at)).toEqual({ notice: null });
+
+    // Con la cuenta de Apple, la dirección sustituye al buzón.
+    await pushTokens.register(me, { token, language: 'ca' });
+    expect(await pushTokens.targets(me.sessionId)).toMatchObject([{ kind: 'apple', token }]);
+    expect(await pushTokens.waiting(me.sessionId, left)).toEqual({ notice: null });
+    const last = await pushTokens.openMailbox(me, { language: 'ca' });
+    await sessions.closeAll(account.id);
+    await expect(pushTokens.mailbox(last.key)).rejects.toMatchObject({ code: 'NOT_FOUND' });
   });
 });

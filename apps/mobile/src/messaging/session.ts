@@ -4,6 +4,7 @@ import { callsApi } from '@/calls/api';
 import { callEngine } from '@/calls/callEngine';
 import { CallManager } from '@/calls/manager';
 import { pillarChatRules } from '@/pillars/chatRules';
+import { browserNoticesOn } from '@/shell/browserNotices';
 import { useSession } from '@/state/session';
 import { cancelEventReminders } from './reminders';
 import { directoryApi, messagingApi } from './api';
@@ -58,6 +59,9 @@ export async function startEncryptedMessaging(
     void runtime.sync().catch(() => undefined);
   };
   const stream = connectStream(() => useSession.getState().tokens?.accessToken ?? null, sync);
+  // iOS puede abrir la app sin enseñarla para recoger avisos (D-293): un canal abierto ahí diría que
+  // hay alguien mirando, y el siguiente mensaje no avisaría.
+  if (Platform.OS !== 'web' && AppState.currentState === 'background') stream.sleep();
   try {
     await runtime.start({ sync: false });
   } catch (error) {
@@ -92,9 +96,9 @@ export async function startEncryptedMessaging(
     // Los chats ocultos no se quedan a la vista al dejar el móvil (MSG-07).
     if (state === 'background' && !isPicking()) runtime.hideAgain();
     // En una llamada la app sigue viva y ha de enterarse de que el otro cuelga. En el navegador, mirar
-    // otra pestaña no es dejar la app.
-    if (state === 'background' && Platform.OS !== 'web' && !calls?.store.getState().call)
-      stream.sleep();
+    // otra pestaña solo es dejar la app si este recibe avisos (D-294).
+    const canBeTold = Platform.OS !== 'web' || browserNoticesOn();
+    if (state === 'background' && canBeTold && !calls?.store.getState().call) stream.sleep();
   });
   const stop = async () => {
     clearInterval(purge);

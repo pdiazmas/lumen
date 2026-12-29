@@ -1,47 +1,106 @@
-import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
-import { Linking } from 'react-native';
+import * as Notifications from 'expo-notifications';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
-import { mockServer, routes, signedIn } from '@/testing/router';
+import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
+import { startAwayNotices, stopAwayNotices } from '@/shell/awayNotices';
+import { noticeCollector } from '../../modules/lumen-notices';
 
-const LINK = '/v1/push-link';
-const URL = '/ajustes/notificaciones';
+const permission = jest.mocked(Notifications.getPermissionsAsync);
+const address = jest.mocked(Notifications.getDevicePushTokenAsync);
+const DATA = 'AB'.repeat(32);
+const KEY = 'k'.repeat(43);
 
-describe('avisos con la app cerrada, por la web (NUC-16, D-287)', () => {
-  beforeEach(signedIn);
+/** El módulo del iPhone, con lo único que guarda. */
+function iphone() {
+  let owner: string | null = null;
+  const collector = {
+    owner: () => owner,
+    checkedAt: () => (owner ? Date.now() - 5 * 60_000 : null),
+    open: jest.fn((_url: string, _key: string, next: string) => void (owner = next)),
+    close: jest.fn(() => void (owner = null)),
+  };
+  jest.mocked(noticeCollector).mockReturnValue(collector);
+  return collector;
+}
 
-  test('da un código y abre la página donde se pega', async () => {
-    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-    mockServer({
-      [LINK]: [
-        { available: true, linked: false },
-        { code: 'ABCD2345', expiresAt: '2026-12-29T12:00:00.000Z' },
-      ],
+describe('avisos con la app cerrada (NUC-16)', () => {
+  beforeEach(() => {
+    stopAwayNotices();
+    jest.mocked(noticeCollector).mockReturnValue(null);
+    permission.mockResolvedValue({ granted: true } as never);
+    address.mockReset().mockRejectedValue(new Error('aps-environment'));
+    return signedIn();
+  });
+  const sent = (calls: { path: string; body?: unknown }[], path: string) =>
+    calls.filter((call) => call.path === path);
+
+  test('con permiso, dice al servidor a qué iPhone avisar', async () => {
+    address.mockResolvedValueOnce({ type: 'ios', data: DATA });
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await waitFor(() => expect(sent(calls, '/v1/push-token')).toHaveLength(1));
+    expect(sent(calls, '/v1/push-token')[0]).toMatchObject({
+      body: { token: DATA.toLowerCase(), language: 'es' },
     });
-    await renderRouter(routes(), { initialUrl: URL });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Activar' }));
-    expect(await screen.findByText('ABCD2345')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Abrir la página' }));
-    expect(open).toHaveBeenCalledWith(expect.stringMatching(/\/avisos\/$/));
-    open.mockRestore();
   });
 
-  test('si ya llegan, se pueden quitar', async () => {
-    mockServer({
-      [LINK]: [{ available: true, linked: true }, null, { available: true, linked: false }],
-    });
-    await renderRouter(routes(), { initialUrl: URL });
-    await fireEvent.press(await screen.findByRole('button', { name: 'Quitar' }));
-    expect(await screen.findByRole('button', { name: 'Activar' })).toBeTruthy();
+  test('sin permiso no pide nada', async () => {
+    permission.mockResolvedValue({ granted: false } as never);
+    const collector = iphone();
+    const calls = mockServer({});
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await waitFor(() => expect(permission).toHaveBeenCalled());
+    expect(address).not.toHaveBeenCalled();
+    expect(sent(calls, '/v1/push-token')).toEqual([]);
+    expect(collector.open).not.toHaveBeenCalled();
   });
 
-  test('si el servidor no los ofrece, no se enseñan', async () => {
-    const calls = mockServer({
-      [LINK]: [{ available: false, linked: false }],
-      '/v1/notification-preferences': [NOTIFICATION_DEFAULTS],
+  test('sin dirección de Apple, el iPhone abre su buzón una vez y al salir lo cierra', async () => {
+    const collector = iphone();
+    const calls = mockServer({ '/v1/notice-mailbox': [{ key: KEY }] });
+    await renderRouter(routes(), { initialUrl: '/ajustes/notificaciones' });
+    await waitFor(() => expect(collector.open).toHaveBeenCalled());
+    expect(await screen.findByText(/Última vez que miró: hace 5 min/)).toBeOnTheScreen();
+    expect(sent(calls, '/v1/notice-mailbox')).toHaveLength(1);
+    expect(collector.open.mock.calls[0]).toEqual([
+      expect.stringMatching(/\/v1\/notice-mailbox$/),
+      KEY,
+      expect.stringMatching(/:es$/),
+    ]);
+    stopAwayNotices();
+    expect(collector.owner()).toBeNull();
+  });
+
+  test('con dirección pero un servidor sin Apple, también abre su buzón', async () => {
+    address.mockResolvedValue({ type: 'ios', data: DATA });
+    const collector = iphone();
+    mockServer({
+      '/v1/push-token': [serverFailure(404, 'NOT_FOUND')],
+      '/v1/notice-mailbox': [{ key: KEY }],
     });
-    await renderRouter(routes(), { initialUrl: URL });
-    await waitFor(() => expect(calls.some(({ path }) => path === LINK)).toBe(true));
-    expect(await screen.findByText('Mensajes')).toBeTruthy();
-    expect(screen.queryByText('Con la app cerrada')).toBeNull();
+    await renderRouter(routes(), { initialUrl: '/inicio' });
+    await waitFor(() => expect(collector.open).toHaveBeenCalled());
+  });
+
+  test('si Apple no contesta, no se queda esperando', async () => {
+    jest.useFakeTimers();
+    address.mockReturnValue(new Promise(() => undefined));
+    const collector = iphone();
+    mockServer({ '/v1/notice-mailbox': [{ key: KEY }] });
+    const started = startAwayNotices();
+    await jest.advanceTimersByTimeAsync(10_000);
+    await started;
+    expect(collector.open).toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  test('el permiso se pide desde los ajustes de la app', async () => {
+    permission.mockResolvedValue({ granted: false, canAskAgain: true } as never);
+    const ask = jest.mocked(Notifications.requestPermissionsAsync);
+    ask.mockClear();
+    mockServer({});
+    await renderRouter(routes(), { initialUrl: '/ajustes/notificaciones' });
+    await screen.findByText('LUMEN no puede avisarte con la app cerrada.');
+    await fireEvent.press(screen.getByRole('switch', { name: 'Notificaciones' }));
+    expect(ask).toHaveBeenCalledTimes(1);
   });
 });

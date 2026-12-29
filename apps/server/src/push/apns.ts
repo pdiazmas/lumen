@@ -20,7 +20,7 @@ export interface Push {
 }
 /** `gone`: ese móvil ya no los recibe. */
 export type PushResult = 'sent' | 'gone';
-export type PushAddress = Pick<PushTarget, 'token' | 'webKeys'>;
+export type PushAddress = Pick<PushTarget, 'kind' | 'sessionId' | 'token' | 'webKeys'>;
 export interface PushSender {
   send(to: PushAddress, push: Push): Promise<PushResult>;
 }
@@ -40,7 +40,10 @@ export class ApnsSender implements PushSender {
     this.key = createPrivateKey(config.key);
   }
 
-  async send({ token }: PushAddress, { title, body, href, group }: Push): Promise<PushResult> {
+  async send(
+    { token }: Pick<PushAddress, 'token'>,
+    { title, body, href, group }: Push,
+  ): Promise<PushResult> {
     const { status, reason } = await this.post(token, group, {
       aps: { alert: { title, body }, sound: 'default', 'thread-id': group },
       // Donde `expo-notifications` busca los datos de un aviso de fuera.

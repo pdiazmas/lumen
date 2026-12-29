@@ -56,6 +56,8 @@ jest.mock('expo-location', () => ({
 jest.mock('expo-image-manipulator', () => ({ ImageManipulator: {}, SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(async () => true) }));
+// El iPhone que recoge sus avisos: aquí no está, salvo en su prueba.
+jest.mock('../../modules/lumen-notices', () => ({ noticeCollector: jest.fn(() => null) }));
 jest.mock('expo-notifications', () => ({
   SchedulableTriggerInputTypes: { DATE: 'date', CALENDAR: 'calendar' },
   requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
