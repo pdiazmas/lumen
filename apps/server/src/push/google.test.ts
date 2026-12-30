@@ -4,7 +4,6 @@ import { GoogleSender } from './google';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
 const account = {
-  type: 'service_account',
   project_id: 'lumen-pruebas',
   client_email: 'avisos@lumen-pruebas.iam.gserviceaccount.com',
   private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
