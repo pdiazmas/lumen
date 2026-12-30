@@ -82,10 +82,14 @@ export const PushSubscriptionRequestSchema = z
 export type PushSubscriptionRequest = z.infer<typeof PushSubscriptionRequestSchema>;
 export const PushKeySchema = z.object({ key: z.string() }).strict();
 
-/** El móvil que quiere avisos con la app cerrada, con la cuenta de desarrollador de Apple. */
+/** Quién reparte los avisos de un móvil: Apple a un iPhone, Google a un Android (D-301). */
+const PUSH_ADDRESS = { apple: /^[0-9a-f]{64,200}$/, google: /^[\w:-]{64,4096}$/ };
+
+/** El móvil que quiere avisos con la app cerrada, y su dirección en quien se los reparte. */
 export const PushTokenSchema = z
   .object({
-    token: z.string().regex(/^[0-9a-f]{64,200}$/),
+    token: z.string(),
+    via: z.enum(['apple', 'google']).default('apple'),
     language: LocaleSchema,
     /**
      * La clave que ha hecho este móvil para que sus avisos digan quién escribe y qué (D-299). Con ella
@@ -93,8 +97,10 @@ export const PushTokenSchema = z
      */
     previewKey: z.base64().length(44).optional(),
   })
-  .strict();
-export type PushToken = z.infer<typeof PushTokenSchema>;
+  .strict()
+  .refine(({ token, via }) => PUSH_ADDRESS[via].test(token), { path: ['token'] });
+/** Como lo manda la app: sin decir quién los reparte, es Apple. */
+export type PushToken = z.input<typeof PushTokenSchema>;
 
 /**
  * Un iPhone sin la cuenta de desarrollador de Apple no recibe avisos: los recoge él (D-293). Con la

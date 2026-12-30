@@ -1,10 +1,15 @@
 import { NOTIFICATION_DEFAULTS } from '@lumen/contracts';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import { fireEvent, renderRouter, screen, waitFor } from '@/testing/render';
 import { mockServer, routes, serverFailure, signedIn } from '@/testing/router';
 import { startAwayNotices, stopAwayNotices } from '@/shell/awayNotices';
 import { usePreferences } from '@/state/preferences';
 import { noticeCollector } from '../../modules/lumen-notices';
+
+/** Lo que se sabe de cómo se compiló la app: aquí, solo si lleva el proyecto de Firebase. */
+jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: null } }));
 
 const permission = jest.mocked(Notifications.getPermissionsAsync);
 const address = jest.mocked(Notifications.getDevicePushTokenAsync);
@@ -39,15 +44,17 @@ describe('avisos con la app cerrada (NUC-16)', () => {
   });
   const sent = (calls: { path: string; body?: unknown }[], path: string) =>
     calls.filter((call) => call.path === path);
-
-  test('con permiso, dice al servidor a qué iPhone avisar', async () => {
-    address.mockResolvedValueOnce({ type: 'ios', data: DATA });
+  /** La dirección que la app da al servidor al abrirse. */
+  async function toldToServer() {
     const calls = mockServer({});
     await renderRouter(routes(), { initialUrl: '/inicio' });
     await waitFor(() => expect(sent(calls, '/v1/push-token')).toHaveLength(1));
-    expect(sent(calls, '/v1/push-token')[0]).toMatchObject({
-      body: { token: DATA.toLowerCase(), language: 'es' },
-    });
+    return sent(calls, '/v1/push-token')[0]!.body;
+  }
+
+  test('con permiso, dice al servidor a qué iPhone avisar', async () => {
+    address.mockResolvedValueOnce({ type: 'ios', data: DATA });
+    expect(await toldToServer()).toMatchObject({ token: DATA.toLowerCase(), language: 'es' });
   });
 
   test('con la cuenta de Apple, da su clave para que el aviso diga quién escribe, y se puede apagar (D-299)', async () => {
@@ -64,6 +71,39 @@ describe('avisos con la app cerrada (NUC-16)', () => {
     );
     await waitFor(() => expect(last()).not.toHaveProperty('previewKey'));
     expect(collector.dropVault).toHaveBeenCalled();
+  });
+
+  describe('en Android (D-301)', () => {
+    const FCM = `${'d'.repeat(22)}:APA91b${'X'.repeat(130)}`;
+    const compiledWith = (googleServicesFile?: string) =>
+      void (Constants.expoConfig = { android: { googleServicesFile } } as never);
+    beforeEach(() => void jest.replaceProperty(Platform, 'OS', 'android'));
+    afterEach(() => jest.restoreAllMocks());
+
+    test('con el proyecto de Firebase, crea el canal y da al servidor su dirección en Google', async () => {
+      compiledWith('./google-services.json');
+      address.mockResolvedValueOnce({ type: 'android', data: FCM });
+      expect(await toldToServer()).toMatchObject({ token: FCM, via: 'google', language: 'es' });
+      expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+        'avisos',
+        expect.objectContaining({
+          name: 'Avisos',
+          importance: Notifications.AndroidImportance.HIGH,
+        }),
+      );
+    });
+
+    test('sin él no pide dirección ni ofrece avisos que no llegarían', async () => {
+      compiledWith();
+      usePreferences.getState().setOfferNotices(true);
+      permission.mockResolvedValue({ granted: false, canAskAgain: true } as never);
+      const calls = mockServer({});
+      await renderRouter(routes(), { initialUrl: '/mensajes' });
+      await waitFor(() => expect(permission).toHaveBeenCalled());
+      expect(address).not.toHaveBeenCalled();
+      expect(sent(calls, '/v1/push-token')).toHaveLength(0);
+      expect(screen.queryByText('¿Te avisamos cuando te escriban?')).toBeNull();
+    });
   });
 
   test('sin permiso no pide nada', async () => {

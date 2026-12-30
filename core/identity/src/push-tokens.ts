@@ -24,7 +24,7 @@ export interface PushTarget {
   sessionId: string;
   accountId: string;
   kind: (typeof pushTokens.$inferSelect)['kind'];
-  /** La dirección del iPhone en Apple, la del navegador o la huella de la llave de quien los recoge. */
+  /** La dirección del móvil en Apple o en Google, la del navegador o la huella de la llave de quien los recoge. */
   token: string;
   webKeys: WebPushSubscription['keys'] | null;
   /** Con la que se cierra lo que enseña el aviso, si ese móvil sabe abrirlo (D-299). */
@@ -38,10 +38,13 @@ export interface PushTarget {
 export class PushTokenService {
   constructor(private readonly ctx: IdentityContext) {}
 
-  register(me: Principal, { token, language, previewKey }: PushToken): Promise<void> {
+  register(
+    me: Principal,
+    { token, via = 'apple', language, previewKey }: PushToken,
+  ): Promise<void> {
     return this.save({
       sessionId: me.sessionId,
-      kind: 'apple',
+      kind: via,
       token,
       language,
       previewKey: previewKey ? seal(this.ctx.keys, PREVIEW_KEY, previewKey) : null,

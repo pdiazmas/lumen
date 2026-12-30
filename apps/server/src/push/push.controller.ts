@@ -20,7 +20,7 @@ import { Public } from '../security/decorators';
 import { ZodBody, ZodQuery } from '../security/validation';
 import { PushGate } from './push-gate';
 
-/** Avisos con la app cerrada: por Apple, por el navegador o recogidos por el móvil (NUC-16). */
+/** Avisos con la app cerrada: por Apple, por Google, por el navegador o recogidos por el móvil (NUC-16). */
 @Controller('v1')
 export class PushController {
   constructor(
@@ -34,8 +34,9 @@ export class PushController {
     @CurrentPrincipal() me: Principal,
     @ZodBody(PushTokenSchema) body: PushToken,
   ): Promise<void> {
-    // La app ha de saber que por Apple no le llegaría nada: entonces los recoge ella (D-293).
-    if (!this.gate.apns) throw new LumenError('NOT_FOUND');
+    // La app ha de saber que por ahí no le llegaría nada: el iPhone entonces los recoge él (D-293).
+    const sender = body.via === 'google' ? this.gate.google : this.gate.apns;
+    if (!sender) throw new LumenError('NOT_FOUND');
     await this.identity.pushTokens.register(me, body);
   }
 

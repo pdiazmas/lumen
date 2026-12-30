@@ -246,7 +246,7 @@ iPhone pregunta de vez en cuando si hay algo nuevo (`GET /v1/notice-mailbox`) y 
 - Si se quita LUMEN de las apps abiertas, no pregunta hasta que se vuelve a abrir.
 - Ajustes, Notificaciones dice cuándo miró por última vez.
 - Quien escribe necesita una app que diga qué mensajes merecen un aviso (la del PR 161 o posterior).
-- En Android no están: harían falta los de Google, con un proyecto de Firebase.
+- En Android no hay avisos de este tipo: allí van por Google (apartado de más abajo).
 
 ## Avisos en el iPhone con la app cerrada, por Apple
 
@@ -264,6 +264,23 @@ iPhone no da la dirección a la que avisar. Van directos a Apple, sin otra empre
 Sin esa variable la app se firma gratis, como hasta ahora, y no pide nada a Apple.
 
 En el plan gratuito, con el servidor dormido los avisos que no son mensajes esperan a que despierte.
+
+## Avisos en Android con la app cerrada, por Google
+
+Hechos y apagados (D-301). Android solo deja despertar una app cerrada por Firebase Cloud Messaging,
+de Google: es gratis y pide un proyecto de Firebase. El aviso es siempre el texto genérico, sin
+nombre ni mensaje. Sin probar todavía contra Google ni en un móvil Android de verdad.
+
+1. En console.firebase.google.com, crear un proyecto (sin Google Analytics) y, dentro, una app de
+   Android con el identificador de LUMEN (`app.lumen.dev`). Bajar su `google-services.json`.
+2. En «Configuración del proyecto», «Cuentas de servicio», «Generar nueva clave privada»: baja un
+   JSON. Es un secreto: no va al repositorio.
+3. En Render, «Environment»: `FCM_SERVICE_ACCOUNT` con el contenido de ese JSON, tal cual o en base64.
+4. Compilar la app de Android con `LUMEN_GOOGLE_SERVICES` apuntando al `google-services.json`. Este
+   archivo no es secreto, pero tampoco se sube: va como secreto de archivo de la compilación.
+
+Sin la variable del paso 4 la app no pide dirección a Google ni ofrece activar avisos; sin la del
+paso 3 el servidor no admite direcciones de Android.
 
 ## Entrar
 

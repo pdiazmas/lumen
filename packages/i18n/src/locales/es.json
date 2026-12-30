@@ -2304,6 +2304,7 @@
     "places": "En LUMEN",
     "channels": {
       "volver": "Para volver a LUMEN",
+      "avisos": "Avisos",
       "pedidos": "Recordatorios que has pedido"
     }
   },

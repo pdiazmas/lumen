@@ -43,6 +43,9 @@ const APP_ID = process.env.LUMEN_APP_ID ?? 'app.lumen.dev';
 const BUILD = Number(process.env.LUMEN_BUILD ?? 1);
 if (!Number.isInteger(BUILD) || BUILD < 1) throw new Error('LUMEN_BUILD tiene que ser un entero');
 
+/** El `google-services.json` del proyecto de Firebase. Sin él, Android no recibe avisos de mensajes (D-301). */
+const GOOGLE_SERVICES = process.env.LUMEN_GOOGLE_SERVICES;
+
 const config: ExpoConfig = {
   name: 'LUMEN',
   slug: 'lumen',
@@ -76,6 +79,7 @@ const config: ExpoConfig = {
       foregroundImage: './assets/images/android-icon-foreground.png',
     },
     allowBackup: false,
+    ...(GOOGLE_SERVICES && { googleServicesFile: GOOGLE_SERVICES }),
     // Los añaden las librerías y LUMEN no los usa: dibujar sobre otras apps y cambiar la agenda.
     blockedPermissions: [
       'android.permission.SYSTEM_ALERT_WINDOW',
