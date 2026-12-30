@@ -5,6 +5,8 @@ import { i18n } from './i18n';
 const CHANNELS = {
   volver: Notifications.AndroidImportance.DEFAULT,
   pedidos: Notifications.AndroidImportance.HIGH,
+  /** Los que manda el servidor con la app cerrada (`google.ts`, en el servidor). */
+  avisos: Notifications.AndroidImportance.HIGH,
 };
 
 /**

@@ -71,6 +71,15 @@ describe('avisos con la app cerrada, recogidos por el iPhone (NUC-16, D-293)', (
     await http().put('/v1/push-token').set(laia.auth).send(address).expect(404);
   });
 
+  test('sin el proyecto de Firebase, tampoco la de un Android (D-301)', async () => {
+    const jordi = await signUpUser(app, env, 'jordivila');
+    const token = `${'d'.repeat(22)}:APA91b${'x'.repeat(130)}`;
+    const put = (body: object) => http().put('/v1/push-token').set(jordi.auth).send(body);
+    await put({ token, via: 'google', language: 'es' }).expect(404);
+    // Una dirección de Google no pasa por una de Apple.
+    await put({ token, language: 'es' }).expect(400);
+  });
+
   test('sin sesión no se consigue una llave, y sin llave no se pregunta', async () => {
     await http().post('/v1/notice-mailbox').send({ language: 'es' }).expect(401);
     await http().get('/v1/notice-mailbox').query({ after: '2026-12-29T12:00:00.000Z' }).expect(404);

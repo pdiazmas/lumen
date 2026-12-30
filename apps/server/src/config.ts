@@ -143,6 +143,8 @@ export const EnvSchema = z.object({
   APNS_TOPIC: credential.optional(),
   /** Solo para una app instalada desde Xcode; la de TestFlight y la tienda usan la de verdad. */
   APNS_SANDBOX: z.enum(['true', 'false']).optional(),
+  /** Avisos con la app cerrada en Android: la cuenta de servicio de Firebase (su JSON, tal cual o en base64). */
+  FCM_SERVICE_ACCOUNT: pasted.optional(),
   /** Verificación de identidad real con Didit: clave de su API y flujo creado en su consola. */
   DIDIT_API_KEY: credential.optional(),
   DIDIT_WORKFLOW_ID: pasted.pipe(z.uuid()).optional(),
@@ -161,6 +163,8 @@ export interface AppConfig {
   env: 'development' | 'test' | 'preview' | 'production';
   /** Avisos en iPhone con la app cerrada; sin él no salen. */
   apns?: ApnsConfig;
+  /** Avisos en Android con la app cerrada; sin él no salen. */
+  google?: GoogleConfig;
   /** Buzón simulado de códigos: abierto en desarrollo, con clave en `preview`, inexistente en el resto. */
   devOutbox?: { key?: string };
   port: number;
@@ -257,6 +261,13 @@ export interface ApnsConfig {
   sandbox: boolean;
 }
 
+export interface GoogleConfig {
+  projectId: string;
+  clientEmail: string;
+  /** En PEM. */
+  key: string;
+}
+
 export interface DiditConfig {
   apiKey: string;
   workflowId: string;
@@ -314,6 +325,29 @@ function apnsConfig(e: EnvValues): ApnsConfig | undefined {
     teamId: e.APNS_TEAM_ID,
     topic: e.APNS_TOPIC,
     sandbox: e.APNS_SANDBOX === 'true',
+  };
+}
+
+const ServiceAccountSchema = z.object({
+  project_id: z.string().regex(/^[a-z0-9-]+$/),
+  client_email: EmailSchema,
+  private_key: z.string().includes('PRIVATE KEY'),
+});
+
+function googleConfig({ FCM_SERVICE_ACCOUNT: pasted }: EnvValues): GoogleConfig | undefined {
+  if (!pasted) return undefined;
+  const json = pasted.startsWith('{') ? pasted : Buffer.from(pasted, 'base64').toString('utf8');
+  let account: z.infer<typeof ServiceAccountSchema>;
+  try {
+    account = ServiceAccountSchema.parse(JSON.parse(json));
+  } catch {
+    // Sin el detalle: el error llevaría trozos de la llave a los registros.
+    throw new Error('FCM_SERVICE_ACCOUNT no es el JSON de una cuenta de servicio de Firebase');
+  }
+  return {
+    projectId: account.project_id,
+    clientEmail: account.client_email,
+    key: account.private_key,
   };
 }
 
@@ -461,7 +495,7 @@ const withoutEmpty = (env: Env): Env =>
   Object.fromEntries(Object.entries(env).filter(([, value]) => value?.trim()));
 
 const OURS =
-  /^(APNS|BANK|BREVO|CONFIRM|DEV|EMPLOYER|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
+  /^(APNS|BANK|BREVO|CONFIRM|DEV|EMPLOYER|FCM|LIVEKIT|METRICS|REEL|S3|STAFF|TRUST|TWILIO|WEBAUTHN)_|_(DATABASE_\w+|MASTER_\w+)$/;
 
 /** Variables que parecen de LUMEN y nadie lee: una letra de más apaga una protección en silencio. */
 export const unknownVariables = (env: Env = process.env): string[] =>
@@ -542,6 +576,7 @@ export function loadConfig(env: Env = process.env): AppConfig {
       : undefined,
     email: emailConfig(e),
     apns: apnsConfig(e),
+    google: googleConfig(e),
     sms: smsConfig(e),
     s3: s3Config(e),
     devBlobDir: e.DEV_BLOB_DIR,

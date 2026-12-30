@@ -9008,8 +9008,15 @@
                 "type": "object",
                 "properties": {
                   "token": {
+                    "type": "string"
+                  },
+                  "via": {
                     "type": "string",
-                    "pattern": "^[0-9a-f]{64,200}$"
+                    "enum": [
+                      "apple",
+                      "google"
+                    ],
+                    "default": "apple"
                   },
                   "language": {
                     "type": "string",

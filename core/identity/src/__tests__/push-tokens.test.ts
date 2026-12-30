@@ -30,6 +30,16 @@ describe('a qué móviles se avisa con la app cerrada (NUC-16)', () => {
     expect(await pushTokens.targets()).toHaveLength(1);
   });
 
+  test('un Android recibe los suyos por Google (D-301)', async () => {
+    const { pushTokens } = env.identity;
+    const { me } = await principal('+34600000005');
+    const address = `${'d'.repeat(22)}:APA91b${'x'.repeat(130)}`;
+    await pushTokens.register(me, { token: address, via: 'google', language: 'en' });
+    expect(await pushTokens.targets(me.sessionId)).toMatchObject([
+      { kind: 'google', token: address, language: 'en' },
+    ]);
+  });
+
   test('la clave de lo que enseña el aviso se guarda cifrada y se va al cambiar de vía (D-299)', async () => {
     const { pushTokens } = env.identity;
     const { me } = await principal('+34600000004');

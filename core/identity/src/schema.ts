@@ -361,8 +361,8 @@ export const pushTokens = identity.table('push_tokens', {
     .primaryKey()
     .references(() => sessions.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
-  /** Por dónde le llegan: Apple, su navegador o los recoge el propio móvil (D-293). */
-  kind: text('kind', { enum: ['apple', 'web', 'mailbox'] })
+  /** Por dónde le llegan: Apple, Google, su navegador o los recoge el propio móvil (D-293). */
+  kind: text('kind', { enum: ['apple', 'google', 'web', 'mailbox'] })
     .notNull()
     .default('apple'),
   /** Claves del navegador, si los avisos van por la web. */

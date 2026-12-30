@@ -110,6 +110,8 @@ services:
       APNS_TOPIC:
       PUBLIC_URL:
       APNS_SANDBOX:
+      # Avisos en Android con la app cerrada: la cuenta de servicio del proyecto de Firebase.
+      FCM_SERVICE_ACCOUNT:
       STRIPE_SECRET_KEY:
       REVIEW_EMAIL:
       REVIEW_CODE:

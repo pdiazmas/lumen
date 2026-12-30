@@ -58,6 +58,7 @@ const summary = (config: AppConfig) => ({
   s3: Boolean(config.s3),
   calls: Boolean(config.livekit),
   push: Boolean(config.apns),
+  androidPush: Boolean(config.google),
   webPush: Boolean(config.webDir && config.publicUrl),
   metrics: Boolean(config.metrics),
   dualControl: config.staff?.dualControl ?? false,
